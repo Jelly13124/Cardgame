@@ -26,6 +26,11 @@ var _drag_offset := Vector2.ZERO
 var _title_bar: PanelContainer
 var _title_bar_box: HBoxContainer
 var _close_btn: Button
+## Opened as part of a ship room (workshop, storage; 2026-11-27). The room tabs and
+## Esc leave the room, and the ship top bar shows the room name and Caps, so the
+## window hides its own close button and any repeated room chrome. Set before
+## WindowLayer.open().
+var ship_room := false
 
 
 func init_window(title: String, win_size: Vector2, show_title_bar: bool = true) -> void:

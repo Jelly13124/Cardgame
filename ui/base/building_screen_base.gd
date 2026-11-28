@@ -6,6 +6,7 @@
 extends Control
 
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
+const S = preload("uid://fkx0uegvv1ot")  # res://ui/common/theme/ship_theme.gd
 const BUILDING_UPGRADE_POPOVER = preload(
 	"uid://c12ycj00td76a"  # res://ui/base/building_upgrade_popover.gd
 )
@@ -13,6 +14,16 @@ const BUILDING_UPGRADE_POPOVER = preload(
 var building_id := ""
 var on_close: Callable = Callable()
 var accent := Color(0.86, 0.78, 0.52)
+## Ship base (2026-11-26): the screen is a room under the ship top bar. Content
+## starts below S.BAR_HEIGHT, the close button is hidden (the room tabs and Esc
+## leave the room) and the room painting replaces the old building backdrop.
+var ship_mode := false
+var room_background_path := ""
+## Title shown in ship mode (the room's name); empty keeps the building name.
+var room_title := ""
+## Ship room id (medical, shop, ...); empty for screens that are not a room
+## (the job board). Picks the title icon in ship mode.
+var room_id := ""
 
 var _content_box: VBoxContainer
 var _services_scroll: ScrollContainer
@@ -78,6 +89,8 @@ func _build() -> void:
 	# measured 36px bottom breathing room (20 outer + 16 board margin).
 	if building_id == "market":
 		outer.add_theme_constant_override("margin_bottom", 20)
+	if ship_mode:
+		outer.add_theme_constant_override("margin_top", int(S.BAR_HEIGHT) + 4)
 	add_child(outer)
 
 	var board := PanelContainer.new()
@@ -192,17 +205,21 @@ func _build_top_bar() -> Control:
 	badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var badge_path := "%sbadge_%s.png" % [_BADGE_DIR, building_id]
-	if ResourceLoader.exists(badge_path):
+	if ship_mode:
+		# The room's tab icon; the wasteland building badge does not fit the ship.
+		badge.texture = S.tab_icon(room_id) if room_id != "" else null
+		badge.visible = badge.texture != null
+	elif ResourceLoader.exists(badge_path):
 		badge.texture = load(badge_path)
 	identity.add_child(badge)
 
 	var name_label := Label.new()
 	name_label.name = "BuildingTopBarTitle"
-	name_label.text = tr("UI_BUILD_%s_NAME" % building_id.to_upper())
+	name_label.text = room_title if (ship_mode and room_title != "") else tr("UI_BUILD_%s_NAME" % building_id.to_upper())
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.add_theme_font_override("font", T.display_font(700))
 	name_label.add_theme_font_size_override("font_size", 34)
-	name_label.add_theme_color_override("font_color", T.PANEL_HEADER)
+	name_label.add_theme_color_override("font_color", S.INK if ship_mode else T.PANEL_HEADER)
 	identity.add_child(name_label)
 
 	var right := HBoxContainer.new()
@@ -216,7 +233,20 @@ func _build_top_bar() -> Control:
 	T.apply_action_button(close_btn, "secondary")
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(_on_close_pressed)
+	close_btn.visible = not ship_mode
 	right.add_child(close_btn)
+	if ship_mode:
+		# The ship top bar already names the room and shows Caps; repeating them in
+		# a second full-width bar read as clutter (owner, 2026-11-27). Keep only the
+		# upgrade action, with no plate behind it.
+		bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		bar.custom_minimum_size = Vector2(0, 58)
+		pad.add_theme_constant_override("margin_top", 0)
+		pad.add_theme_constant_override("margin_bottom", 0)
+		pad.add_theme_constant_override("margin_left", 0)
+		_caps_host.visible = false
+		centre.modulate.a = 0.0
+		centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return bar
 
 
@@ -227,6 +257,8 @@ func _add_scene_background() -> void:
 	# purpose-built clean interior whenever the new asset is available.
 	if building_id == "market" and ResourceLoader.exists(_MARKET_INTERIOR_BG):
 		bg_path = _MARKET_INTERIOR_BG
+	if ship_mode and ResourceLoader.exists(room_background_path):
+		bg_path = room_background_path
 	if ResourceLoader.exists(bg_path):
 		var bg := TextureRect.new()
 		bg.texture = load(bg_path)
@@ -252,7 +284,12 @@ func _add_scene_background() -> void:
 	# The regenerated interiors already reserve a quiet centre for the service UI.
 	# Keep only a light veil on Clinic/Outpost; the former 50% shade erased the
 	# flat cel colors and made the rooms look like gritty dark-fantasy scenes.
-	shade.color = Color(0.0, 0.0, 0.0, 0.0 if building_id == "market" else 0.16)
+	# Ship rooms (2026-11-27): a stronger veil so the light ship walls sit back
+	# behind the room panels instead of glaring.
+	var veil := 0.0 if building_id == "market" else 0.16
+	if ship_mode:
+		veil = S.ROOM_VEIL
+	shade.color = Color(0.02, 0.05, 0.05, veil)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)

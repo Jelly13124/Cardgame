@@ -117,7 +117,7 @@ func _ready() -> void:
 	_tab = _default_tab()
 	# Forge owns a deliberately different header: Upgrade + Caps | badge/name | X.
 	# The stock DraggableWindow title bar cannot express that hierarchy.
-	init_window(tr("UI_BUILD_FORGE_NAME"), WIN_SIZE, false)
+	init_window(tr("UI_SHIP_ROOM_WORKSHOP"), WIN_SIZE, false)
 	_reskin_chrome()
 	_mount_forge_header()
 	var margin := MarginContainer.new()
@@ -248,7 +248,7 @@ func _mount_forge_header() -> void:
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		center.add_child(badge)
 	var title := Label.new()
-	title.text = tr("UI_BUILD_FORGE_NAME")
+	title.text = tr("UI_SHIP_ROOM_WORKSHOP")  # ship room name (2026-11-26)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", T.display_font(700))
 	title.add_theme_font_size_override("font_size", 23)
@@ -268,6 +268,12 @@ func _mount_forge_header() -> void:
 	close_btn.offset_bottom = 21
 	close_btn.pressed.connect(close)
 	stage.add_child(close_btn)
+	if ship_room:
+		# The ship top bar already names the room and shows Caps.
+		caps_chip.visible = false
+		center.visible = false
+		close_btn.visible = false
+		bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_refresh_header_state()
 
 

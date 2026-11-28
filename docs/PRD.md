@@ -2,13 +2,13 @@
 **Project:** Unnamed Sci-Fi Roguelite Card Game  
 **Art Style:** Original 2D American-comic sci-fi western
 **Engine:** Godot 4.7  
-**Last Updated:** 2026-07-13
+**Last Updated:** 2026-11-26
 
 ---
 
 ## Overview
 
-A single-player roguelite deckbuilder set in a post-apocalyptic scrapyard wasteland. Players collect cards, relics, and equipment while fighting through escalating routes toward bosses. The visual language is locked to an original flat sci-fi cartoon direction: thick clean dark outlines, large simple shape blocks, grounded nuclear-wasteland silhouettes, broad cel shading, sparse texture, expressive comedy faces, and bright toxic accent colors.
+A single-player roguelite deckbuilder in an absurd corporate sci-fi setting. The player is a disposable worker of a colony company: each death, the company copies their memory into a new body and sends them out again. The base is the company ship; each run lands on one planet. Planet 1, Rust Town, is a post-apocalyptic scrapyard wasteland (the current act 1, and the whole public demo). Setting, planet list, tax/defection arc and the demo scope: `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`. Players collect cards, relics, and equipment while fighting through escalating routes toward bosses. The visual language is locked to an original flat sci-fi cartoon direction: thick clean dark outlines, large simple shape blocks, grounded nuclear-wasteland silhouettes, broad cel shading, sparse texture, expressive comedy faces, and bright toxic accent colors.
 
 Combat is **Slay the Spire style**: the player has a hand of cards, limited energy, and must choose each turn which cards to play to survive enemy attacks while defeating them.
 
@@ -25,7 +25,7 @@ Project documentation is centralized in `docs/`:
 **Current public-demo contract:** Cowboy Bill + loadout → one 12-floor Act 1 map
 → fixed `rust_titan` boss → victory/settlement → base. There is no push-on choice
 or second act in the demo. The three-act extract-or-push structure remains a
-full-game ruleset behind `RunManager.DEMO_BUILD = false`.
+full-game ruleset. The demo is a run configuration: `content/runs/demo.json` (one act, Bill only) versus `content/runs/full.json`, selected by `ACTIVE_RUN := "base:demo"` in `core/run/acts.gd` and read through `RunManager.is_demo()`.
 
 1. **Hero Select + Loadout** - The demo uses Cowboy Bill (fixed starter deck + attribute spread); the player explicitly moves stored gear into the owned base backpack, which becomes the next-run carry
 2. **Map** - The whole act is a branching node map (12 floors, 2–4 nodes per middle floor, floor 0 relic, floor 6 treasure, floor 10 rest, floor 11 boss); the player picks one of the current node's children. Nodes show only their room type. A won fight pays 8 Caps (elite 18 plus 8–16 Scrap, boss 45).
@@ -73,7 +73,7 @@ All effects are defined in card JSON via the `effects[]` array. One effect regis
 - `discover` — 3-choose-1 popup filtered by `pool` (a card type or theme tag such as `short_circuit`); the picked card enters the **current hand for this combat only**. Optional `free` makes it cost 0 this combat.
 - Economy / curse: `gain_gold`, `lose_gold`, `heal`, `lose_hp`, `add_card_to_hand`, `add_curse_to_deck` — gold / HP swings and shuffling a card (or a permanent curse) into the deck.
 
-> The list above is a selection. The **authoritative** set is the effect definitions in `combat_effects.gd` (`DataValidator.allowed_card_effect_types()`) (32 card types) — see `docs/conventions/data-files.md` for the full categorized list.
+> The list above is a selection. The **authoritative** set is the effect definitions in `combat_effects.gd` (`DataValidator.allowed_card_effect_types()`) (32 card effect types) — see `docs/conventions/data-files.md` for the full categorized list.
 
 Cards built from existing effects require only JSON. A genuinely new shared effect registers its handler and definition once in `core/combat/combat_effects.gd` (`register_into`); the validator, targeting, upgrade default and card text read that definition.
 
@@ -169,7 +169,7 @@ rather than a codex-only feature.
 }
 ```
 - `set_id` — optional; present only on set pieces (one of the 3 sets).
-- `bonuses` — a **back-compat baseline only**: freshly-dropped pieces roll affixes anew and ignore it; a legacy stash entry stored as a bare item-id string derives its affixes from `bonuses` (`as_equip_instance`). New stat design lives in the rolled affixes, not here.
+- `bonuses` — a **back-compat baseline only**: freshly-dropped pieces roll affixes anew and ignore it; a legacy stash entry stored as a bare item-id string derives its affixes from `bonuses` (migrated once by `core/save/legacy_equipment.gd`). New stat design lives in the rolled affixes, not here.
 
 ### Forge (铁匠铺)
 At the base, the Forge acts only on gear dragged from the owned base backpack: **dismantle** into Scrap, or **reforge** a single affix. The first reforge locks the item to that affix and each later reforge costs more (rarity-base × (count + 1)); curse affixes cannot be reforged.
@@ -198,7 +198,7 @@ Relics are **passive effects that persist for the entire run**. Unlike equipment
 
 ## Extraction Backpack Economy (撤离背包经济)
 
-The planned full game is **3 self-contained acts**, each its own ~12-floor map ending in a single boss (`ACT_BOSSES = [rust_titan, ash_warden, junkyard_tyrant]`; tracked by `RunManager.current_act` / `advance_act()`). The current public demo deliberately caps this architecture to **Act 1 only** (`DEMO_MAX_ACTS = 1`) and fixes its boss to `rust_titan`; defeating that boss is a final victory, so the extract-vs-push flow is not shown in the demo.
+The planned full game is **3 self-contained acts**, each its own ~12-floor map ending in a single boss (bosses `rust_titan`, `ash_warden`, `junkyard_tyrant` in `content/acts/act1..3.json`; tracked by `RunManager.current_act` / `advance_act()`). The current public demo deliberately caps this architecture to **Act 1 only** (the demo run configuration lists only `act1`) and fixes its boss to `rust_titan`; defeating that boss is a final victory, so the extract-vs-push flow is not shown in the demo.
 
 ### The backpack (20 cells)
 All loot lives in a single **20-cell backpack** where **Gold, Scrap, and equipment compete for space**:
@@ -228,6 +228,8 @@ All loot lives in a single **20-cell backpack** where **Gold, Scrap, and equipme
 ---
 
 ## Base Building System (基地建造)
+
+> **Planned (2026-11-26):** the base becomes the company ship: five rooms (medical bay, company shop, bridge, workshop, storage) switched by top-bar tabs, the job board and depart on the bridge, difficulty and seed moved to a planet-select screen. The current layout below stays until that lands. See `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`.
 
 Between runs, players return to their **home base**: 4 illustrated buildings with
 **icon-only circular entry markers** floating above them (no name/level plaques),
@@ -342,7 +344,6 @@ Central source of truth for a run. Persists across scene changes.
 | `current_floor` | Which floor of the run (1–3) |
 | `equipped_items` | Up to 5 equipped item IDs (stat-boosting equipment) |
 | `relics` | Array of relic IDs (passive run effects) |
-| `highest_extract_floor` | Highest floor the player safely extracted from this run |
 
 ### Deck Persistence
 - `RunManager.player_deck` is read by `core/combat/combat_manager.gd` at battle start
@@ -453,8 +454,8 @@ The approved production exemplars are listed in `docs/project-rules.md`. The pri
 
 - `battle_scene/assets/images/heroes/cowboy_bill/idle/` and `attack/` (the round-head Bill of 2026-11-22)
 - `battle_scene/assets/images/backgrounds/wasteland_battlefield_act1_v1.png`
-- `run_system/assets/images/home/home_base_empty_bg.png`
-- `battle_scene/assets/images/cards/player/*.png` considered collectively as a varied reference set; the recurring majority look is authoritative, while isolated outliers or cards queued for rework are not
+- `run_system/assets/images/home/home_base_empty_bg.png` (to be replaced by ship art, handoff section K)
+- `battle_scene/assets/images/cards/player/*.png` considered collectively as a varied reference set; the recurring majority look is authoritative, while isolated outliers are not
 
 The project is no longer a 128-pixel or pixel-art style. Any frame sizes in asset specs are engine output contracts only.
 
@@ -501,6 +502,28 @@ Final Godot assets are PNG files. Character and FX sheets can use a solid `#FF00
 
 > The feature clusters below summarize the current shipped implementation. Removed
 > systems and superseded intermediate designs are intentionally omitted.
+
+### ✅ Battle feel pass (2026-11-26, game-feel skill)
+- ✅ Settings: **Screen Shake** 0–100 % and **Reduce Flashing** (`Settings.screen_shake`, `reduce_flash`).
+- ✅ Battlefield punch pushes away from the attacker (±14° jitter) instead of a random direction.
+- ✅ Hit-stop: heavy 55 ms, kill 70 ms; the finishing blow (boss or last enemy) holds 120 ms with the strongest punch.
+- ✅ Enemies breathe on their feet in the rest pose (code only, own period and phase each).
+- ✅ Not enough energy: the energy orb shakes and blinks red, the refused card blinks red, error sound.
+- ✅ Turn banner: "你的回合" (cream) / "敌方回合" (rust) sweeps across the battlefield, never blocks input.
+- Test: `tests/battle_feel_test.gd`.
+
+### ⬜ Phase 16 — Corporate sci-fi re-theme (designed 2026-11-26)
+Design: `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`.
+- 🟡 Demo (look and wording only), plan `docs/superpowers/plans/2026-11-26-ship-base-ui.md`:
+  - ✅ Ship base UI (2026-11-26): ship top bar with five room tabs (`ui/base/ship_top_bar.gd`),
+    first-person bridge with job board, bounty notes, depart hotspot and console screens
+    (`ui/base/bridge_room.gd`), rooms hosting the clinic / market / forge / stash screens with a
+    horizontal slide, shared repair panel for locked rooms (`ui/base/room_repair_panel.gd`), planet
+    select with Rust Town, contract level 0–5 and the seed (`ui/base/planet_select.gd`).
+    Placeholder room paintings come from `tools/svg_icons/ship_rooms.py`.
+  - ⬜ Codex room paintings and planets (handoff section K).
+  - ⬜ Title screen on the bridge background; company wording for the rules panel and result screens.
+- ⬜ Full game: planets 2–5, company tax, defection after planet 3, pursuit fights, Earth HQ true ending, new game name and currency.
 
 ### ✅ Phase 15 — Building UI rebuild (shipped 2026-07-07)
 Function reference: `docs/building-screens-functions.md`.
@@ -571,7 +594,7 @@ Function reference: `docs/building-screens-functions.md`.
 
 ### 🟡 Phase 5 — Content Expansion (in progress)
 - ✅ Cowboy Bill kit: Shoot/Defend basics plus Short Circuit, global Overload, Loaded, reload, and critical-hit packages. The demo ships Bill only.
-- ✅ 45 player card JSON files (including 5 curses and 2 starter basics); Bill's demo rewards use the focused 28-card pool in `MetaProgress.DEMO_REWARD_POOLS`.
+- ✅ 45 player card JSON files (including 5 curses and 2 starter basics); Bill's demo rewards use the focused 28-card pool in `content/card_pools/cowboy_demo_rewards.json` (the demo run configuration's `reward_pools`).
 - ✅ 20 enemy JSON definitions, including 3 bosses and 3 summon-only minions; art follows `docs/enemy-art-direction.md`.
 - ✅ 3 boss encounters (one per act) with multi-phase patterns + bespoke mechanics (enrage / summon / AoE)
 - ⬜ More heroes, more enemies, deeper boss gimmicks
@@ -610,7 +633,7 @@ Function reference: `docs/building-screens-functions.md`.
   then Dismantle/Reforge/Curse it in place; Craft adds the result to the base backpack.
 - ✅ **Tools**: `tool_slots()` has **1 base slot** plus Outpost Tool Rack and relic bonuses. Tools are
   **held in the backpack** (`{"kind":"tool"}` cells) and **equipped** into a slot from the
-  character panel (`equipment_panel`: 工具槽 row + click-to-equip). New relic **Tool Belt**
+  character panel (`ui/windows/character_window.gd`: 工具槽 row + click-to-equip). New relic **Tool Belt**
   (`tool_belt`, +1 tool slot — `tool_slots` passive relic effect).
 
 ### ✅ Phase 10 — Curse cards
@@ -642,7 +665,7 @@ Function reference: `docs/building-screens-functions.md`.
   non-basic (`strike`/`defend`) card is now draftable by default — `get_unlocked_card_pool()`
   reads the current character's card pool (`content/card_pools/`) instead of an unlock list in
   the full-game path. The public Bill demo uses a curated 28-card reward pool so its combat
-  identity is not diluted (hero-exclusive cards still gate through `HERO_EXCLUSIVE_CARDS`).
+  identity is not diluted (hero-exclusive cards still gate through the hero's `exclusive_cards`).
 - ✅ **Market (黑市)**: T1 **tool shop**, T2 **equipment shop**, T3
   **Caps↔Scrap conversion**. `BUILDING_DEFS["market"].functions` is
   `{tool_shop:1, equip_shop:2, resource_convert:3}`.
@@ -682,7 +705,6 @@ Function reference: `docs/building-screens-functions.md`.
 
 | Priority | Issue |
 |---|---|
-| 🟢 | `Sharpened Scrap` relic's `_mark_used_once()` call is harmless dead code for non-`once_per_combat` relics — minor readability |
 | P3 | Historical generated-sheet intermediates remain for traceability but are excluded from Godot import with `.gdignore`; current runtime references only production assets. |
 | ⚠️ | **The pre-2026-05-25 PixelLab key in `generate_enemy.ps1`** is in git history and should be rotated on the PixelLab side. The file now reads from `$env:PIXELLAB_API_KEY` but the old key remains exposed in historical commits. |
 | P3 | Windowed visual verification is still needed at every supported aspect ratio; enemy idle-breathe/full death-fade and a resolution dropdown remain polish candidates. |

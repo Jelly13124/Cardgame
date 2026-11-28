@@ -1,163 +1,463 @@
-## Home base scene — the boot scene + post-run return point.
-## Layout: the 4 interactive building sprites on the desert scene, plus a
-## base-only HUD: top resource chips, top-right difficulty/settings, bottom-left
-## bounty board (held contracts + live progress), bottom-center START, and
-## bottom-right Warehouse / Character / Gallery buttons. The base's actual
-## functions live in the per-building screens (ui/base/).
+## Home base scene: the company ship (2026-11-26 sci-fi re-theme), the boot
+## scene and the post-run return point. The ship top bar switches between five
+## rooms (Medical bay · Company shop · Bridge · Workshop · Storage); the bridge
+## is the home room. Rooms reuse the base screens: Medical bay = clinic screen,
+## Company shop = market screen (BuildingOverlay in ship_mode), Workshop = forge
+## windows, Storage = stash window. A locked room shows only the repair panel.
+## The bridge's depart hotspot opens planet select (contract level, seed, land).
 extends Control
 
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
-const MAP_PACKED = preload("uid://d3x5b8wvg2q")  # res://ui/map/map_scene.tscn
-const SETTINGS_PANEL = preload("uid://ledls51ku43w")  # res://ui/menus/settings_panel.gd
+const S = preload("uid://fkx0uegvv1ot")  # res://ui/common/theme/ship_theme.gd
 const PAUSE_PANEL = preload("uid://dggg8eoy0notq")  # res://ui/menus/pause_panel.gd
-## Fallback hero when no character-window selection has been made — the base hero,
-## always available. Keeps START NEW RUN robust (a run never begins with an empty hero).
-const DEFAULT_HERO_ID := "base:cowboy_bill"
 const CHARACTER_WINDOW = preload("uid://ba0f3y5ua1p6o")  # res://ui/windows/character_window.gd
 const STASH_WINDOW = preload("uid://cgyuqu543lioh")  # res://ui/windows/stash_window.gd
 const BUILDING_SCREEN_BASE = preload("uid://wpvlhqpgylk7")  # res://ui/base/building_screen_base.gd
-## Building selector order + per-building accent color. The tile art lives under
-## run_system/assets/images/home/buildings/.
-const BUILDING_ORDER := ["forge", "clinic", "market", "outpost"]
-## Entry-screen arrangement: two flank columns + a centre column holding the
-## START "door", so the layout reads as "2 buildings left / 2 right /
-## depart-door centre".
-const LEFT_BUILDINGS := ["forge", "clinic"]
-const RIGHT_BUILDINGS := ["market", "outpost"]
-const BUILDING_IMAGE_DIR := "res://run_system/assets/images/home/buildings_runtime/"
+const SHIP_TOP_BAR = preload("uid://cvwhruhnmfg4c")  # res://ui/base/ship_top_bar.gd
+const BRIDGE_ROOM = preload("uid://dxtsb1vqvcikv")  # res://ui/base/bridge_room.gd
+const ROOM_REPAIR_PANEL = preload("uid://3derf6dly54y")  # res://ui/base/room_repair_panel.gd
+const PLANET_SELECT = preload("uid://dhsgokhdn54ol")  # res://ui/base/planet_select.gd
 const BUILDING_ACCENTS := {
 	"forge": Color(0.92, 0.55, 0.32),
 	"clinic": Color(0.46, 0.86, 0.78),
 	"market": Color(0.95, 0.82, 0.40),
 	"outpost": Color(0.62, 0.78, 0.96),
 }
-## Teal for the bounty board's hint line on the cream paper (5:1; cyan was 1.5:1).
-const BOUNTY_INFO_TEXT := Color("#1d5a66")
-const HOME_BACKGROUND_PATH := "res://run_system/assets/images/home/home_base_empty_bg.png"
+## Old forge backdrop, used only when the workshop painting is missing.
 const FORGE_BACKDROP_PATH := "res://run_system/assets/images/buildings/forge_bg.png"
-const MAP_CANVAS_SIZE := Vector2(1920, 1080)
-const BASE_UI_PANEL_STYLE := "hard"
-## Grayscale-darken shader for LOCKED building buttons (replaces the old
-## too-subtle modulate 0.75 dim). Applied as the button's material only — the
-## brass lock overlay is a SIBLING TextureRect, so it stays full-color.
-const LOCKED_DESAT_SHADER = preload("res://ui/common/theme/locked_desat.gdshader")
-## Common visual ground line: every building's opaque art bottom sits this many
-## px above its tile's bottom edge (the PNGs carry uneven transparent padding,
-## so identical tile rects would otherwise render art at uneven baselines).
-const GROUND_INSET := 12.0
-## Bottom-bar Character image button art: the square hero headshot (the same
-## avatar run_top_bar uses), with the character window's portrait as fallback.
-const HERO_HEADSHOT_PATH := "res://battle_scene/assets/images/heroes/cowboy_bill/cowboy_bill_headshot.png"
-const HERO_PORTRAIT_PATH := "res://battle_scene/assets/images/heroes/cowboy_bill/cowboy_bill_portrait.png"
 const BASE_HUD_ICON_DIR := "res://run_system/assets/images/home/base_hud/"
-const BOUNTY_HEADER_CLIPBOARD := "res://run_system/assets/images/home/base_hud/bounty_header_clipboard.png"
-const CURRENCY_ICON_DIR := "res://run_system/assets/images/home/currency/"
 const MODEL_DB = preload("uid://8k42t37sefpw")  # res://core/content/model_db.gd
 const MODEL_ID = preload("uid://ddtqasxna3kbq")  # res://core/content/model_id.gd
 const CARD_DESCRIPTION = preload("uid://b4fkwjpel7452")  # res://core/content/card_description.gd
-const RUN_RNG_SET = preload("uid://ealvw2c6utr7")  # res://core/rng/run_rng_set.gd
 ## Locked-gallery slot art: the same card back battle uses (play_card.gd).
 const GALLERY_CARD_BACK := "res://battle_scene/assets/images/cards/ui/card_back.png"
 const TOP_HUD_LAYER := 70
-## Fullscreen building detail pages sit ABOVE the persistent top/bottom HUD
-## (TOP_HUD_LAYER) so the overlay actually covers it — a plain scene-root Control
-## renders UNDER every CanvasLayer, which leaked the HUD through the building
-## pages and let the HUD steal their clicks.
+## Room screens sit above the bridge HUD; the ship bar sits above them and the
+## floating windows (WindowLayer 130) but below modal popups (140+).
 const BUILDING_OVERLAY_LAYER := 100
+const SHIP_BAR_LAYER := 135
+const ROOM_SLIDE_TIME := 0.28
+## Layers a room may own; leaving the room slides these out and frees them.
+const ROOM_LAYER_NAMES := ["BuildingOverlay", "LockedRoomLayer", "WindowLayer", "BoardRepairLayer"]
 
-const BUILDING_BADGE_ICONS := {
-	"forge": "badge_forge",
-	"clinic": "badge_clinic",
-	"market": "badge_market",
-	"outpost": "badge_outpost",
-}
-
-## The A0..A5 buttons inside the difficulty picker popup (rebuilt every open).
-var _difficulty_buttons: Array[Button] = []
-## Top-right difficulty button — label shows the current pick ("难度 A{n}").
-var _difficulty_button: Button
-var _top_currency_labels: Dictionary = {}
-## Three-column building area (left flank / centre door / right flank), rebuilt
-## on buildings_changed.
-var _building_area: HBoxContainer
-## Container holding the interactive building sprites + plaques (lock / tier badges).
-## Freed + rebuilt on buildings_changed so unlock / tier-up repaints live.
-var _buildings_root: Control
-## Per-building art-alignment offset (asset_id → Vector2), computed once from
-## the normal texture's opaque bbox so buildings_changed rebuilds don't
-## re-decode the PNGs every time.
-var _art_offset_cache: Dictionary = {}
-## Shared ShaderMaterial for locked building buttons (lazy; see LOCKED_DESAT_SHADER).
-var _locked_material: ShaderMaterial = null
-## The bounty board's rows container (inside the bottom-left panel) — cleared +
-## refilled on bounties_changed instead of rebuilding the whole panel chrome.
-var _bounty_rows_box: VBoxContainer = null
-## The HUD root Control the completion toast overlays onto.
+## The room on screen ("bridge" at boot and after every run).
+var current_room := "bridge"
+var _ship_bar: Control
+var _bridge: Control
+## The HUD root the completion toast and the Character / Gallery buttons use.
 var _base_hud_root: Control = null
+var _base_hud_layer: CanvasLayer = null
+var _slide_tween: Tween = null
+var _slide_finish: Callable = Callable()
+
+
+## Ship skin (2026-11-27): while the base is in the tree, the shared UI kit draws
+## its panels and buttons in the clean ship style (room screens, windows, pause).
+func _enter_tree() -> void:
+	T.kit_skin = "ship"
+
+
+func _exit_tree() -> void:
+	T.kit_skin = ""
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	AudioManager.play_music("home")
-	# Roll today's bounty shelf on base entry (not just when the market opens) so
-	# the daily date rolls even if the player never visits the Black Market.
+	# Roll today's bounty shelf on base entry (not just when the Outpost opens).
 	MetaProgress.refresh_bounty_shelf_if_stale()
 	_build()
-	_connect_home_hud_signals()
-	# Repaint the building sprites (lock → unlocked, tier badges) the moment a building
-	# changes — previously wired to the inert _rebuild_building_tiles, so the lock only
-	# cleared on a scene reload (the "must restart to see it unlocked" bug).
-	MetaProgress.buildings_changed.connect(_add_building_sprites)
+	MetaProgress.bounty_completed.connect(_on_bounty_completed)
 
 
-## `i` toggles the floating character window (hero / loadout / stash); ESC opens
-## the unified pause/settings panel (mirrors map_scene's ui_cancel → pause
-## wiring). Both are guarded against the full-page overlays / popups: ESC doesn't
-## double-open if a panel is already up and defers to any overlay currently open
-## (BuildingOverlay owns its own ESC — it backs out to this overview first;
-## RulesLayer is a simple popup without its own ESC handler, so ESC here would
-## otherwise fall through to Settings while it is open). The character window shouldn't
-## open under those overlays either, so KEY_I shares the same guard set.
+## `i` toggles the character window on the bridge; Esc on a room goes back to
+## the bridge, Esc on the bridge opens pause. Overlays that own Esc (building
+## screens, windows, planet select) handle it first.
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I:
-		if _overlay_blocking():
+		if _overlay_blocking() or current_room != "bridge":
 			return
 		get_viewport().set_input_as_handled()
 		_open_character_window()
 		return
 	if not event.is_action_pressed("ui_cancel"):
 		return
-	if get_node_or_null("PauseLayer") != null:
-		return  # already open
+	if get_node_or_null("PauseLayer") != null or get_node_or_null(PLANET_SELECT.LAYER_NAME) != null:
+		return
 	if get_node_or_null("BuildingOverlay") != null:
 		return  # the building screen's own _unhandled_input handles ESC first
+	var board_repair := get_node_or_null("BoardRepairLayer")
+	if board_repair != null:
+		get_viewport().set_input_as_handled()
+		AudioManager.play_sfx("ui_back")
+		board_repair.queue_free()
+		return
 	var gallery_layer := get_node_or_null("CardGalleryLayer")
 	if gallery_layer != null:
 		get_viewport().set_input_as_handled()
 		gallery_layer.queue_free()
 		return
-	if get_node_or_null("RulesLayer") != null or get_node_or_null("DifficultyPopup") != null:
-		return  # let the open popup own ESC (none currently bind it; avoid stacking)
+	if get_node_or_null("RulesLayer") != null:
+		return
 	get_viewport().set_input_as_handled()
+	if current_room != "bridge":
+		AudioManager.play_sfx("ui_back")
+		select_room("bridge")
+		return
 	_open_pause()
 
 
-## True while a full-page overlay / popup is up (the same set the ESC guards
-## check one by one above).
+## True while a full-page overlay / popup is up.
 func _overlay_blocking() -> bool:
 	return (
 		get_node_or_null("PauseLayer") != null
 		or get_node_or_null("BuildingOverlay") != null
 		or get_node_or_null("RulesLayer") != null
-		or get_node_or_null("DifficultyPopup") != null
 		or get_node_or_null("CardGalleryLayer") != null
+		or get_node_or_null("BoardRepairLayer") != null
+		or get_node_or_null(PLANET_SELECT.LAYER_NAME) != null
 	)
 
 
 func _build() -> void:
-	_add_background()
-	_add_building_sprites()
-	_add_base_hud()
+	_bridge = BRIDGE_ROOM.new()
+	add_child(_bridge)
+	_bridge.depart_pressed.connect(_open_planet_select)
+	_bridge.board_pressed.connect(_on_board_pressed)
+	_bridge.character_pressed.connect(_open_character_window)
+	_bridge.gallery_pressed.connect(_open_card_gallery)
+
+	_base_hud_layer = CanvasLayer.new()
+	_base_hud_layer.name = "BaseHudLayer"
+	_base_hud_layer.layer = TOP_HUD_LAYER
+	add_child(_base_hud_layer)
+	var root := Control.new()
+	root.name = "BaseHudRoot"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_base_hud_layer.add_child(root)
+	_base_hud_root = root
+
+	var bar_layer := CanvasLayer.new()
+	bar_layer.name = "ShipBarLayer"
+	bar_layer.layer = SHIP_BAR_LAYER
+	add_child(bar_layer)
+	_ship_bar = SHIP_TOP_BAR.new()
+	bar_layer.add_child(_ship_bar)
+	_ship_bar.room_selected.connect(select_room)
+	_ship_bar.settings_pressed.connect(_open_pause)
+	_ship_bar.set_active_room(current_room)
+
+
+# ---------------------------------------------------------------- rooms
+
+
+func _room_index(room_id: String) -> int:
+	return SHIP_TOP_BAR.ROOM_ORDER.find(room_id)
+
+
+## Switch rooms with a horizontal slide (direction follows the tab order). A
+## click during a slide snaps the running one to its end first, so the last
+## click wins and no room is left half-open. Selecting the room already shown
+## rebuilds it (used after a repair); the bridge is never rebuilt.
+func select_room(room_id: String) -> void:
+	if _room_index(room_id) < 0:
+		return
+	_finish_slide()
+	if room_id == current_room and room_id == "bridge":
+		return
+	var direction := signf(float(_room_index(room_id) - _room_index(current_room)))
+	if direction == 0.0:
+		direction = 1.0
+	var width := get_viewport_rect().size.x
+	var outgoing := _detach_room()
+	current_room = room_id
+	_ship_bar.set_active_room(room_id)
+	_base_hud_layer.visible = room_id == "bridge"
+	var incoming := _enter_room(room_id)
+
+	_slide_tween = create_tween().set_parallel(true)
+	_slide_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	for node in outgoing:
+		_slide_node(node, 0.0, -direction * width)
+	for node in incoming:
+		_slide_node(node, direction * width, 0.0)
+	_slide_finish = func() -> void:
+		for node in outgoing:
+			if not is_instance_valid(node):
+				continue
+			if node == _bridge:
+				_bridge.visible = false
+				_set_slide_x(_bridge, 0.0)
+			else:
+				node.queue_free()
+		for node in incoming:
+			if is_instance_valid(node):
+				_set_slide_x(node, 0.0)
+	_slide_tween.finished.connect(_finish_slide)
+
+
+func _finish_slide() -> void:
+	if _slide_tween != null and _slide_tween.is_valid():
+		_slide_tween.kill()
+	_slide_tween = null
+	if _slide_finish.is_valid():
+		var finish := _slide_finish
+		_slide_finish = Callable()
+		finish.call()
+
+
+func _set_slide_x(node: Node, x: float) -> void:
+	if node is CanvasLayer:
+		(node as CanvasLayer).offset.x = x
+	elif node is Control:
+		(node as Control).position.x = x
+
+
+func _slide_node(node: Node, from_x: float, to_x: float) -> void:
+	_set_slide_x(node, from_x)
+	var prop := "offset:x" if node is CanvasLayer else "position:x"
+	_slide_tween.tween_property(node, prop, to_x, ROOM_SLIDE_TIME)
+
+
+## Take the current room's views out of the way (renamed so the next room can
+## create fresh layers under the same names) and return them for the slide.
+func _detach_room() -> Array:
+	var out: Array = []
+	if current_room == "bridge":
+		out.append(_bridge)
+	for layer_name in ROOM_LAYER_NAMES:
+		var layer := get_node_or_null(layer_name)
+		if layer != null:
+			layer.name = "%sLeaving" % layer_name
+			layer.set_meta("leaving", true)
+			out.append(layer)
+	return out
+
+
+func _enter_room(room_id: String) -> Array:
+	if room_id == "bridge":
+		_bridge.visible = true
+		_bridge.refresh()
+		return [_bridge]
+	var building := str(SHIP_TOP_BAR.ROOM_BUILDING.get(room_id, ""))
+	if SHIP_TOP_BAR.is_room_locked(room_id):
+		return [_open_locked_room(room_id, building)]
+	match room_id:
+		"medical", "shop":
+			_open_building_screen(building)
+		"workshop":
+			_open_forge_windows()
+		"storage":
+			_open_storage_windows()
+	var views: Array = []
+	for layer_name in ROOM_LAYER_NAMES:
+		var layer := get_node_or_null(layer_name)
+		if layer != null:
+			views.append(layer)
+	return views
+
+
+func _room_for_building(building_id: String) -> String:
+	for room_id in SHIP_TOP_BAR.ROOM_BUILDING:
+		if SHIP_TOP_BAR.ROOM_BUILDING[room_id] == building_id:
+			return str(room_id)
+	return ""
+
+
+## A locked room: its painting in the dark plus the shared repair panel.
+func _open_locked_room(room_id: String, building_id: String) -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.name = "LockedRoomLayer"
+	layer.layer = BUILDING_OVERLAY_LAYER
+	add_child(layer)
+	var bg := TextureRect.new()
+	bg.name = "LockedRoomBackground"
+	bg.texture = S.room_art(room_id)
+	bg.modulate = Color(0.32, 0.34, 0.38)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	layer.add_child(_make_repair_center(room_id, building_id, func() -> void: select_room(room_id)))
+	return layer
+
+
+func _make_repair_center(room_id: String, building_id: String, on_repaired: Callable) -> Control:
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.offset_top = S.BAR_HEIGHT
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var panel = ROOM_REPAIR_PANEL.new()
+	panel.building_id = building_id
+	panel.room_name = (
+		tr("UI_SHIP_ROOM_%s" % room_id.to_upper()) if room_id != ""
+		else tr("UI_BUILD_%s_NAME" % building_id.to_upper())
+	)
+	panel.repaired.connect(on_repaired)
+	center.add_child(panel)
+	return center
+
+
+## Job board click: the Outpost screen over the bridge, or the repair panel
+## while the Outpost is locked.
+func _on_board_pressed() -> void:
+	if MetaProgress.get_building_tier("outpost") >= 1:
+		_open_building_screen("outpost")
+		return
+	if get_node_or_null("BoardRepairLayer") != null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "BoardRepairLayer"
+	layer.layer = 140
+	add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.gui_input.connect(
+		func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+				AudioManager.play_sfx("ui_back")
+				layer.queue_free()
+	)
+	layer.add_child(dim)
+	var on_repaired := func() -> void:
+		layer.queue_free()
+		_bridge.refresh()
+		_open_building_screen("outpost")
+	layer.add_child(_make_repair_center("", "outpost", on_repaired))
+
+
+func _open_planet_select() -> void:
+	PLANET_SELECT.open(self)
+
+
+## Toast for a finished bounty (the board repaints itself on bounties_changed).
+func _on_bounty_completed(bounty_id: String) -> void:
+	var data: Dictionary = MetaProgress.get_bounty_data(bounty_id)
+	var title := Settings.t("BOUNTY_%s_TITLE" % MODEL_ID.key_entry(bounty_id), str(data.get("title", bounty_id)))
+	_show_home_toast(_home_text("悬赏完成:%s", "Bounty complete: %s") % title)
+
+
+## Open a building's screen as a full-rect overlay (BuildingOverlay) in ship
+## mode, under the ship bar. Closing it (Esc) returns a room to the bridge; the
+## Outpost opens over the bridge and closing it only removes it. A locked
+## building opens its own unlock row here; select_room shows the shared repair
+## panel instead, so that route is only used by tests.
+func _open_building_screen(building_id: String) -> void:
+	if get_node_or_null("BuildingOverlay") != null:
+		return
+	var script_path := "res://ui/base/%s_screen.gd" % building_id  # path-ok: per-building screen by convention
+	var screen = (
+		load(script_path).new()
+		if ResourceLoader.exists(script_path)
+		else BUILDING_SCREEN_BASE.new()
+	)
+	var overlay_layer := CanvasLayer.new()
+	overlay_layer.name = "BuildingOverlay"
+	overlay_layer.layer = BUILDING_OVERLAY_LAYER
+	add_child(overlay_layer)
+	var room_id := _room_for_building(building_id)
+	screen.building_id = building_id
+	screen.accent = BUILDING_ACCENTS.get(building_id, Color(0.86, 0.78, 0.52))
+	screen.ship_mode = true
+	screen.room_id = room_id
+	screen.room_background_path = ("%s%s.png" % [S.ROOM_ART_DIR, room_id]) if room_id != "" else ""
+	screen.room_title = (
+		tr("UI_SHIP_ROOM_%s" % room_id.to_upper()) if room_id != "" else tr("UI_SHIP_BOARD_TITLE")
+	)
+	screen.on_close = func() -> void:
+		if room_id != "" and current_room == room_id and not overlay_layer.has_meta("leaving"):
+			select_room("bridge")
+		elif is_instance_valid(overlay_layer):
+			overlay_layer.queue_free()
+	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay_layer.add_child(screen)
+
+
+## A room backdrop inside the WindowLayer (workshop / storage), behind the
+## floating windows; it eats clicks so the bridge underneath stays inert.
+func _ensure_room_backdrop(wl: CanvasLayer, node_name: String, room_id: String, fallback: String) -> TextureRect:
+	var backdrop := wl.get_node_or_null(node_name) as TextureRect
+	if backdrop != null:
+		return backdrop
+	backdrop = TextureRect.new()
+	backdrop.name = node_name
+	var tex := S.room_art(room_id)
+	if tex == null and fallback != "" and ResourceLoader.exists(fallback):
+		tex = load(fallback)
+	backdrop.texture = tex
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	var lit := 1.0 - S.ROOM_VEIL
+	backdrop.modulate = Color(lit, lit * 1.02, lit * 1.02)
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wl.add_child(backdrop)
+	wl.move_child(backdrop, 0)
+	return backdrop
+
+
+## Leaving a window room by closing its main window goes back to the bridge.
+func _on_room_window_closed(room_id: String, wl: CanvasLayer) -> void:
+	if not is_instance_valid(wl) or wl.has_meta("leaving") or wl.is_queued_for_deletion():
+		return
+	if current_room == room_id and is_inside_tree():
+		select_room.call_deferred("bridge")
+
+
+## Workshop: the ForgeWindow on the LEFT beside the base-mode CharacterWindow on
+## the RIGHT over the workshop painting, so gear drags from the character window
+## onto the forge bench. Windows already open are brought to front, never
+## duplicated.
+func _open_forge_windows() -> void:
+	var wl = load("uid://brmgvym4d5nfq").ensure(self)  # res://ui/windows/window_layer.gd
+	var backdrop := _ensure_room_backdrop(wl, "ForgeBackdrop", "workshop", FORGE_BACKDROP_PATH)
+	var fw = wl.get_node_or_null("ForgeWindow")
+	if fw == null or fw.is_queued_for_deletion():
+		fw = load("uid://bdye5reaoadyn").new()  # res://ui/windows/forge_window.gd
+		fw.name = "ForgeWindow"
+		fw.ship_room = true
+		wl.open(fw)
+		fw.position = Vector2(120, S.BAR_HEIGHT + 36)  # forge on the LEFT
+		fw.tree_exited.connect(
+			func() -> void:
+				if is_instance_valid(backdrop):
+					backdrop.queue_free()
+				_on_room_window_closed("workshop", wl)
+		)
+	else:
+		wl.bring_to_front(fw)
+	var cw = wl.get_node_or_null("CharacterWindow")
+	if cw == null or cw.is_queued_for_deletion():
+		cw = CHARACTER_WINDOW.new()
+		cw.name = "CharacterWindow"
+		cw.mode = "base"
+		cw.ship_room = true
+		wl.open(cw)
+		cw.position = Vector2(800, S.BAR_HEIGHT + 20)  # character window on the RIGHT
+	else:
+		wl.bring_to_front(cw)
+
+
+## Storage: the stash window beside the character window over the storage room.
+func _open_storage_windows() -> void:
+	var wl = load("uid://brmgvym4d5nfq").ensure(self)  # res://ui/windows/window_layer.gd
+	_ensure_room_backdrop(wl, "StorageBackdrop", "storage", "")
+	if wl.get_node_or_null("CharacterWindow") == null:
+		var cw = CHARACTER_WINDOW.new()
+		cw.name = "CharacterWindow"
+		cw.mode = "base"
+		cw.ship_room = true
+		wl.open(cw)
+	var win = STASH_WINDOW.open_window(self, true)
+	if win != null:
+		for w in [win, wl.get_node_or_null("CharacterWindow")]:
+			if w is Control:
+				w.position.y = maxf(w.position.y, S.BAR_HEIGHT + 20)
+		win.tree_exited.connect(func() -> void: _on_room_window_closed("storage", wl))
 
 
 ## Open the How-to-Play panel (loaded at runtime; same pattern as map_scene._open_rules_panel).
@@ -175,414 +475,6 @@ func _open_rules_panel() -> void:
 	var panel = script.new()
 	panel.tree_exited.connect(layer.queue_free)
 	layer.add_child(panel)
-
-
-func _add_background() -> void:
-	var bg_tex := _load_raw_png_texture(HOME_BACKGROUND_PATH)
-	if bg_tex != null:
-		var bg := TextureRect.new()
-		bg.texture = bg_tex
-		bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-		add_child(bg)
-	else:
-		var bg := ColorRect.new()
-		bg.color = Color(0.08, 0.07, 0.05, 1.0)
-		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-		add_child(bg)
-
-	var shade := ColorRect.new()
-	shade.color = Color(0.0, 0.0, 0.0, 0.0)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(shade)
-
-
-func _load_raw_png_texture(path: String) -> Texture2D:
-	if path.begins_with("res://"):
-		var image := Image.new()
-		var err := image.load(ProjectSettings.globalize_path(path))
-		if err == OK:
-			return ImageTexture.create_from_image(image)
-	if ResourceLoader.exists(path):
-		var tex = load(path)
-		if tex is Texture2D:
-			return tex
-	return null
-
-
-func _connect_home_hud_signals() -> void:
-	MetaProgress.caps_changed.connect(func(_v): _refresh_top_currency("caps"))
-	MetaProgress.scrap_changed.connect(func(_v): _refresh_top_currency("scrap"))
-	# Bound methods (not lambdas) so the autoload connections auto-clean when this
-	# scene is freed. bounties_changed repaints the board (market claims/buys,
-	# progress); bounty_completed additionally shows the completion toast.
-	MetaProgress.bounties_changed.connect(_rebuild_bounty_rows)
-	MetaProgress.bounty_completed.connect(_on_bounty_completed)
-	_refresh_top_currencies()
-
-
-func _add_base_hud() -> void:
-	var layer := CanvasLayer.new()
-	layer.name = "BaseHudLayer"
-	layer.layer = TOP_HUD_LAYER
-	add_child(layer)
-
-	var root := Control.new()
-	root.name = "BaseHudRoot"
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(root)
-	_base_hud_root = root
-
-	_add_top_hud(root)
-	_add_bounty_board_panel(root)
-	_add_start_run_button(root)
-	_add_bottom_nav(root)
-
-
-func _add_top_hud(root: Control) -> void:
-	var top_body := Panel.new()
-	top_body.name = "TopHudBar"
-	top_body.anchor_left = 0.0
-	top_body.anchor_top = 0.0
-	top_body.anchor_right = 1.0
-	top_body.anchor_bottom = 0.0
-	top_body.offset_left = 0.0
-	top_body.offset_top = 0.0
-	top_body.offset_right = 0.0
-	top_body.offset_bottom = 88.0
-	# No top bar strip (owner request): the container is invisible + click-through
-	# so the currencies (top-left) and settings gear (top-right) float directly on
-	# the desert. Difficulty moved down to the START cluster.
-	top_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_body.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	root.add_child(top_body)
-
-	var resources := HBoxContainer.new()
-	resources.name = "ResourceChips"
-	resources.alignment = BoxContainer.ALIGNMENT_BEGIN
-	resources.add_theme_constant_override("separation", 22)
-	resources.anchor_left = 0.0
-	resources.anchor_top = 0.0
-	resources.anchor_right = 0.0
-	resources.anchor_bottom = 0.0
-	resources.offset_left = 40.0
-	resources.offset_top = 20.0
-	resources.offset_right = 640.0
-	resources.offset_bottom = 70.0
-	top_body.add_child(resources)
-
-	# Two-currency HUD (Core removed 2026-07-07): Caps (money) + Scrap (salvage).
-	_top_currency_labels["caps"] = _make_top_currency_chip(resources, "caps")
-	_top_currency_labels["scrap"] = _make_top_currency_chip(resources, "scrap")
-	_refresh_top_currencies()
-
-	var right_controls := HBoxContainer.new()
-	right_controls.name = "TopRightControls"
-	right_controls.alignment = BoxContainer.ALIGNMENT_END
-	right_controls.add_theme_constant_override("separation", 14)
-	right_controls.anchor_left = 1.0
-	right_controls.anchor_top = 0.0
-	right_controls.anchor_right = 1.0
-	right_controls.anchor_bottom = 0.0
-	right_controls.offset_left = -410.0
-	right_controls.offset_top = 16.0
-	right_controls.offset_right = -42.0
-	right_controls.offset_bottom = 72.0
-	top_body.add_child(right_controls)
-
-	# Difficulty is no longer up here — it lives in the START cluster now. Only the
-	# settings gear floats in the top-right corner.
-	right_controls.add_child(
-		_make_square_icon_button("icon_settings", tr("PAUSE_SETTINGS"), _open_pause)
-	)
-
-
-func _make_top_currency_chip(parent: Control, currency: String) -> Label:
-	# Frameless chip (owner request): no panel background, just icon + number,
-	# packed to the top-left. StyleBoxEmpty keeps the PanelContainer for layout
-	# without drawing the old bordered box.
-	var panel := PanelContainer.new()
-	panel.name = currency.capitalize() + "TopChip"
-	panel.custom_minimum_size = Vector2(0, 46)
-	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	parent.add_child(panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 0)
-	margin.add_theme_constant_override("margin_right", 6)
-	margin.add_theme_constant_override("margin_top", 5)
-	margin.add_theme_constant_override("margin_bottom", 5)
-	panel.add_child(margin)
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_BEGIN
-	row.add_theme_constant_override("separation", 8)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(row)
-
-	var icon := _make_icon_rect(CURRENCY_ICON_DIR + currency + ".png", Vector2(34, 34))
-	row.add_child(icon)
-
-	var label := Label.new()
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", T.display_font(600))
-	label.add_theme_font_size_override("font_size", 25)
-	# Ink on the bright orange sky (cream with a thin outline read washed out).
-	label.add_theme_color_override("font_color", T.PANEL_INK)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(label)
-	return label
-
-
-func _refresh_top_currencies() -> void:
-	_refresh_top_currency("caps")
-	_refresh_top_currency("scrap")
-
-
-func _refresh_top_currency(currency: String) -> void:
-	var label = _top_currency_labels.get(currency, null)
-	if not (label is Label) or not is_instance_valid(label):
-		return
-	match currency:
-		"caps":
-			label.text = str(MetaProgress.caps)
-		"scrap":
-			label.text = str(MetaProgress.scrap)
-
-
-func _make_top_difficulty_button() -> Button:
-	var btn := Button.new()
-	btn.name = "DifficultyButton"
-	btn.custom_minimum_size = Vector2(278, 56)
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	T.apply_action_button(btn, "secondary")
-	btn.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
-	btn.pressed.connect(_show_difficulty_popup)
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 6)
-	margin.add_theme_constant_override("margin_bottom", 6)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(margin)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(row)
-
-	# Concept "💀 难度 A0" capsule: the lightline skull leads the label; the old
-	# bottle-cap difficulty icon stays as the fallback while the kit PNG is absent.
-	var skull_tex := T.lightline_tex("iconb_skull")
-	if skull_tex != null:
-		row.add_child(_make_lightline_icon(skull_tex, Vector2(22, 22)))
-	else:
-		row.add_child(_make_icon_rect(BASE_HUD_ICON_DIR + "icon_difficulty.png", Vector2(38, 38)))
-
-	var label := Label.new()
-	label.name = "DifficultyLabel"
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_override("font", T.display_font(600))
-	label.add_theme_font_size_override("font_size", 24)
-	label.add_theme_color_override("font_color", T.PANEL_INK)  # cream secondary plate
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(label)
-
-	var arrow := Label.new()
-	arrow.text = "v"
-	arrow.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	arrow.add_theme_font_override("font", T.display_font(700))
-	arrow.add_theme_font_size_override("font_size", 24)
-	arrow.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
-	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(arrow)
-
-	btn.set_meta("label", label)
-	_difficulty_button = btn
-	_refresh_difficulty_button()
-	return btn
-
-
-func _make_square_icon_button(icon_id: String, tooltip: String, callback: Callable) -> Button:
-	var btn := Button.new()
-	btn.name = icon_id.capitalize() + "Button"
-	btn.custom_minimum_size = Vector2(58, 56)
-	Tooltip.bind_hover(btn, tooltip)
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	T.apply_action_button(btn, "secondary")
-	btn.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
-	btn.pressed.connect(callback)
-
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(center)
-	center.add_child(_make_icon_rect(BASE_HUD_ICON_DIR + icon_id + ".png", Vector2(38, 38)))
-	return btn
-
-
-## Bounty board (bottom-left): the held contracts (MetaProgress.active_bounties,
-## max 3) with live progress. Replaces Codex's mock daily-tasks panel — the
-## visual shell (panel/header/row language) is Codex's, only the data is real.
-## Contracts are taken (free) at the OUTPOST's bounty shelf. This overview keeps
-## only held-contract progress and the Outpost hint. The shelf still refreshes
-## in the data layer; no refresh timer or per-row reward seals are shown here.
-func _add_bounty_board_panel(root: Control) -> void:
-	var panel := PanelContainer.new()
-	panel.name = "BountyBoardPanel"
-	panel.anchor_left = 0.0
-	panel.anchor_top = 1.0
-	panel.anchor_right = 0.0
-	panel.anchor_bottom = 1.0
-	panel.offset_left = 48.0
-	panel.offset_top = -294.0
-	panel.offset_right = 408.0
-	panel.offset_bottom = -68.0
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	# The hard panel is the shared replacement for the legacy T.kit_box("panel_hard_9slice") shell.
-	panel.add_theme_stylebox_override("panel", T.panel_textured(BASE_UI_PANEL_STYLE))
-	root.add_child(panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 20)
-	margin.add_theme_constant_override("margin_right", 23)
-	margin.add_theme_constant_override("margin_top", 15)
-	margin.add_theme_constant_override("margin_bottom", 10)
-	panel.add_child(margin)
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
-	margin.add_child(box)
-
-	var header := HBoxContainer.new()
-	header.custom_minimum_size = Vector2(0, 30)
-	header.add_theme_constant_override("separation", 7)
-	box.add_child(header)
-	header.add_child(_make_icon_rect(BOUNTY_HEADER_CLIPBOARD, Vector2(26, 26)))
-
-	var title := Label.new()
-	title.text = _home_text("悬赏", "BOUNTIES")
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_override("font", T.display_font(650))
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_color_override("font_color", T.PANEL_HEADER)
-	header.add_child(title)
-
-	var header_gap := Control.new()
-	header_gap.custom_minimum_size = Vector2(0, 4)
-	box.add_child(header_gap)
-	box.add_child(_bounty_divider())
-	var rows_gap := Control.new()
-	rows_gap.custom_minimum_size = Vector2(0, 1)
-	box.add_child(rows_gap)
-
-	var rows := VBoxContainer.new()
-	rows.name = "BountyRows"
-	rows.custom_minimum_size = Vector2(0, 123)
-	rows.add_theme_constant_override("separation", 0)
-	box.add_child(rows)
-	_bounty_rows_box = rows
-	_fill_bounty_rows()
-	var footer_gap := Control.new()
-	footer_gap.custom_minimum_size = Vector2(0, 8)
-	box.add_child(footer_gap)
-
-	var pickup_row := HBoxContainer.new()
-	pickup_row.name = "BountyPickupHint"
-	pickup_row.custom_minimum_size = Vector2(0, 25)
-	pickup_row.add_theme_constant_override("separation", 7)
-	box.add_child(pickup_row)
-	var pickup_badge := PanelContainer.new()
-	pickup_badge.custom_minimum_size = Vector2(23, 23)
-	pickup_badge.add_theme_stylebox_override(
-		"panel", T.state_box("selected", 0)
-	)
-	pickup_row.add_child(pickup_badge)
-	var pickup_plus := Label.new()
-	pickup_plus.text = "+"
-	pickup_plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pickup_plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pickup_plus.add_theme_font_override("font", T.display_font(700))
-	pickup_plus.add_theme_font_size_override("font_size", 16)
-	pickup_plus.add_theme_color_override("font_color", BOUNTY_INFO_TEXT)
-	pickup_badge.add_child(pickup_plus)
-	var pickup_hint := Label.new()
-	pickup_hint.text = _home_text("新悬赏请进入前哨站领取", "Enter the Outpost to claim new bounties")
-	pickup_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pickup_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pickup_hint.add_theme_font_override("font", T.display_font(600))
-	pickup_hint.add_theme_font_size_override("font_size", 14)
-	pickup_hint.add_theme_color_override("font_color", BOUNTY_INFO_TEXT)
-	pickup_row.add_child(pickup_hint)
-
-
-## Repaint just the board's data rows (the panel chrome survives). Connected to
-## MetaProgress.bounties_changed / bounty_completed.
-func _rebuild_bounty_rows() -> void:
-	if not is_instance_valid(_bounty_rows_box):
-		return
-	for child in _bounty_rows_box.get_children():
-		child.queue_free()
-	_fill_bounty_rows()
-
-
-## One progress row per held contract, or a single empty-state hint pointing at
-## the Outpost shelf. Rewards are shown while accepting a contract at the
-## Outpost; this compact overview deliberately shows progress only.
-func _fill_bounty_rows() -> void:
-	var added := 0
-	for entry in MetaProgress.active_bounties:
-		if typeof(entry) != TYPE_DICTIONARY:
-			continue
-		var id := str(entry.get("id", ""))
-		var data: Dictionary = MetaProgress.get_bounty_data(id)
-		if data.is_empty():
-			continue
-		var objective_v = data.get("objective", {})
-		var objective: Dictionary = objective_v if typeof(objective_v) == TYPE_DICTIONARY else {}
-
-		var title := Settings.t("BOUNTY_%s_TITLE" % MODEL_ID.key_entry(id), str(data.get("title", id)))
-		var current := int(entry.get("progress", 0))
-		var target := int(objective.get("count", 1))
-		_bounty_rows_box.add_child(
-			_make_daily_task_row(
-				title,
-				current,
-				target,
-				added == 0
-			)
-		)
-		added += 1
-
-	if added == 0:
-		var empty := Label.new()
-		empty.text = _home_text("暂无悬赏——到前哨站承接", "No bounties — visit the Outpost")
-		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.add_theme_font_override("font", T.display_font(500))
-		empty.add_theme_font_size_override("font_size", 16)
-		empty.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
-		_bounty_rows_box.add_child(empty)
-
-
-## Completion handler: repaint (the settled contract leaves the board — also
-## covered by bounties_changed, but a manual emit must repaint too) + toast.
-func _on_bounty_completed(bounty_id: String) -> void:
-	_rebuild_bounty_rows()
-	var data: Dictionary = MetaProgress.get_bounty_data(bounty_id)
-	var title := Settings.t("BOUNTY_%s_TITLE" % MODEL_ID.key_entry(bounty_id), str(data.get("title", bounty_id)))
-	_show_home_toast(_home_text("悬赏完成:%s", "Bounty complete: %s") % title)
 
 
 ## Lightweight self-freeing toast over the base HUD (home base has no shared
@@ -625,234 +517,6 @@ func _show_home_toast(text: String) -> void:
 	tween.tween_callback(holder.queue_free)
 
 
-## One approved concept row: title/count, a full-width progress rail and a
-## hairline divider. The first held bounty carries the orange focus
-## rail; the remaining rows use the concept's cyan rail.
-func _make_daily_task_row(
-	title: String,
-	current: int,
-	target: int,
-	highlighted: bool = false
-) -> Control:
-	var row := VBoxContainer.new()
-	row.name = "BountyProgressRow"
-	row.custom_minimum_size = Vector2(0, 41)
-	row.add_theme_constant_override("separation", 0)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var body := HBoxContainer.new()
-	body.custom_minimum_size = Vector2(0, 40)
-	body.add_theme_constant_override("separation", 7)
-	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(body)
-
-	var text_box := VBoxContainer.new()
-	text_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	text_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_box.add_theme_constant_override("separation", 2)
-	body.add_child(text_box)
-
-	var top := HBoxContainer.new()
-	text_box.add_child(top)
-
-	var name := Label.new()
-	name.text = title
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name.add_theme_font_override("font", T.display_font(600))
-	name.add_theme_font_size_override("font_size", 16)
-	name.add_theme_color_override("font_color", T.PANEL_INK)
-	top.add_child(name)
-
-	var progress_text := Label.new()
-	progress_text.text = "%d/%d" % [current, target]
-	progress_text.add_theme_font_override("font", T.display_font(600))
-	progress_text.add_theme_font_size_override("font_size", 15)
-	progress_text.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
-	top.add_child(progress_text)
-
-	var progress := ProgressBar.new()
-	progress.max_value = float(maxi(target, 1))
-	progress.value = float(current)
-	progress.show_percentage = false
-	progress.custom_minimum_size = Vector2(0, 5)
-	progress.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	progress.add_theme_stylebox_override(
-		"background",
-		T.semantic_fill(Color("#36332e"))
-	)
-	var fill_color := Color("#c77a20") if highlighted else Color("#289ba7")
-	progress.add_theme_stylebox_override(
-		"fill", T.semantic_fill(fill_color)
-	)
-	text_box.add_child(progress)
-	row.add_child(_bounty_divider())
-	return row
-
-
-func _add_start_run_button(root: Control) -> void:
-	var button := Button.new()
-	button.name = "StartRunButton"
-	button.text = _home_text("出发", "DEPART")
-	button.anchor_left = 0.5
-	button.anchor_top = 1.0
-	button.anchor_right = 0.5
-	button.anchor_bottom = 1.0
-	button.offset_left = -335.0
-	button.offset_top = -172.0
-	button.offset_right = 335.0
-	button.offset_bottom = -65.0
-	button.add_theme_font_override("font", T.display_font(700))
-	button.add_theme_font_size_override("font_size", 46)
-	T.apply_action_button(button, "primary", Vector4(28, 22, 28, 18))
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
-	button.pressed.connect(_on_start_pressed)
-	root.add_child(button)
-
-	# Difficulty selector sits directly ABOVE the START button (a tight launch
-	# cluster), 278×56 centred, ~12px above START's top edge (-172).
-	var diff := _make_top_difficulty_button()
-	diff.anchor_left = 0.5
-	diff.anchor_top = 1.0
-	diff.anchor_right = 0.5
-	diff.anchor_bottom = 1.0
-	diff.offset_left = -139.0
-	diff.offset_top = -240.0
-	diff.offset_right = 139.0
-	diff.offset_bottom = -184.0
-	root.add_child(diff)
-
-	_add_seed_field(root)
-
-
-## Optional run seed, right of the difficulty pill above DEPART (clear of the
-## bottom-right nav). Empty = random seed (STS2 seed entry).
-func _add_seed_field(root: Control) -> void:
-	var field := LineEdit.new()
-	field.name = "SeedField"
-	field.placeholder_text = tr("UI_HOME_SEED_PLACEHOLDER")
-	field.max_length = 16
-	field.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	field.anchor_left = 0.5
-	field.anchor_top = 1.0
-	field.anchor_right = 0.5
-	field.anchor_bottom = 1.0
-	field.offset_left = 151.0
-	field.offset_top = -240.0
-	field.offset_right = 391.0
-	field.offset_bottom = -184.0
-	field.add_theme_font_override("font", T.display_font(600))
-	field.add_theme_font_size_override("font_size", 22)
-	field.add_theme_color_override("font_color", T.PANEL_INK)  # cream input plate
-	field.add_theme_color_override("font_placeholder_color", T.PANEL_INK_SOFT)
-	_style_seed_field(field, false)
-	field.text_changed.connect(func(_text: String) -> void: _style_seed_field(field, false))
-	root.add_child(field)
-
-
-func _style_seed_field(field: LineEdit, invalid: bool) -> void:
-	field.set_meta("seed_invalid", invalid)
-	Tooltip.bind_hover(field, tr("UI_HOME_SEED_INVALID") if invalid else "")
-	for state in ["normal", "focus"]:  # bare-ok: theme state
-		var box := T.input_box(invalid)
-		box.content_margin_left = 10
-		box.content_margin_right = 10
-		field.add_theme_stylebox_override(state, box)
-
-
-## {"ok": bool, "seed": canonical seed or "" for random}.
-func _resolve_seed_input() -> Dictionary:
-	var field := find_child("SeedField", true, false) as LineEdit
-	var raw := field.text.strip_edges() if field != null else ""
-	if raw.is_empty():
-		return {"ok": true, "seed": ""}
-	if not RUN_RNG_SET.is_valid_seed(raw):
-		return {"ok": false, "seed": ""}
-	return {"ok": true, "seed": RUN_RNG_SET.canonicalize(raw)}
-
-
-func _add_bottom_nav(root: Control) -> void:
-	var row := HBoxContainer.new()
-	row.name = "BottomRightNav"
-	row.alignment = BoxContainer.ALIGNMENT_END
-	row.add_theme_constant_override("separation", 12)
-	row.anchor_left = 1.0
-	row.anchor_top = 1.0
-	row.anchor_right = 1.0
-	row.anchor_bottom = 1.0
-	row.offset_left = -480.0
-	row.offset_top = -206.0
-	row.offset_right = -70.0
-	row.offset_bottom = -52.0
-	root.add_child(row)
-
-	row.add_child(
-		_make_home_nav_button(
-			"icon_warehouse",
-			_home_text("仓库", "WAREHOUSE"),
-			tr("UI_STASH_WINDOW_TITLE"),
-			_open_stash_window
-		)
-	)
-	row.add_child(
-		_make_home_nav_button(
-			"icon_character",
-			_home_text("角色", "CHARACTER"),
-			tr("UI_EQUIP_TITLE_CHARACTER"),
-			_open_character_window
-		)
-	)
-	row.add_child(
-		_make_home_nav_button(
-			"icon_gallery",
-			_home_text("图鉴", "GALLERY"),
-			_home_text("卡牌图鉴", "CARD GALLERY"),
-			_open_card_gallery
-		)
-	)
-
-
-func _make_home_nav_button(
-	icon_id: String, label_text: String, tooltip: String, callback: Callable
-) -> Button:
-	var btn := Button.new()
-	btn.name = icon_id.capitalize() + "NavButton"
-	btn.custom_minimum_size = Vector2(126, 148)
-	Tooltip.bind_hover(btn, tooltip)
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	T.apply_action_button(btn, "secondary")
-	btn.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
-	btn.pressed.connect(callback)
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 8)
-	margin.add_theme_constant_override("margin_right", 8)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 10)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(margin)
-
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 4)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(box)
-	box.add_child(_make_icon_rect(BASE_HUD_ICON_DIR + icon_id + ".png", Vector2(76, 76)))
-
-	var label := Label.new()
-	label.text = label_text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", T.display_font(600))
-	label.add_theme_font_size_override("font_size", 24)
-	label.add_theme_color_override("font_color", T.PANEL_INK)  # cream secondary plate
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(label)
-	return btn
-
-
 func _make_icon_rect(path: String, size: Vector2) -> TextureRect:
 	var icon := TextureRect.new()
 	icon.custom_minimum_size = size
@@ -861,21 +525,6 @@ func _make_icon_rect(path: String, size: Vector2) -> TextureRect:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.texture = _load_home_texture(path)
-	return icon
-
-
-## Fixed-size icon rect over an already-resolved lightline kit texture. Callers
-## check T.lightline_tex(name) != null FIRST and keep their old art / skip the
-## icon when the kit piece is absent (silent fallback per project rule) — this
-## helper never receives null.
-func _make_lightline_icon(tex: Texture2D, size: Vector2) -> TextureRect:
-	var icon := TextureRect.new()
-	icon.texture = tex
-	icon.custom_minimum_size = size
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return icon
 
 
@@ -889,432 +538,8 @@ func _daily_divider() -> Control:
 	return line
 
 
-func _bounty_divider() -> Control:
-	return _daily_divider()
-
-
-func _home_top_bar_style() -> StyleBox:
-	return T.kit_box("panel_hard_9slice")
-
-
 func _home_panel_style() -> StyleBox:
 	return T.kit_box("panel_hard_9slice")
-
-
-func _home_chip_style() -> StyleBox:
-	return T.kit_box("panel_hard_9slice")
-
-
-func _add_building_sprites() -> void:
-	# Re-entrant: also fires on buildings_changed. Free the prior visuals (immediately,
-	# so there's no one-frame double-draw) and rebuild under a single root container.
-	if is_instance_valid(_buildings_root):
-		remove_child(_buildings_root)
-		_buildings_root.queue_free()
-	_buildings_root = Control.new()
-	_buildings_root.name = "BuildingsRoot"
-	_buildings_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_buildings_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_buildings_root)
-	# Keep the buildings just above the background (below the HUD / depart / help button)
-	# even when re-added last on a rebuild.
-	move_child(_buildings_root, 1)
-	# Organic placement matching the four packed-dirt pads baked into the
-	# Codex home_base_empty_bg (2026-07-04): two FAR pads up top (smaller
-	# tiles, added first so the near row draws over them if they ever touch)
-	# and two NEAR pads below (bigger tiles). Tile bottoms sit on their pad;
-	# per-art baseline alignment inside the tile is _building_art_offset()'s
-	# job. Tune HERE if the bg pads move.
-	_add_interactive_building(
-		"clinic",
-		Rect2(485, 290, 310, 310),
-		tr("UI_BUILD_CLINIC_NAME"),
-		func() -> void: _open_building_screen("clinic")
-	)
-	_add_interactive_building(
-		"market",
-		Rect2(1100, 300, 310, 310),
-		tr("UI_BUILD_MARKET_NAME"),
-		func() -> void: _open_building_screen("market")
-	)
-	_add_interactive_building(
-		"forge",
-		Rect2(210, 430, 370, 370),
-		tr("UI_BUILD_FORGE_NAME"),
-		func() -> void: _open_forge_windows()
-	)
-	_add_interactive_building(
-		"outpost",
-		Rect2(1260, 440, 370, 370),
-		tr("UI_BUILD_OUTPOST_NAME"),
-		func() -> void: _open_building_screen("outpost")
-	)
-
-	# One round icon floats above each building. Names, tiers and upgrade controls
-	# live inside the building instead of obscuring the scene overview.
-	_add_building_icon("clinic", Rect2(532, 208, 215, 78))
-	_add_building_icon("market", Rect2(1147, 218, 215, 78))
-	_add_building_icon("forge", Rect2(287, 348, 215, 78))
-	_add_building_icon("outpost", Rect2(1337, 358, 215, 78))
-
-
-## Giant START button + the compact difficulty button directly above it,
-## stacked into the bottom bar's centre box (difficulty first = on top). The
-## old always-visible difficulty bar row is gone — difficulty now lives in a
-## modal picker popup (_show_difficulty_popup).
-func _add_depart_controls(parent: Control) -> void:
-	_add_difficulty_button(parent)
-
-	var button := Button.new()
-	button.name = "StartRunButton"
-	button.text = TranslationServer.translate("UI_HOME_START_RUN")
-	# Preserve the compact launch cluster's existing 500×96 hit area; the shared
-	# primary role owns its face, outline, shadow and interaction feedback.
-	button.custom_minimum_size = Vector2(500, 96)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.add_theme_font_size_override("font_size", 38)
-	T.apply_action_button(button, "primary")
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
-	button.pressed.connect(_on_start_pressed)
-	parent.add_child(button)
-
-
-## Compact difficulty button above START — its label shows the current pick
-## ("Difficulty A{n}"); clicking opens the modal A0..A5 picker popup.
-func _add_difficulty_button(parent: Control) -> void:
-	var btn := Button.new()
-	btn.name = "DifficultyButton"
-	btn.custom_minimum_size = Vector2(200, 48)
-	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	btn.add_theme_font_size_override("font_size", 20)
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	T.apply_action_button(btn, "secondary")
-	btn.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
-	btn.pressed.connect(_show_difficulty_popup)
-	parent.add_child(btn)
-	_difficulty_button = btn
-	_refresh_difficulty_button()
-
-
-## The same clamp the old difficulty bar applied on build: pending ascension
-## (or 0 when unset) clamped to the highest unlocked level, written back so
-## START uses exactly what the button displays.
-func _current_difficulty() -> int:
-	var max_unlocked: int = clampi(int(MetaProgress.max_ascension), 0, 5)
-	var pending: int = RunManager.pending_ascension if RunManager.pending_ascension >= 0 else 0
-	var current: int = clampi(pending, 0, max_unlocked)
-	RunManager.pending_ascension = current
-	return current
-
-
-func _refresh_difficulty_button() -> void:
-	if is_instance_valid(_difficulty_button):
-		var label_text := tr("UI_HOME_DIFFICULTY_BTN").format({"a": _current_difficulty()})
-		Tooltip.bind_hover(_difficulty_button, label_text)
-		if _difficulty_button.has_meta("label"):
-			var lbl = _difficulty_button.get_meta("label")
-			if lbl is Label and is_instance_valid(lbl):
-				lbl.text = label_text
-				return
-		_difficulty_button.text = label_text
-
-
-## Modal difficulty picker — a lightweight base-HUD popup.
-## (dim + centered panel on its own CanvasLayer). Unlock gating ported verbatim
-## from the removed difficulty bar: entries above MetaProgress.max_ascension
-## (clamped to 5) are disabled; the current pick renders selected. Picking one
-## sets RunManager.pending_ascension, closes the popup and refreshes the
-## button label; clicking the dim backs out without changing anything.
-func _show_difficulty_popup() -> void:
-	if get_node_or_null("DifficultyPopup") != null:
-		return  # already open
-	var layer := CanvasLayer.new()
-	layer.name = "DifficultyPopup"
-	layer.layer = 150
-	add_child(layer)
-	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.62)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	dim.gui_input.connect(
-		func(ev: InputEvent) -> void:
-			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-				AudioManager.play_sfx("ui_back")
-				layer.queue_free()
-	)
-	layer.add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# IGNORE so clicks beside the panel reach the dim (close); the panel and its
-	# buttons still receive input themselves.
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(center)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(470, 0)
-	panel.add_theme_stylebox_override("panel", T.panel_textured("dark"))
-	center.add_child(panel)
-	var m := MarginContainer.new()
-	for s in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		m.add_theme_constant_override(s, 28)
-	panel.add_child(m)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 18)
-	m.add_child(box)
-
-	var title := Label.new()
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.text = tr("UI_HOME_DIFFICULTY_TITLE")
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(1.0, 0.93, 0.78))
-	box.add_child(title)
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 10)
-	box.add_child(row)
-
-	_difficulty_buttons.clear()
-	var max_unlocked: int = clampi(int(MetaProgress.max_ascension), 0, 5)
-	var current: int = _current_difficulty()
-	for value in range(6):
-		var btn := Button.new()
-		btn.toggle_mode = true
-		btn.text = "A%d" % value
-		btn.custom_minimum_size = Vector2(58, 42)
-		btn.add_theme_font_size_override("font_size", 17)
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.disabled = value > max_unlocked
-		btn.button_pressed = value == current
-		_style_difficulty_button(btn, btn.button_pressed, btn.disabled)
-		var asc := value
-		btn.pressed.connect(
-			func() -> void:
-				AudioManager.play_sfx("ui_click")
-				_on_home_difficulty_chosen(asc)
-				_refresh_difficulty_button()
-				layer.queue_free()
-		)
-		row.add_child(btn)
-		_difficulty_buttons.append(btn)
-
-
-func _on_home_difficulty_chosen(value: int) -> void:
-	var max_unlocked: int = clampi(int(MetaProgress.max_ascension), 0, 5)
-	RunManager.pending_ascension = clampi(value, 0, max_unlocked)
-	for i in range(_difficulty_buttons.size()):
-		var btn := _difficulty_buttons[i]
-		if is_instance_valid(btn):
-			btn.button_pressed = i == RunManager.pending_ascension
-			_style_difficulty_button(btn, btn.button_pressed, btn.disabled)
-
-
-func _style_difficulty_button(button: Button, selected: bool, _disabled: bool) -> void:
-	T.apply_action_button(button, "primary" if selected else "secondary")
-
-
-func _add_interactive_building(
-	asset_id: String, rect: Rect2, _tooltip: String, callback: Callable
-) -> void:
-	var normal_tex := _load_home_texture("%s%s.png" % [BUILDING_IMAGE_DIR, asset_id])
-	var hover_tex := _load_home_texture("%s%s_hover.png" % [BUILDING_IMAGE_DIR, asset_id])
-	var pressed_tex := _load_home_texture("%s%s_pressed.png" % [BUILDING_IMAGE_DIR, asset_id])
-	var button := TextureButton.new()
-	button.name = "Building_%s" % asset_id
-	button.texture_normal = normal_tex
-	button.texture_hover = hover_tex if hover_tex is Texture2D else normal_tex
-	button.texture_pressed = pressed_tex if pressed_tex is Texture2D else button.texture_hover
-	button.texture_click_mask = _make_click_mask(normal_tex)
-	button.ignore_texture_size = true
-	button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	# The separate icon-only medallion owns the facility tooltip. Keep the large
-	# art button tooltip-free so it never lingers above an interior screen.
-	Tooltip.bind_hover(button, "")
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	# Each building PNG carries different transparent padding, so identical tile
-	# rects would render the art at uneven baselines / off-centre. Shift the whole
-	# button (art + click mask move together) so the opaque art's horizontal
-	# centre sits on the tile centre and its bottom sits on the shared ground
-	# line (tile bottom − GROUND_INSET). Hover/pressed variants share the normal
-	# texture's canvas dimensions, so one offset aligns all three states.
-	var art_offset := _building_art_offset(asset_id, normal_tex, rect.size)
-	_set_map_rect(button, Rect2(rect.position + art_offset, rect.size))
-	# The building sprites already swap to a hover texture, but were silent — add the
-	# hover tick + click so the boot screen feels responsive (sound connected before
-	# the callback so it still fires when the callback opens a building overlay).
-	button.mouse_entered.connect(func() -> void: AudioManager.play_sfx("ui_hover"))
-	button.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
-	button.pressed.connect(callback)
-	_buildings_root.add_child(button)
-	# Locked buildings (not yet unlocked with Scrap) render grey-dark via the
-	# desaturation shader (material on the button node only — the lock overlay
-	# below is a sibling, so it keeps its brass color) with a lock badge so it
-	# reads at a glance which ones aren't available. Still clickable — clicking
-	# enters the facility and exposes its inline unlock row. Unlocked buttons keep material = null (every
-	# rebuild creates fresh buttons, so no stale material survives an unlock).
-	if MetaProgress.get_building_tier(asset_id) <= 0:
-		button.material = _get_locked_material()
-		# Lock glyph resolve chain: lightline ink lock (the active component
-		# language) → active skin dir → the V3 glyph dir (Codex, pending) → the
-		# rev2 brass padlock kept on disk (ui_kit/). The last one is pinned
-		# explicitly so switching UI_KIT_DIR to the glass/none skin can never
-		# regress to the emoji fallback below.
-		var lock_tex := T.lightline_tex("icon_lock")
-		if lock_tex == null:
-			lock_tex = T.ui_kit_tex("icon_lock")
-		if (
-			lock_tex == null
-			and ResourceLoader.exists("res://run_system/assets/images/ui_glyphs/glyph_lock.png")
-		):
-			lock_tex = load("res://run_system/assets/images/ui_glyphs/glyph_lock.png")
-		if (
-			lock_tex == null
-			and ResourceLoader.exists("res://run_system/assets/images/ui_kit/icon_lock.png")
-		):
-			lock_tex = load("res://run_system/assets/images/ui_kit/icon_lock.png")
-		if lock_tex != null:
-			# Kit brass padlock (156×208 source — not square, so IGNORE_SIZE +
-			# KEEP_ASPECT_CENTERED inside a ~64×84 rect centered on the tile).
-			var lock := TextureRect.new()
-			lock.name = "Lock_%s" % asset_id
-			lock.texture = lock_tex
-			lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			lock.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var lock_size := Vector2(64, 84)
-			_set_map_rect(lock, Rect2(rect.position + (rect.size - lock_size) * 0.5, lock_size))
-			_buildings_root.add_child(lock)
-		else:
-			# Fallback while the kit PNG is regenerating: the old glyph label.
-			var lock_lbl := Label.new()
-			lock_lbl.text = "🔒"
-			lock_lbl.add_theme_font_size_override("font_size", 76)
-			lock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			lock_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			lock_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_set_map_rect(lock_lbl, rect)
-			_buildings_root.add_child(lock_lbl)
-
-
-## Alignment offset for a building's art inside its tile (cached per building —
-## see _add_interactive_building). STRETCH_KEEP_ASPECT_CENTERED math: the full
-## texture fits the tile at a uniform scale, centered; the opaque used-rect is
-## then located inside that drawn frame and the delta to "used-rect centre-x on
-## tile centre-x, used-rect bottom on tile bottom − GROUND_INSET" is returned.
-func _building_art_offset(asset_id: String, tex: Texture2D, tile_size: Vector2) -> Vector2:
-	if _art_offset_cache.has(asset_id):
-		return _art_offset_cache[asset_id]
-	var offset := Vector2.ZERO
-	if tex != null:
-		var img := tex.get_image()
-		if img != null:
-			if img.is_compressed():
-				img.decompress()
-			var used := img.get_used_rect()
-			if used.size.x > 0 and used.size.y > 0:
-				var tex_size := Vector2(img.get_width(), img.get_height())
-				var s: float = minf(tile_size.x / tex_size.x, tile_size.y / tex_size.y)
-				var drawn_origin := (tile_size - tex_size * s) * 0.5
-				var art_center_x := (
-					drawn_origin.x + (float(used.position.x) + used.size.x * 0.5) * s
-				)
-				var art_bottom_y := drawn_origin.y + float(used.position.y + used.size.y) * s
-				offset = Vector2(
-					tile_size.x * 0.5 - art_center_x, (tile_size.y - GROUND_INSET) - art_bottom_y
-				)
-	_art_offset_cache[asset_id] = offset
-	return offset
-
-
-## Shared grayscale-darken material for locked building buttons (lazy — built
-## once, reused across rebuilds; the shader's uniform defaults are the tuning).
-func _get_locked_material() -> ShaderMaterial:
-	if _locked_material == null:
-		_locked_material = ShaderMaterial.new()
-		_locked_material.shader = LOCKED_DESAT_SHADER
-	return _locked_material
-
-
-func _make_click_mask(texture: Texture2D) -> BitMap:
-	if not texture:
-		return null
-	var image := texture.get_image()
-	if image == null:
-		return null
-	var mask := BitMap.new()
-	mask.create_from_image_alpha(image, 0.1)
-	return mask
-
-
-## One standalone facility badge above a building. The badge PNG already owns
-## its circular frame, so the invisible Button adds no second ring or medallion.
-## Names, tiers and Scrap upgrade actions are available inside the facility.
-func _add_building_icon(building_id: String, rect: Rect2) -> void:
-	var icon_button := Button.new()
-	icon_button.name = "BuildingIconOnly_%s" % building_id
-	icon_button.focus_mode = Control.FOCUS_NONE
-	icon_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	Tooltip.bind_hover(icon_button, "%s · %s" % [
-		tr("UI_BUILD_%s_NAME" % building_id.to_upper()),
-		(
-			tr("UI_BUILD_LOCKED")
-			if MetaProgress.get_building_tier(building_id) <= 0
-			else "T%d" % MetaProgress.get_building_tier(building_id)
-		),
-	])
-	var icon_rect := Rect2(
-		rect.position + Vector2((rect.size.x - 84.0) * 0.5, -4.0),
-		Vector2(84.0, 84.0)
-	)
-	_set_map_rect(icon_button, icon_rect)
-	var empty_style := StyleBoxEmpty.new()
-	for state in ["normal", "hover", "pressed", "focus"]:  # bare-ok: theme state
-		icon_button.add_theme_stylebox_override(state, empty_style)
-	_buildings_root.add_child(icon_button)
-
-	var icon_id: String = str(BUILDING_BADGE_ICONS.get(building_id, ""))
-	if icon_id != "":
-		var badge := _make_icon_rect(BASE_HUD_ICON_DIR + icon_id + ".png", Vector2(84, 84))
-		badge.set_anchors_preset(Control.PRESET_FULL_RECT)
-		badge.offset_left = 0.0
-		badge.offset_top = 0.0
-		badge.offset_right = 0.0
-		badge.offset_bottom = 0.0
-		badge.modulate = (
-			Color(0.60, 0.60, 0.56, 0.90)
-			if MetaProgress.get_building_tier(building_id) <= 0
-			else Color.WHITE
-		)
-		badge.pivot_offset = Vector2(42.0, 42.0)
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon_button.add_child(badge)
-		icon_button.mouse_entered.connect(func() -> void: badge.scale = Vector2(1.05, 1.05))
-		icon_button.mouse_exited.connect(func() -> void: badge.scale = Vector2.ONE)
-
-	icon_button.pressed.connect(
-		func() -> void:
-			AudioManager.play_sfx("ui_click")
-			if building_id == "forge":
-				_open_forge_windows()
-			else:
-				_open_building_screen(building_id)
-	)
-
-
-func _set_map_rect(control: Control, rect: Rect2) -> void:
-	control.anchor_left = rect.position.x / MAP_CANVAS_SIZE.x
-	control.anchor_top = rect.position.y / MAP_CANVAS_SIZE.y
-	control.anchor_right = (rect.position.x + rect.size.x) / MAP_CANVAS_SIZE.x
-	control.anchor_bottom = (rect.position.y + rect.size.y) / MAP_CANVAS_SIZE.y
-	control.offset_left = 0
-	control.offset_top = 0
-	control.offset_right = 0
-	control.offset_bottom = 0
 
 
 func _load_home_texture(path: String) -> Texture2D:
@@ -1330,13 +555,6 @@ func _load_home_texture(path: String) -> Texture2D:
 	return null
 
 
-func _style_readable_label(label: Label, font_size: int, color: Color, outline_size: int) -> void:
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.90))
-	label.add_theme_constant_override("outline_size", outline_size)
-
-
 ## Settings overlay (Language / Fullscreen / Volume). Language change reloads
 ## the home base so all labels pick up the new locale.
 ## Open the unified pause panel (the ⚙ gear). No run is active at the base, so the
@@ -1345,193 +563,6 @@ func _open_pause() -> void:
 	PAUSE_PANEL.open(self, RunManager.is_run_active)
 
 
-## Rebuild the three-column building area: left flank (Forge/Clinic), centre
-## column (the START door), right flank (Market/Outpost). Called on
-## build and on every buildings_changed so lock→unlock / tier-up repaint live.
-func _rebuild_building_tiles() -> void:
-	if not is_instance_valid(_building_area):
-		return
-	for c in _building_area.get_children():
-		c.queue_free()
-	_building_area.add_child(_make_building_column(LEFT_BUILDINGS))
-	_building_area.add_child(_make_center_column())
-	_building_area.add_child(_make_building_column(RIGHT_BUILDINGS))
-
-
-## A flank column: stacked building tiles.
-func _make_building_column(building_ids: Array) -> Control:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 24)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	for building_id in building_ids:
-		col.add_child(_make_building_tile(str(building_id)))
-	return col
-
-
-## The centre column: just the START "door".
-func _make_center_column() -> Control:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 24)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(_make_start_door())
-	return col
-
-
-## The START "door": a tall, golden, clickable tile that launches the run. Visually
-## distinct from the building tiles (warm gradient + DEPART label) so it reads as
-## the way out, not another building.
-func _make_start_door() -> Control:
-	var accent := Color(1.0, 0.82, 0.36)
-	var door := PanelContainer.new()
-	door.custom_minimum_size = Vector2(300, 196)
-	door.add_theme_stylebox_override(
-		"panel", T.state_box("selected", 0, accent)
-	)
-	door.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 10)
-	door.add_child(box)
-
-	var glyph := Label.new()
-	glyph.text = "🚪"
-	glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	glyph.add_theme_font_size_override("font_size", 64)
-	box.add_child(glyph)
-
-	var label := Label.new()
-	label.text = TranslationServer.translate("UI_HOME_START_RUN")
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_readable_label(label, 28, Color(1.0, 0.92, 0.55), 3)
-	box.add_child(label)
-
-	door.gui_input.connect(
-		func(ev: InputEvent) -> void:
-			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-				_on_start_pressed()
-	)
-	return door
-
-
-func _make_building_tile(building_id: String) -> Control:
-	var accent: Color = BUILDING_ACCENTS.get(building_id, Color(0.86, 0.78, 0.52))
-	var tier := MetaProgress.get_building_tier(building_id)
-
-	# Big, intentional tile: accent border, generated building art, and lock/tier badge.
-	var tile := PanelContainer.new()
-	tile.custom_minimum_size = Vector2(300, 220)
-	var border := accent
-	border.a = 1.0
-	tile.add_theme_stylebox_override(
-		"panel", T.state_box("normal", 0, border)
-	)
-	tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
-	tile.add_child(box)
-
-	# Accent header strip across the top with the building name (prominent, distinct).
-	var header_strip := PanelContainer.new()
-	header_strip.add_theme_stylebox_override(
-		"panel", T.state_box("normal", 0, accent)
-	)
-	box.add_child(header_strip)
-	var header_margin := MarginContainer.new()
-	header_margin.add_theme_constant_override("margin_left", 12)
-	header_margin.add_theme_constant_override("margin_right", 12)
-	header_margin.add_theme_constant_override("margin_top", 8)
-	header_margin.add_theme_constant_override("margin_bottom", 8)
-	header_strip.add_child(header_margin)
-	var name_lbl := Label.new()
-	name_lbl.text = tr("UI_BUILD_%s_NAME" % building_id.to_upper())
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Dark text on the bright accent strip reads cleanly.
-	_style_readable_label(name_lbl, 24, Color(0.10, 0.08, 0.06), 0)
-	header_margin.add_child(name_lbl)
-
-	var body_margin := MarginContainer.new()
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		body_margin.add_theme_constant_override(side, 14)
-	body_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(body_margin)
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 10)
-	body_margin.add_child(body)
-
-	var art := TextureRect.new()
-	art.texture = _load_building_texture(building_id)
-	art.custom_minimum_size = Vector2(0, 112)
-	art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(art)
-
-	var badge := Label.new()
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if tier <= 0:
-		badge.text = "🔒 " + tr("UI_BUILD_LOCKED")
-		_style_readable_label(badge, 20, Color(0.86, 0.62, 0.56), 1)
-	else:
-		badge.text = "T%d" % tier
-		_style_readable_label(badge, 20, Color(0.7, 0.92, 0.7), 1)
-	body.add_child(badge)
-
-	tile.gui_input.connect(
-		func(ev: InputEvent) -> void:
-			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-				_open_building_screen(building_id)
-	)
-	return tile
-
-
-func _load_building_texture(building_id: String) -> Texture2D:
-	var path := "%s%s.png" % [BUILDING_IMAGE_DIR, building_id]
-	if ResourceLoader.exists(path):
-		var tex = load(path)
-		if tex is Texture2D:
-			return tex
-	return null
-
-
-## Open a building's screen as a full-rect overlay child. Locked facilities open
-## too: their interior tier panel owns the unlock action and keeps services hidden.
-func _open_building_screen(building_id: String) -> void:
-	if get_node_or_null("BuildingOverlay") != null:
-		return
-	# Convention: load ui/base/<id>_screen.gd (a BUILDING_SCREEN_BASE
-	# subclass) if it exists, else fall back to the shared base (placeholder content).
-	# This lets each building screen be added as its own isolated file.
-	var script_path := "res://ui/base/%s_screen.gd" % building_id  # path-ok: per-building screen by convention
-	var screen = (
-		load(script_path).new()
-		if ResourceLoader.exists(script_path)
-		else BUILDING_SCREEN_BASE.new()
-	)
-	# The overlay lives on its own CanvasLayer ABOVE the HUD (BUILDING_OVERLAY_LAYER)
-	# so the fullscreen page covers the top/bottom HUD instead of rendering under it.
-	# The layer is the node the ESC/open guards look up by name ("BuildingOverlay").
-	var overlay_layer := CanvasLayer.new()
-	overlay_layer.name = "BuildingOverlay"
-	overlay_layer.layer = BUILDING_OVERLAY_LAYER
-	add_child(overlay_layer)
-	screen.building_id = building_id
-	screen.accent = BUILDING_ACCENTS.get(building_id, Color(0.86, 0.78, 0.52))
-	screen.on_close = func() -> void:
-		if is_instance_valid(overlay_layer):
-			overlay_layer.queue_free()
-	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
-	overlay_layer.add_child(screen)
-
-
-## Toggle the floating character window in base mode — hero picker, next-run
-## equipment loadout (→ RunManager.pending_equipped) and stash carry-marks
-## (→ RunManager.pending_loadout). Replaces the old StashOverlay popup, whose
-## select-to-carry logic now lives inside the window.
 func _open_card_gallery() -> void:
 	if get_node_or_null("CardGalleryLayer") != null:
 		return
@@ -1794,231 +825,3 @@ func _make_gallery_locked_slot() -> Control:
 
 func _open_character_window() -> void:
 	CHARACTER_WINDOW.open_window(self, "base")
-
-
-## The two 56×56 image buttons INSIDE the bottom bar's right box (vertically
-## centered): Stash then Character. Same callbacks as the right-edge buttons
-## they replace.
-func _add_side_buttons(parent: Control) -> void:
-	parent.add_child(_make_stash_button())
-	parent.add_child(_make_character_button())
-
-
-## Stash image button — dedicated kit art (btn_stash_*, ui-kit V4/v7); falls
-## back to the removed warehouse building's sprite if the kit files are absent.
-## The _hover/_pressed texture swap IS the highlight. Opens the stash window.
-func _make_stash_button() -> Control:
-	var normal_tex := T.ui_kit_tex("btn_stash_normal")
-	var hover_tex := T.ui_kit_tex("btn_stash_hover")
-	var pressed_tex := T.ui_kit_tex("btn_stash_pressed")
-	if normal_tex == null:
-		normal_tex = _load_home_texture(BUILDING_IMAGE_DIR + "warehouse.png")
-		hover_tex = _load_home_texture(BUILDING_IMAGE_DIR + "warehouse_hover.png")
-		pressed_tex = _load_home_texture(BUILDING_IMAGE_DIR + "warehouse_pressed.png")
-	var button := TextureButton.new()
-	button.name = "StashSideButton"
-	button.custom_minimum_size = Vector2(56, 56)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.texture_normal = normal_tex
-	button.texture_hover = hover_tex if hover_tex is Texture2D else normal_tex
-	button.texture_pressed = pressed_tex if pressed_tex is Texture2D else button.texture_hover
-	button.ignore_texture_size = true
-	button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	Tooltip.bind_hover(button, tr("UI_STASH_WINDOW_TITLE"))
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.mouse_entered.connect(func() -> void: AudioManager.play_sfx("ui_hover"))
-	button.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
-	button.pressed.connect(_open_stash_window)
-	return button
-
-
-## Character image button — dedicated kit art (btn_char_*, ui-kit V4/v7) with
-## real hover/pressed states; falls back to the hero headshot + modulate
-## brighten + border frame when the kit files are absent. Toggles the
-## base-mode character window, same as KEY_I.
-func _make_character_button() -> Control:
-	var normal_tex := T.ui_kit_tex("btn_char_normal")
-	var hover_tex := T.ui_kit_tex("btn_char_hover")
-	var pressed_tex := T.ui_kit_tex("btn_char_pressed")
-	var kit_mode := normal_tex != null
-	if not kit_mode:
-		normal_tex = _load_home_texture(HERO_HEADSHOT_PATH)
-		if normal_tex == null:
-			normal_tex = _load_home_texture(HERO_PORTRAIT_PATH)
-	var button := TextureButton.new()
-	button.name = "CharacterSideButton"
-	button.custom_minimum_size = Vector2(56, 56)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.texture_normal = normal_tex
-	if kit_mode:
-		button.texture_hover = hover_tex if hover_tex is Texture2D else normal_tex
-		button.texture_pressed = pressed_tex if pressed_tex is Texture2D else button.texture_hover
-	button.ignore_texture_size = true
-	button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	Tooltip.bind_hover(button, tr("UI_EQUIP_TITLE_CHARACTER"))
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.mouse_entered.connect(
-		func() -> void:
-			AudioManager.play_sfx("ui_hover")
-			if not kit_mode:
-				button.modulate = Color(1.18, 1.18, 1.18)
-	)
-	button.mouse_exited.connect(func() -> void: button.modulate = Color.WHITE)
-	button.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
-	button.pressed.connect(_open_character_window)
-	if not kit_mode:
-		# Border-only frame overlay so the square portrait reads as a button.
-		var frame := Panel.new()
-		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var sb := T.semantic_outline(Color(0.62, 0.48, 0.28, 0.9), 2, 6)
-		frame.add_theme_stylebox_override("panel", sb)
-		frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-		button.add_child(frame)
-	return button
-
-
-## Stash side button: open the pure storage page. The character button opens the
-## separate character/backpack page; players can keep both open for drag flow.
-func _open_stash_window() -> void:
-	STASH_WINDOW.open_window(self)
-
-
-## Forge entrance — dual floating windows instead of the old fullscreen
-## BuildingOverlay: the ForgeWindow (560 wide) opens on the LEFT beside the
-## base-mode CharacterWindow (700 wide) on the RIGHT, so stash gear drags from
-## the character window straight onto the forge bench (Diablo-style). A locked
-## forge opens its own inline unlock panel, with forge services hidden. Windows
-## already open are brought to front, never duplicated (positions are set AFTER
-## WindowLayer.open(), which centers by default).
-func _open_forge_windows() -> void:
-	var wl = load("uid://brmgvym4d5nfq").ensure(self)  # res://ui/windows/window_layer.gd
-	var backdrop := wl.get_node_or_null("ForgeBackdrop") as TextureRect
-	if backdrop == null:
-		backdrop = TextureRect.new()
-		backdrop.name = "ForgeBackdrop"
-		backdrop.texture = load(FORGE_BACKDROP_PATH)
-		backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-		backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-		backdrop.offset_left = 0.0
-		backdrop.offset_top = 0.0
-		backdrop.offset_right = 0.0
-		backdrop.offset_bottom = 0.0
-		wl.add_child(backdrop)
-		wl.move_child(backdrop, 0)
-	var fw = wl.get_node_or_null("ForgeWindow")
-	if fw == null or fw.is_queued_for_deletion():
-		fw = load("uid://bdye5reaoadyn").new()  # res://ui/windows/forge_window.gd
-		fw.name = "ForgeWindow"
-		wl.open(fw)
-		fw.position = Vector2(120, 140)  # forge on the LEFT
-		fw.tree_exited.connect(
-			func() -> void:
-				if is_instance_valid(backdrop):
-					backdrop.queue_free()
-		)
-	else:
-		wl.bring_to_front(fw)
-	var cw = wl.get_node_or_null("CharacterWindow")
-	if cw == null or cw.is_queued_for_deletion():
-		cw = CHARACTER_WINDOW.new()
-		cw.name = "CharacterWindow"
-		cw.mode = "base"
-		wl.open(cw)
-		cw.position = Vector2(800, 120)  # character window on the RIGHT
-	else:
-		wl.bring_to_front(cw)
-
-
-## START NEW RUN launches the run directly (the hero-select screen was removed).
-## Hero + ascension come from the pending intent set by the character window
-## (hero) and the Outpost (difficulty) building screen; both fall back to safe
-## defaults so a run never starts with an empty hero. start_new_run also resolves
-## these pending values internally — passing them explicitly keeps the behavior obvious.
-func _on_start_pressed() -> void:
-	var hero: String = (
-		RunManager.pending_hero_id if RunManager.pending_hero_id != "" else DEFAULT_HERO_ID
-	)
-	var asc: int = RunManager.pending_ascension if RunManager.pending_ascension >= 0 else 0
-	var seed_input := _resolve_seed_input()
-	if not bool(seed_input["ok"]):
-		var field := find_child("SeedField", true, false) as LineEdit
-		if field != null:
-			_style_seed_field(field, true)
-		return
-	RunManager.start_new_run(hero, [], asc, str(seed_input["seed"]))
-	SceneTransition.change_to_packed(MAP_PACKED)
-
-
-func _build_recent_runs_panel() -> Control:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", T.panel_textured("dark"))
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 10)
-	margin.add_theme_constant_override("margin_bottom", 10)
-	panel.add_child(margin)
-
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
-	margin.add_child(vbox)
-
-	var history: Array = MetaProgress.run_history
-	if history.is_empty():
-		var none := Label.new()
-		none.text = tr("UI_HOME_NO_RUNS")
-		none.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
-		vbox.add_child(none)
-		return panel
-
-	# Show newest first, max 5 entries.
-	var slice_start: int = max(0, history.size() - 5)
-	var to_show: Array = history.slice(slice_start)
-	to_show.reverse()
-	for entry in to_show:
-		vbox.add_child(_build_history_row(entry))
-	return panel
-
-
-func _build_history_row(entry: Dictionary) -> Label:
-	var outcome: String = str(entry.get("outcome", "?"))
-	var icon: String = "✓" if outcome == "victory" else ("⤴" if outcome == "extracted" else "✗")
-	var color: Color = (
-		{
-			"victory": Color(0.4, 1.0, 0.5),
-			"extracted": Color(1.0, 0.9, 0.4),
-		}
-		. get(outcome, Color(1.0, 0.4, 0.4))
-	)
-
-	var hero: String = _humanize_hero_id(str(entry.get("hero_id", "?")))
-	var floor_index: int = int(entry.get("floor", 0))
-	var act: int = int(entry.get("act", 1))  # legacy summaries predate `act`
-	# scrap_earned is the current key; old history entries used core_earned (fall back).
-	var scrap_earned: int = int(entry.get("scrap_earned", entry.get("core_earned", 0)))
-
-	var row := Label.new()
-	row.text = (tr("UI_HOME_RUN_ROW").format(
-		{"icon": icon, "hero": hero, "act": act, "floor": floor_index + 1, "scrap": scrap_earned}
-	))
-	row.add_theme_color_override("font_color", color)
-	return row
-
-
-func _humanize_hero_id(hero_id: String) -> String:
-	# Quick lookup table — covers the two heroes we ship. These are compact
-	# run-history nicknames (not the canonical hero name), so they are local UI
-	# labels owned by ui_home, not the HERO_<id>_NAME content key.
-	var names := {
-		"base:cowboy_bill": tr("UI_HOME_HERO_BILL"),
-	}
-	if names.has(hero_id):
-		return names[hero_id]
-	return hero_id.replace("_", " ").capitalize()

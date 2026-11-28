@@ -3,6 +3,7 @@ extends Node
 const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/test_save_root.gd
 
 const HOME_BASE = preload("uid://c6bvuu6kbx0pq")  # res://ui/base/home_base_scene.tscn
+const PLANET_SELECT = preload("uid://dhsgokhdn54ol")  # res://ui/base/planet_select.gd
 
 var failures: PackedStringArray = []
 var _original_buildings: Dictionary
@@ -85,31 +86,23 @@ func _run() -> void:
 
 
 func _test_shared_home_skin(home: Node) -> void:
-	var depart := home.find_child("StartRunButton", true, false) as Button
-	var difficulty := home.find_child("DifficultyButton", true, false) as Button
-	var seed_field := home.find_child("SeedField", true, false) as LineEdit
-	_expect(depart != null and difficulty != null and seed_field != null, "home keeps its launch controls")
-	for item in [[depart, "primary"], [difficulty, "secondary"]]:
+	# Launch controls live on planet select since 2026-11-26 (bridge depart hotspot).
+	var planet = PLANET_SELECT.open(home)
+	var depart := planet.find_child("StartRunButton", true, false) as Button
+	var back := planet.find_child("PlanetBackButton", true, false) as Button
+	var seed_field := planet.find_child("SeedField", true, false) as LineEdit
+	_expect(depart != null and back != null and seed_field != null, "planet select keeps its launch controls")
+	for item in [[depart, "primary"], [back, "secondary"]]:
 		var button := item[0] as Button
 		if button == null:
 			continue
 		_test_home_action_layers(button, str(item[1]))
-	if depart != null:
-		_expect(
-			depart.offset_left == -335.0 and depart.offset_top == -172.0
-			and depart.offset_right == 335.0 and depart.offset_bottom == -65.0,
-			"the new depart skin preserves the accepted launch position"
-		)
 	if seed_field != null:
 		_expect(
 			_uses_shared_skin(seed_field.get_theme_stylebox("normal")),
 			"the seed field uses the shared input skin"
 		)
-	var board := home.find_child("BountyBoardPanel", true, false) as PanelContainer
-	_expect(
-		board != null and _uses_shared_skin(board.get_theme_stylebox("panel")),
-		"the home bounty board uses the common panel artwork"
-	)
+	planet.call("close")
 
 
 func _test_home_action_layers(button: Button, role: String) -> void:
@@ -125,9 +118,9 @@ func _test_home_action_layers(button: Button, role: String) -> void:
 		"home %s keeps face, shadow and feedback outline separate" % button.name)
 	if face == null or shadow == null or outline == null:
 		return
-	_expect(face.texture != null and face.texture.resource_path.ends_with("/kit/button_%s_base.png" % role)
+	_expect(face.texture != null and _is_kit_file(face.texture, "button_%s_base.png" % role)
 		and shadow.texture == face.texture and outline.texture != null
-		and outline.texture.resource_path.ends_with("/kit/button_%s_outline.png" % role),
+		and _is_kit_file(outline.texture, "button_%s_outline.png" % role),
 		"home %s resolves all artwork through the shared %s skin" % [button.name, role])
 	var was_disabled := button.disabled
 	var bounds := button.get_global_rect()
@@ -162,7 +155,17 @@ func _uses_shared_skin(style: StyleBox) -> bool:
 	var texture_style := style as StyleBoxTexture
 	return (
 		texture_style != null and texture_style.texture != null
-		and texture_style.texture.resource_path.begins_with("res://run_system/assets/images/ui/kit/")
+		and (texture_style.texture.resource_path.begins_with("res://run_system/assets/images/ui/kit/")
+			or texture_style.texture.resource_path.begins_with("res://run_system/assets/images/ui/kit_ship/"))
+	)
+
+
+## The shared kit file in either skin: the wasteland kit (ui/kit/) or, on the ship
+## base, its ship twin (ui/kit_ship/, 2026-11-27).
+func _is_kit_file(texture: Texture2D, file_name: String) -> bool:
+	return texture != null and (
+		texture.resource_path.ends_with("/kit/" + file_name)
+		or texture.resource_path.ends_with("/kit_ship/" + file_name)
 	)
 
 

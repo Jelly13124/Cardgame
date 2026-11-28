@@ -17,6 +17,7 @@ Light conventions for UI scripts. UI is currently the messiest part of the codeb
 | Map screen (room opening, relic modal, peek) | `ui/map/map_scene.gd` |
 | Loot reward screen + card draft | `ui/rewards/loot_reward.gd` |
 | Character window (equipment, backpack, attributes; also holds the hero picker, demo: Cowboy Bill only) | `ui/windows/character_window.gd` |
+| Settings body (two columns: General + Sound left, key bindings right; `build_columns`), shared by the main-menu overlay and the pause panel | `ui/menus/settings_panel.gd` |
 | Shared theme | `ui/common/theme/wasteland_theme.gd` (legacy filename; palette follows the original 2D American-comic/UI07 contract) |
 | UI icon source (SVG) | `tools/svg_icons/gen.py` → `tools/svg_icons/svg/`, rendered by `tools/svg_icons/rasterize.gd` |
 
@@ -81,6 +82,7 @@ Almost every shared kit surface is cream paper (`#e8d6b0`). That includes
   (`run_system/assets/images/ui/kit/button_secondary_base.png`, ink rim) with `PANEL_INK` text, `PANEL_HEADER` on
   hover and `PANEL_INK_SOFT` when disabled. `kit_box("button_secondary_*")`,
   `ll_button_olive()` and the legacy skins all resolve to this plate.
+- The main menu entries are plate buttons: New Game is the rust primary plate, the other entries are cream secondary plates (`ui/menus/main_menu.gd`).
 - Do not override a secondary button's font colour with a light colour. Rust or tinted
   primary-style buttons keep light text.
 - A close button is always `T.ll_close_button(px)`. It shows the white × glyph
@@ -88,8 +90,8 @@ Almost every shared kit surface is cream paper (`#e8d6b0`). That includes
   text × only when the glyph is missing.
 
 ### 6. Small UI icons come from SVG source
-The icons for the top bar, main menu, enemy intents, currency, card reward, piles, lock
-and close are drawn in code in `tools/svg_icons/gen.py`. Map node icons
+The icons for the top bar, main menu, enemy intents, currency, card reward, piles, lock,
+close and the settings slider knob (`slider_knob`) are drawn in code in `tools/svg_icons/gen.py`. Map node icons
 (`run_system/assets/images/map/nodes/`) are not: the owner kept their hand-drawn art
 (2026-11-25), so do not add them to the manifest.
 
@@ -105,7 +107,21 @@ and close are drawn in code in `tools/svg_icons/gen.py`. Map node icons
   The exact commands are in the script's docstring.
 - **Do not hand-edit those PNGs, and do not ask Codex to redraw them.** The list of
   targets is `MANIFEST` in `gen.py`.
+- **Console key caps (2026-11-27):** `ship_kit.py` also draws the bridge key caps
+  (`ship/ui/console_depart.png`, `console_key.png`, exact size). `bridge_room.gd` puts each
+  cap on a dark socket and moves it: lifted at rest, higher on hover, sunk on press,
+  springing back on release. All ship UI is Claude's (see the art split in `AGENTS.md`).
+- **Exception (owner, 2026-11-27):** the scrap currency icon
+  (`home/currency/scrap.png`) and the five ship room tabs (`ship/ui/tab_*.png`) looked
+  crooked up close. Codex redraws them (handoff section L), and `gen.py` drops them from
+  the manifest so a re-render cannot overwrite that art.
 - **Status, attribute, relic, equipment and tool art** stays Codex PNG art.
+- **Ship skin of the shared kit (2026-11-27).** `tools/svg_icons/ship_kit.py` draws ship
+  twins of the kit nine-slices into `run_system/assets/images/ui/kit_ship/` (same names,
+  sizes and patch margins). `home_base_scene.gd` sets `T.kit_skin = "ship"` while it is in
+  the tree, so every panel and button built on the base uses them; planet screens keep
+  `ui/kit/`. Windows opened as part of a ship room set `ship_room = true` and hide the
+  close button, Caps and title that the ship top bar already shows.
 
 ### 7. New UI scenes use the shared `theme.tres` (if/when we make it a `.tres`)
 Currently `WastelandTheme` is a legacy-named script class with builder methods (programmatic theming). A migration to `.tres` Theme resource would let `.tscn` files inherit theme automatically. Not done yet.

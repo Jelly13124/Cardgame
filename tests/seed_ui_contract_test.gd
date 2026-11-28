@@ -1,9 +1,10 @@
 extends Node
 
-## The home base lets the player type a run seed (empty = random; invalid text
+## Planet select (opened from the ship's bridge) lets the player type a run seed (empty = random; invalid text
 ## never starts a run) and the result screen shows the run's seed.
 
 const HOME = preload("uid://c6bvuu6kbx0pq")  # res://ui/base/home_base_scene.tscn
+const PLANET_SELECT = preload("uid://dhsgokhdn54ol")  # res://ui/base/planet_select.gd
 const RESULT_SCREEN = preload("uid://bxh1x1hy6fylv")  # res://ui/rewards/result_screen.gd
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
 const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/test_save_root.gd
@@ -33,23 +34,26 @@ func _run() -> void:
 	add_child(home)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	var field := home.find_child("SeedField", true, false) as LineEdit
-	_expect(field != null, "home has a SeedField")
+	# The seed lives on planet select since 2026-11-26 (bridge depart -> planet select).
+	var planet = PLANET_SELECT.open(home)
+	await get_tree().process_frame
+	var field := planet.find_child("SeedField", true, false) as LineEdit
+	_expect(field != null, "planet select has a SeedField")
 	if field != null:
 		field.text = ""
-		_expect(home.call("_resolve_seed_input") == {"ok": true, "seed": ""}, "empty seed means random")
+		_expect(planet.call("resolve_seed_input") == {"ok": true, "seed": ""}, "empty seed means random")
 		field.text = " testseedo1 "
-		_expect(home.call("_resolve_seed_input") == {"ok": true, "seed": "TESTSEED01"}, "typed seed is canonical")
+		_expect(planet.call("resolve_seed_input") == {"ok": true, "seed": "TESTSEED01"}, "typed seed is canonical")
 		field.text = "abc def"
-		_expect(not bool(home.call("_resolve_seed_input")["ok"]), "seed with a space is invalid")
-		home.call("_on_start_pressed")
+		_expect(not bool(planet.call("resolve_seed_input")["ok"]), "seed with a space is invalid")
+		planet.call("launch_run")
 		await get_tree().process_frame
 		_expect(not RunManager.is_run_active, "invalid seed does not start a run")
 		_expect(bool(field.get_meta("seed_invalid", false)), "invalid seed is flagged on the field")
 		var invalid_style := field.get_theme_stylebox("normal") as StyleBoxTexture
 		_expect(
 			invalid_style != null and invalid_style.texture != null
-			and invalid_style.texture.resource_path.ends_with("/kit/input_9slice.png")
+			and invalid_style.texture.resource_path.get_file() == "input_9slice.png"  # wasteland or ship kit
 			and invalid_style.modulate_color == T.INPUT_INVALID_TINT
 			and str(field.get_meta(Tooltip.TOOLTIP_TEXT_META, "")) == tr("UI_HOME_SEED_INVALID")
 			and field.tooltip_text.is_empty(),

@@ -15,14 +15,6 @@
    "trim"
   ]
  ],
- "scrap": [
-  [
-   "res://run_system/assets/images/home/currency/scrap.png",
-   128,
-   128,
-   "trim"
-  ]
- ],
  "core": [
   [
    "res://run_system/assets/images/home/currency/core.png",
@@ -215,6 +207,83 @@
    "res://battle_scene/assets/images/ui/combat/intents/unknown.png",
    64,
    64
+  ]
+ ],
+ "shipkit_panel_hard_9slice": [
+  [
+   "res://run_system/assets/images/ui/kit_ship/panel_hard_9slice.png",
+   96,
+   96
+  ]
+ ],
+ "shipkit_panel_soft_9slice": [
+  [
+   "res://run_system/assets/images/ui/kit_ship/panel_soft_9slice.png",
+   96,
+   96
+  ]
+ ],
+ "shipkit_button_primary_base": [
+  [
+   "res://run_system/assets/images/ui/kit_ship/button_primary_base.png",
+   320,
+   96
+  ]
+ ],
+ "shipkit_button_primary_outline": [
+  [
+   "res://run_system/assets/images/ui/kit_ship/button_primary_outline.png",
+   320,
+   96
+  ]
+ ],
+ "shipkit_button_secondary_base": [
+  [
+   "res://run_system/assets/images/ui/kit_ship/button_secondary_base.png",
+   320,
+   96
+  ]
+ ],
+ "shipkit_button_secondary_outline": [
+  [
+   "res://run_system/assets/images/ui/kit_ship/button_secondary_outline.png",
+   320,
+   96
+  ]
+ ],
+ "shipkit_dropdown_9slice": [
+  [
+   "res://run_system/assets/images/ui/kit_ship/dropdown_9slice.png",
+   192,
+   64
+  ]
+ ],
+ "shipkit_input_9slice": [
+  [
+   "res://run_system/assets/images/ui/kit_ship/input_9slice.png",
+   192,
+   64
+  ]
+ ],
+ "shipkit_divider": [
+  [
+   "res://run_system/assets/images/ui/kit_ship/divider.png",
+   256,
+   8
+  ]
+ ],
+ "shipkit_console_depart": [
+  [
+   "res://run_system/assets/images/ship/ui/console_depart.png",
+   540,
+   210
+  ]
+ ],
+ "shipkit_console_key": [
+  [
+   "res://run_system/assets/images/ship/ui/console_key.png",
+   220,
+   170
   ]
  ]
 }

@@ -8,6 +8,7 @@ const BUILDING_UPGRADE_POPOVER = preload("uid://c12ycj00td76a")  # res://ui/base
 const RESULT_SCREEN_PATH := "res://ui/rewards/result_screen.gd"  # path-ok: reads source text
 const META_PROGRESS_PATH := "res://autoload/meta_progress.gd"  # path-ok: reads source text
 const HOME_BASE_PATH := "res://ui/base/home_base_scene.gd"  # path-ok: reads source text
+const BRIDGE_ROOM_PATH := "res://ui/base/bridge_room.gd"  # path-ok: reads source text
 const BUILDING_SCREEN_BASE_PATH := "res://ui/base/building_screen_base.gd"  # path-ok: reads source text
 const CLINIC_SCREEN_PATH := "res://ui/base/clinic_screen.gd"  # path-ok: reads source text
 const MARKET_SCREEN_PATH := "res://ui/base/market_screen.gd"  # path-ok: reads source text
@@ -299,9 +300,9 @@ func _test_building_upgrade_lives_inside() -> void:
 		"forge keeps its distinct top bar and generated workbench illustration"
 	)
 	_expect(
-		home_source.contains('name = "ForgeBackdrop"')
+		home_source.contains('_ensure_room_backdrop(wl, "ForgeBackdrop", "workshop", FORGE_BACKDROP_PATH)')
 		and home_source.contains('res://run_system/assets/images/buildings/forge_bg.png'),
-		"dual forge windows mount the forge interior behind their drag workspace"
+		"dual forge windows mount the workshop room (forge interior fallback) behind their drag workspace"
 	)
 	_expect(
 		not base_source.contains("BUILDING_TIER_PANEL.new()")
@@ -423,45 +424,26 @@ func _test_concept_purchase_buttons() -> void:
 	popover.free()
 
 
+## Since 2026-11-26 the base is the company ship: the desert building sprites
+## and the bottom-left bounty panel are gone; bounty progress lives on the
+## bridge job board as pinned notes.
 func _test_home_icon_only_and_bounty_contract() -> void:
 	var source := FileAccess.get_file_as_string(HOME_BASE_PATH)
-	var bounty_body := _function_body(source, "func _add_bounty_board_panel")
-	var building_icon_body := _function_body(source, "func _add_building_icon")
-	for marker in [
-		'icon_button.name = "BuildingIconOnly_%s" % building_id',
-		'row.name = "BountyProgressRow"',
-		'pickup_row.name = "BountyPickupHint"',
-	]:
-		_expect(source.contains(marker), "home overview exposes approved compact surface: %s" % marker)
+	var bridge := FileAccess.get_file_as_string(BRIDGE_ROOM_PATH)
 	for removed in [
 		"BuildingNameText",
 		"BuildingLevelText",
 		"BuildingUpgradeLevelRow",
+		"BuildingIconOnly_",
+		"BountyBoardPanel",
 	]:
 		_expect(not source.contains(removed), "home overview removes obsolete element: %s" % removed)
-	_expect(
-		not building_icon_body.contains('T.lightline_tex("base_medallion")'),
-		"floating facility badge has no second medallion ring"
-	)
-	_expect(
-		building_icon_body.contains("StyleBoxEmpty.new()"),
-		"floating facility badge uses an invisible click surface"
-	)
-	_expect(
-		building_icon_body.contains("Vector2(84, 84)"),
-		"the single facility badge fills the original click target"
-	)
-	_expect(
-		bounty_body.contains('T.kit_box("panel_hard_9slice")'),
-		"bounty-board construction applies the shared hard panel"
-	)
-	_expect(not source.contains("BountyRefreshCountdown"), "bounty board hides the refresh countdown")
-	_expect(not source.contains("BountyRefreshTimer"), "bounty board has no visible-countdown timer")
-	_expect(not source.contains("BountyRewardSeal"), "bounty rows omit the three reward seals")
-	_expect(not source.contains("BOUNTY_REWARD_SEAL"), "home no longer loads reward-seal art")
-	_expect(not source.contains("_daily_refresh_time()"), "home has no dead countdown formatter")
-	_expect(_bounty_panel_has_target_size(bounty_body), "bounty board keeps the reference 360x226 footprint")
-	_expect(source.contains("新悬赏请进入前哨站领取"), "bounty board keeps the Outpost pickup hint")
+	for marker in ['note.name = "BountyNote"', 'count.name = "NoteProgress"', 'name = "JobBoardBoarded"']:
+		_expect(bridge.contains(marker), "the bridge job board exposes: %s" % marker)
+	for text in [source, bridge]:
+		_expect(not text.contains("BountyRefreshCountdown"), "bounty board hides the refresh countdown")
+		_expect(not text.contains("BountyRewardSeal"), "bounty notes omit the reward seals")
+		_expect(not text.contains("BOUNTY_REWARD_SEAL"), "the base no longer loads reward-seal art")
 
 
 func _function_body(source: String, signature: String) -> String:
@@ -470,18 +452,6 @@ func _function_body(source: String, signature: String) -> String:
 		return ""
 	var finish := source.find("\nfunc ", start + signature.length())
 	return source.substr(start) if finish < 0 else source.substr(start, finish - start)
-
-
-func _bounty_panel_has_target_size(body: String) -> bool:
-	if body.contains("Vector2(360, 226)") or body.contains("Vector2(360.0, 226.0)"):
-		return true
-	var left := _float_assignment(body, "panel.offset_left")
-	var top := _float_assignment(body, "panel.offset_top")
-	var right := _float_assignment(body, "panel.offset_right")
-	var bottom := _float_assignment(body, "panel.offset_bottom")
-	if is_nan(left) or is_nan(top) or is_nan(right) or is_nan(bottom):
-		return false
-	return absf((right - left) - 360.0) <= 2.0 and absf((bottom - top) - 226.0) <= 2.0
 
 
 func _float_assignment(source: String, key: String) -> float:

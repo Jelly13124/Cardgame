@@ -1,6 +1,7 @@
 """Hand-inked SVG icon generator: the source of truth for the UI icon set.
 
 Run:  python tools/svg_icons/gen.py      (writes tools/svg_icons/svg/*.svg + manifest.json)
+Also writes the placeholder ship room paintings (ship_rooms.py).
 Then: godot --headless --path . --script res://tools/svg_icons/rasterize.gd
       godot --headless --path . --import
 The rasteriser renders each SVG with Godot's own SVG renderer (ThorVG) into the
@@ -407,7 +408,6 @@ def attack(tier):
     ic.shape([p["grip"]], "#5b3a24", line=2.4)
     ic.shape([p["pommel"]], "#d9a441", "#a8742a", shift=(-1, -1), line=2.2)
     ic.shape([p["blade"]], "#d64a3a", "#9e2f26", shift=(-1.6, -1.8))
-    ic.line(xform([(32, 12), (32, 38)], rot_deg=45, sx=sc, sy=sc), width=1.6, color="#f3a08f", amp=0.1)
     ic.shape([p["guard"]], "#7a5232", "#553620", shift=(-1, -1.2), line=2.6)
     if tier == 3:  # two speed marks sell the heavy hit
         ic.line([(6, 40), (14, 33)], width=2.2)
@@ -601,6 +601,79 @@ def slider_knob():
     ic.save()
 
 
+
+# ---------------------------------------------------------------- ship room tabs
+# Clean company-ship icons (2026-11-26): same ink line and cel shading as the
+# set, but no seams, dents or bolts -- the ship is new mass-produced kit.
+SHIP_GREY, SHIP_GREY_SH = "#dfe4e0", "#aeb8b3"
+SHIP_MINT, SHIP_MINT_SH = "#8fd9a8", "#5fae80"
+SHIP_TEAL, SHIP_TEAL_SH = "#6fd8cf", "#3fa9a1"
+SHIP_YEL, SHIP_YEL_SH = "#f2cf45", "#c9a12b"
+
+
+def tab_medical():
+    ic = Icon("tab_medical", 301)
+    neck = [(26, 9), (38, 9), (38, 24), (52, 50), (50, 56), (14, 56), (12, 50), (26, 24)]
+    ic.shape([neck], SHIP_GREY, SHIP_GREY_SH)
+    ic.flat([(19, 41), (45, 41), (50.5, 51), (49, 54.5), (15, 54.5), (13.5, 51)], SHIP_TEAL)
+    ic.line([(13.5, 41), (50.5, 41)], width=1.6, amp=0.15)
+    ic.shape([[(29.5, 44), (34.5, 44), (34.5, 46.5), (37, 46.5), (37, 51.5), (34.5, 51.5), (34.5, 54), (29.5, 54),
+               (29.5, 51.5), (27, 51.5), (27, 46.5), (29.5, 46.5)]], "#ffffff", line=1.6, drop=False, amp=0.1)
+    ic.shape([rrect(23.5, 6, 40.5, 12, 2)], SHIP_MINT, SHIP_MINT_SH, line=2.4, amp=0.2)
+    ic.save()
+
+
+def tab_shop():
+    ic = Icon("tab_shop", 302)
+    ic.line([(23, 24), (23, 15), (27, 9.5), (37, 9.5), (41, 15), (41, 24)], width=3.2, amp=0.2)
+    bag = [(11, 22), (53, 22), (50, 56), (14, 56)]
+    ic.shape([bag], SHIP_YEL, SHIP_YEL_SH)
+    ic.flat([(12.5, 30), (51.8, 30), (51.3, 34.5), (13, 34.5)], SHIP_MINT)
+    ic.line([(12.5, 30), (51.8, 30)], width=1.5, amp=0.1)
+    ic.line([(13, 34.5), (51.3, 34.5)], width=1.5, amp=0.1)
+    ic.shape([circle_pts(32, 45, 5.5, n=20)], "#ffffff", line=1.8, drop=False, amp=0.1)
+    ic.save()
+
+
+def tab_bridge():
+    ic = Icon("tab_bridge", 303)
+    dome = [(8, 40)] + [(32 + 24 * math.cos(math.radians(a)), 40 - 24 * math.sin(math.radians(a)))
+                       for a in range(180, -1, -12)][1:] + [(56, 40)]
+    ic.shape([dome], SHIP_MINT, SHIP_MINT_SH)
+    ic.flat([(15, 37), (49, 37), (46, 26), (39, 19.5), (25, 19.5), (18, 26)], "#c9f5e8")
+    ic.line([(32, 17), (32, 37)], width=1.8, amp=0.1)
+    ic.line([(21, 22), (23, 37)], width=1.6, amp=0.1)
+    ic.line([(43, 22), (41, 37)], width=1.6, amp=0.1)
+    ic.shape([rrect(5, 40, 59, 50, 4)], SHIP_GREY, SHIP_GREY_SH, line=2.8, amp=0.2)
+    for x in (16, 32, 48):
+        ic.flat(circle_pts(x, 45, 1.8, n=10), SHIP_TEAL)
+    ic.save()
+
+
+def tab_workshop():
+    ic = Icon("tab_workshop", 304)
+    teeth, R, r = 8, 17.0, 12.5
+    pts = []
+    for i in range(teeth):
+        a0 = 2 * math.pi * i / teeth
+        for a, rad in [(a0 - 0.28, r), (a0 - 0.15, R), (a0 + 0.15, R), (a0 + 0.28, r)]:
+            pts.append((40 + rad * math.cos(a), 40 + rad * math.sin(a)))
+    ic.shape([pts, list(reversed(circle_pts(40, 40, 5.5, n=20)))], SHIP_GREY, SHIP_GREY_SH)
+    wrench = [(12, 18), (16, 9.5), (22, 8), (19, 14), (21.5, 17.5), (26, 16), (28, 11), (31, 17), (29, 23),
+              (44, 43), (46.5, 48), (43, 51), (38, 49), (24, 30), (17, 29), (12.5, 25)]
+    ic.shape([xform(wrench, rot_deg=-4, dx=-2, dy=2)], SHIP_YEL, SHIP_YEL_SH)
+    ic.save()
+
+
+def tab_storage():
+    ic = Icon("tab_storage", 305)
+    ic.shape([rrect(8, 32, 34, 56, 3)], SHIP_GREY, SHIP_GREY_SH)
+    ic.shape([rrect(30, 32, 56, 56, 3)], SHIP_MINT, SHIP_MINT_SH)
+    ic.shape([rrect(19, 9, 45, 33, 3)], SHIP_TEAL, SHIP_TEAL_SH)
+    for x0, x1, y in ((8, 34, 44), (30, 56, 44), (19, 45, 21)):
+        ic.line([(x0 + 3, y), (x1 - 3, y)], width=1.6, amp=0.1)
+    ic.save()
+
 # ---------------------------------------------------------------- build + manifest
 ALL = [
     (gear, {}), (globe, {}), (deck, {}), (bottlecap, {}), (heart, {}),
@@ -613,6 +686,7 @@ ALL = [
     (charge, {}), (card_debuff, {}), (death_blow, {}), (heal, {}), (sleep, {}), (status, {}),
     (stun, {}), (summon, {}), (escape, {}), (unknown_intent, {}),
     (scrap, {}), (core, {}), (slider_knob, {}),
+    (tab_medical, {}), (tab_shop, {}), (tab_bridge, {}), (tab_workshop, {}), (tab_storage, {}),
 ]
 
 LL = "res://run_system/assets/images/ui_kit_lightline/"
@@ -637,6 +711,9 @@ MANIFEST = {
     "menu_settings": [["res://run_system/assets/images/ui/start_screen/icon_button_settings.png", 207, 197]],
     "menu_language": [["res://run_system/assets/images/ui/start_screen/icon_button_language.png", 208, 197]],
 }
+SHIP_UI = "res://run_system/assets/images/ship/ui/"
+for _room in ("medical", "shop", "bridge", "workshop", "storage"):
+    MANIFEST[f"tab_{_room}"] = [[SHIP_UI + f"tab_{_room}.png", 96, 96, "trim"]]
 for _t in (1, 2, 3):
     MANIFEST[f"intent_attack_{_t}"] = [[INTENTS + f"attack_{_t}.png", 64, 64]]
 for _n in ("block", "buff", "debuff", "charge", "card_debuff", "death_blow", "heal", "sleep", "status", "stun",
@@ -646,9 +723,24 @@ for _n in ("block", "buff", "debuff", "charge", "card_debuff", "death_blow", "he
 if __name__ == "__main__":
     for fn, kw in ALL:
         fn(**kw)
+    import ship_rooms  # placeholder company-ship room paintings (1920x1080)
+    ship_rooms.build()
+    MANIFEST.update(ship_rooms.manifest())
+    import ship_kit  # company-ship UI kit nine-slices (T.kit_skin == "ship")
+    ship_kit.build()
+    MANIFEST.update(ship_kit.manifest())
     # white copy of the close glyph: the button tints it (ink, rust on hover)
     (OUT / "glyph_close_white.svg").write_text(
         (OUT / "glyph_close.svg").read_text(encoding="utf-8").replace(INK, "#ffffff"), encoding="utf-8")
+    # Owner, 2026-11-27: the scrap icon and the five ship room tabs looked crooked up
+    # close; Codex redraws them (handoff section L). Their PNGs are no longer written
+    # here, so a re-render cannot overwrite Codex art.
+    for key in ["scrap"] + [k for k in MANIFEST if k.startswith("tab_")]:
+        MANIFEST.pop(key, None)
+    # Room paintings are Codex art (the bridge landed 2026-11-27); the SVG versions
+    # stay in svg/ as layout references but are never rendered over Codex files.
+    for key in [k for k in MANIFEST if k.startswith("room_")]:
+        MANIFEST.pop(key, None)
     missing = [k for k in MANIFEST if not (OUT / f"{k}.svg").exists()]
     assert not missing, missing
     (pathlib.Path(__file__).parent / "manifest.json").write_text(json.dumps(MANIFEST, indent=1), encoding="utf-8")

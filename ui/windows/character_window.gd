@@ -247,7 +247,8 @@ func _refresh_base() -> void:
 	_status_label.add_theme_font_size_override("font_size", 13)
 	_status_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3))
 	_base_box.add_child(_status_label)
-	_base_box.add_child(_make_base_back_button())
+	if not ship_room:  # in a ship room the tabs and Esc leave; no Back plate
+		_base_box.add_child(_make_base_back_button())
 
 
 ## The base-mode middle zone: LEFT head/chest/hands · CENTER the pending hero's
@@ -421,7 +422,7 @@ func _build_charcoal_header() -> Control:
 	bind_drag_area(row)
 
 	var medal_tex := T.lightline_tex("ornament_medallion")
-	if medal_tex != null:
+	if medal_tex != null and T.kit_skin != "ship":  # wasteland ornament
 		var medal := TextureRect.new()
 		medal.texture = medal_tex
 		medal.custom_minimum_size = Vector2(48, 48)
@@ -450,11 +451,15 @@ func _build_charcoal_header() -> Control:
 	label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.58, 1.0))
 	label.add_theme_color_override("font_outline_color", Color(0.08, 0.025, 0.01, 1.0))
 	label.add_theme_constant_override("outline_size", 4)
+	if T.kit_skin == "ship":  # the ship titleplate is light: ink, no outline
+		label.add_theme_color_override("font_color", T.PANEL_INK)
+		label.add_theme_constant_override("outline_size", 0)
 	plate.add_child(label)
 
 	var close_btn := T.ll_close_button(40.0)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(close)
+	close_btn.visible = not ship_room
 	row.add_child(close_btn)
 	return row
 

@@ -271,16 +271,28 @@ const LEGACY_BUTTON_SKINS := {
 	"button_secondary_disabled": {"family": "secondary", "state": "disabled"},
 }
 
+## Company-ship skin of the same kit (2026-11-27): same file names, sizes and patch
+## margins, drawn in tools/svg_icons/ship_kit.py. A file missing here falls back to
+## the wasteland kit.
+const KIT_SHIP_DIR := "res://run_system/assets/images/ui/kit_ship/"
+
 static var _kit_textures: Dictionary = {}
+## "" = wasteland kit (planet screens); "ship" = the ship base. The home base sets it
+## on entering the tree and clears it on leaving, so every panel and button built
+## while the ship is on screen uses the ship kit. Styles already built keep theirs.
+static var kit_skin := ""
 
 
 ## Mandatory original kit textures report a missing asset at the lookup boundary.
 static func kit_tex(asset_name: String) -> Texture2D:
 	if LEGACY_BUTTON_SKINS.has(asset_name):
 		asset_name = "button_%s_base" % LEGACY_BUTTON_SKINS[asset_name]["family"]
-	if _kit_textures.has(asset_name):
-		return _kit_textures[asset_name]
+	var cache_key := asset_name if kit_skin == "" else "%s:%s" % [kit_skin, asset_name]
+	if _kit_textures.has(cache_key):
+		return _kit_textures[cache_key]
 	var path := KIT_DIR + asset_name + ".png"
+	if kit_skin == "ship" and ResourceLoader.exists(KIT_SHIP_DIR + asset_name + ".png"):
+		path = KIT_SHIP_DIR + asset_name + ".png"
 	if not ResourceLoader.exists(path):
 		push_error("Missing shared UI skin: %s" % path)
 		return null
@@ -288,7 +300,7 @@ static func kit_tex(asset_name: String) -> Texture2D:
 	if texture == null:
 		push_error("Invalid shared UI skin: %s" % path)
 		return null
-	_kit_textures[asset_name] = texture
+	_kit_textures[cache_key] = texture
 	return texture
 
 

@@ -60,7 +60,7 @@ var _stash_page := 0
 ## close it and return null; otherwise create, open and return it. When the
 ## base-mode CharacterWindow is open the stash docks BESIDE it (left if there is
 ## room, else right) for the D4 dual-window drag flow.
-static func open_window(host: Node) -> Control:
+static func open_window(host: Node, in_ship_room := false) -> Control:
 	var wl = load("uid://brmgvym4d5nfq").ensure(host)  # res://ui/windows/window_layer.gd
 	var existing = wl.get_node_or_null("StashWindow")
 	if existing and not existing.is_queued_for_deletion():
@@ -68,6 +68,7 @@ static func open_window(host: Node) -> Control:
 		return null
 	var win = load("uid://cgyuqu543lioh").new()  # res://ui/windows/stash_window.gd
 	win.name = "StashWindow"
+	win.ship_room = in_ship_room
 	wl.open(win)
 	var cw = wl.get_node_or_null("CharacterWindow")
 	if cw and not cw.is_queued_for_deletion():
@@ -226,6 +227,9 @@ func _build_title_row() -> Control:
 	title.add_theme_color_override("font_color", T.UI_HEADER_GOLD)
 	title.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.04, 1.0))
 	title.add_theme_constant_override("outline_size", 4)
+	if T.kit_skin == "ship":  # the ship titleplate is light: ink, no outline
+		title.add_theme_color_override("font_color", T.PANEL_INK)
+		title.add_theme_constant_override("outline_size", 0)
 	plaque.add_child(title)
 
 	var right := HBoxContainer.new()
@@ -246,6 +250,7 @@ func _build_title_row() -> Control:
 	var close_btn := T.ll_close_button(44.0)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.pressed.connect(close)
+	close_btn.visible = not ship_room
 	right.add_child(close_btn)
 	return row
 
