@@ -1,6 +1,6 @@
 # Status Icon Runtime Contract
 
-**Last audited:** 2026-07-22
+**Last audited:** 2026-11-26
 
 The status badge system is already wired. `ui/battle/status_badges_view.gd`
 loads `battle_scene/assets/images/ui/status/<status_id>.png` and falls back to a
@@ -17,16 +17,12 @@ numbers or text into an icon.
 
 ## Current coverage
 
-Runtime PNGs exist for:
+All 19 active statuses have runtime PNGs in `battle_scene/assets/images/ui/status/`:
 
 `short_circuit`, `burn`, `weak`, `vulnerable`, `stun`, `regen`, `thorns`,
 `frail`, `intangible`, `metallicize`, `feel_no_pain`, `hot_streak`, `all_in`,
-`covering_reload`, and `bullet`.
-
-The following active statuses intentionally use the glyph fallback until new
-icons are generated and visually approved:
-
-`deadeye`, `overload_protocol`, `reactive_plating`, and `loaded`.
+`deadeye`, `overload_protocol`, `reactive_plating`, `loaded`, `covering_reload`,
+and `bullet`. The glyph fallback only applies if a PNG is missing.
 
 Removed statuses such as Bleed, Double Damage, Dark Embrace, and the old
 Hemorrhage status must not regain runtime icons. The card file id

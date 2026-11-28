@@ -15,10 +15,10 @@ res://
 ├── core/        rules only — no nodes, no scene tree, no UI
 │   ├── content/     content registry, ids, loaders, validator
 │   ├── combat/      combat state, damage/effect pipeline, action queue, turn phases
-│   ├── effects/     one script per effect type
+│   ├── effects/     effect registry and catalog, handler context, run (event-option) effects; combat and enemy handlers live in core/combat/combat_effects.gd
 │   ├── listeners/   status / relic / equipment-set / ascension behaviour
 │   ├── run/         run state, map, encounters, rooms, rewards, shop stock, events
-│   ├── meta/        profile state, buildings, economy, bounties, codex
+│   ├── meta/        profile state, base inventory, market rules, equipment affixes
 │   ├── save/        save files (SaveIO), migrations
 │   └── rng/         named random streams
 ├── content/     data only (JSON): cards, enemies, relics, statuses, acts, …
@@ -62,7 +62,7 @@ the directories above.
   `res://` references.
 - Keep a `res://` path (and mark the line `# path-ok: <why>`) only where a uid
   cannot work:
-  - `extends "res://…"` — Godot 4.6 does not accept uid there (exempt
+  - `extends "res://…"` — Godot 4.x does not accept uid there (verified on 4.6; re-check on 4.7) (exempt
     automatically);
   - reading a script's source text with `FileAccess` (contract tests);
   - comparing against `Script.resource_path`.

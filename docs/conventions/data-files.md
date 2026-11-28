@@ -146,7 +146,7 @@ A card may carry an optional top-level `"upgrade"` dict that **overrides** the b
 ```
 `tier` is required encounter identity metadata. Heavy enemies may appear on normal nodes but only solo; post-opening minions must be paired; elites and bosses belong only to their dedicated rosters. `validate_encounter_pools()` enforces the explicit four-band HP budgets (12–18 / 20–30 / 25–34 / 34–50).
 
-Each action entry needs `type` (one of `ALLOWED_ENEMY_ACTION_TYPES`). `attack_status` actions also need `status` + `stacks`. Attacks marked `"interruptible": true` can be cancelled by 1 stack of stun.
+Each action entry needs `type` (one of `ALLOWED_ENEMY_ACTION_TYPES`). `attack_status` actions also need `status` + `stacks`, and `breakable_block` actions need `status`. Attacks marked `"interruptible": true` can be cancelled by 1 stack of stun.
 
 Optional `phases` (array) — HP-threshold phase transitions. Each phase has `hp_below` (fraction in `(0, 1]`), an `action_pattern` (validated like the top-level one), and an optional `on_enter` array of actions fired once on entering the phase.
 
@@ -192,12 +192,16 @@ When adding a new effect type, register it once in `core/combat/combat_effects.g
 Authoritative list in `DataValidator.ALLOWED_ENEMY_ACTION_TYPES`:
 
 - `attack` — single damage to player
+- `attack_ramp` — single damage that multiplies each time the move is used. Optional `multiplier` (default 2, min 2) and `counter` (shared use-counter name). e.g. `{"type":"attack_ramp","amount":2,"multiplier":2,"counter":"kill_shot"}`
 - `attack_status` — damage + apply status to player
 - `attack_all` — AoE damage (currently single-player target, with louder messaging)
 - `block` — self-block
+- `breakable_block` — self-block that also arms an exposure: when the block breaks the enemy gains `status` (default `vulnerable`) × `stacks`. Required: `status`
+- `reflective_plating` — self-block plus `thorns` stacks on itself (`thorns`, default 1)
 - `heal` — self-heal
 - `telegraph` — no-op + "CHARGING" intent badge, sets up next action as interruptible
 - `summon` — spawns add enemies mid-combat. Required: `enemy_ids` (array of enemy ids); optional `count` (default 1). Capped at `MAX_ENEMIES_ON_FIELD` (4) — spawns past the cap are skipped. e.g. `{"type":"summon","enemy_ids":["scrap_shard"],"count":2}`
+- `add_curse` — shuffles a curse into the player's draw pile for this combat. Optional `curse` (default `base:radiation_dust`) and `amount` (default 1). e.g. `{"type":"add_curse","curse":"radiation_dust","amount":1}`
 - `buff_self` — applies a status to the acting enemy itself. Required: `status` (∈ the status definitions (`content/statuses/`), e.g. `thorns`), `stacks`. e.g. `{"type":"buff_self","status":"thorns","stacks":3}`
 
 ---

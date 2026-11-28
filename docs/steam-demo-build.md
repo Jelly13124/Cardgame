@@ -80,11 +80,12 @@ the App ID and the file is ignored.)
 
 ## Demo scope reminder
 
-The demo is gated by `RunManager.DEMO_BUILD` (`autoload/run_manager.gd`):
-- `DEMO_MAX_ACTS = 1` — one 12-floor act; floor 12 is the fixed `rust_titan` boss, and defeating it completes and banks the demo run without an extract-vs-push choice.
-- `DEMO_ALLOWED_HEROES = ["cowboy_bill"]` — only Cowboy Bill in the Warehouse picker.
+The demo is a run configuration, selected by `ACTIVE_RUN := "base:demo"` in `core/run/acts.gd` and read through `RunManager.is_demo()`:
+- `content/runs/demo.json` lists `acts: ["act1"]` — one 12-floor act; floor 12 is the fixed `rust_titan` boss, and defeating it completes and banks the demo run without an extract-vs-push choice.
+- Its `heroes: ["cowboy_bill"]` — only Cowboy Bill in the hero picker (`ui/windows/character_window.gd`, filtered by `ACTS.heroes()`).
+- Its `reward_pools` maps Bill to the curated `content/card_pools/cowboy_demo_rewards.json`.
 
-Flip `DEMO_BUILD = false` to enable the planned full 3-act, all-heroes ruleset
+Switching `ACTIVE_RUN` to `base:full` (`content/runs/full.json`) enables the planned full 3-act, all-heroes ruleset
 from the same codebase. That full-game path is not part of the public demo scope.
 
 ## Where Steamworks plugs in later (when an App ID exists)
