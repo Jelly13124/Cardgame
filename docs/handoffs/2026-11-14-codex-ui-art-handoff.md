@@ -565,10 +565,10 @@ room is covered by the ship top bar.
 | Asset | Path | Size | Notes |
 |---|---|---|---|
 | Bridge | `ship/rooms/bridge.png` | 1920×1080 RGB | **Done: approved by the owner on 2026-11-27** (room only, every UI zone left plain). Optional touch-ups for a later pass: two or three wall panel seams; move or drop the two stray status dots at the top right. The brief it was drawn from: the room only (owner, 2026-11-27): big window with the orange planet low in it and a starfield in two or three depths; cool light-grey walls (around `#dfe5e3`/`#c9d2cf`, not warm off-white) with two or three large panel seams; a console body across the bottom whose front face is **plain** in the button zones. **The game draws** the job-board plaque and terminal, both wall screens and all three console keys with their sockets, so **do not paint them**: leave those zones as calm wall or console surface. Tech feel: one glow strip on the window frame, one thin teal strip along the console's top edge, one vertical light strip on the empty right wall and a few small status lights; soft teal halos where light falls on the panels. No lever, grip, rocket, hologram globe, rows of glow bars, rivets or clutter. |
-| Medical bay, company shop, workshop, storage | `ship/rooms/{medical,shop,workshop,storage}.png` | 1920×1080 RGB each | Same ship look. Keep x 120–1800, y 120–1000 calm: the room's UI panels sit there. Props on the sides and back wall: body-printer pods (medical), shelves and a vending machine (shop), robot arm and workbench (workshop), crates and lockers (storage). |
-| Planet select | `ship/rooms/planet_select.png` | 1920×1080 RGB | Star map: dark space, faint orbit lines, sparse stars. No planets painted (the game draws them); keep x 1250–1890 calm for the info panel. |
-| Planets | `ship/planets/planet_{0..4}.png` | 512×512 RGBA | Planet 0 = Rust Town (orange desert). Planets 1–4 = deep-sea cannery (blue), script planet (lilac), two to be decided; drawn once and shown dark when locked. |
-| Title-screen bridge | `ui/start_screen/bottlecap_hunter_start_background_1920.png` (overwrite) | 1920×1080 RGB | The bridge seen idle or from further back; keep x 80–760 and y 80–860 calm for the logo and the plate menu. |
+| Medical bay, company shop, workshop, storage | `ship/rooms/{medical,shop,workshop,storage}.png` | 1920×1080 RGB each | **Done 2026-11-28** ([overnight report](2026-11-28-codex-overnight-report.md)), in the game. Same ship look. Keep x 120–1800, y 120–1000 calm: the room's UI panels sit there. Props on the sides and back wall: body-printer pods (medical), shelves and a vending machine (shop), robot arm and workbench (workshop), crates and lockers (storage). |
+| Planet select | `ship/rooms/planet_select.png` | 1920×1080 RGB | **Done 2026-11-28**, in the game. Star map: dark space, faint orbit lines, sparse stars. No planets painted (the game draws them); keep x 1250–1890 calm for the info panel. |
+| Planets | `ship/planets/planet_{0..4}.png` | 512×512 RGBA | **Planets 0–2 done 2026-11-28** and drawn on the star map (locked ones dimmed); planets 3 and 4 wait for their designs. Planet 0 = Rust Town (orange desert). Planets 1–4 = deep-sea cannery (blue), script planet (lilac), two to be decided; drawn once and shown dark when locked. |
+| Title-screen bridge | `ui/start_screen/bottlecap_hunter_start_background_1920.png` (overwrite) | 1920×1080 RGB | **Done 2026-11-28**, in the game (the old dark saloon shade behind the menu is gone). The bridge seen idle or from further back; keep x 80–760 and y 80–860 calm for the logo and the plate menu. |
 
 Bridge UI zones (1920×1080, from `ui/common/theme/ship_theme.gd`). The game draws every
 object in this table on top of the painting (2026-11-27), so paint **plain surface** there,
@@ -589,6 +589,8 @@ Locked rooms reuse the normal painting darkened in code; no separate dark versio
 needed.
 
 ### L. Scrap icon and ship room tabs (added 2026-11-27)
+
+**Done 2026-11-28** ([overnight report](2026-11-28-codex-overnight-report.md)); all six files are in the game.
 
 These six icons were Claude's SVG drawings; up close their lines looked crooked, so the
 owner handed them to Codex. **This overrides the 2026-11-24 rule for these six files
@@ -614,6 +616,10 @@ Deliver a contact sheet `docs/art/previews/ui-v2-L.png`: the six icons on a mid-
 background at full size and again at 40 px, with the current `caps.png` beside them.
 
 ### M. Card art: Bill out, desert-dusk skies (added 2026-11-27)
+
+**Done 2026-11-28** ([overnight report](2026-11-28-codex-overnight-report.md)); all 31 cards are in the game. One touch-up left:
+`venom_coat.png` still has a pink-mauve floor; make it the same warm brown as
+`brace_protocol.png` and keep everything else.
 
 Two owner decisions (2026-11-27) override "keep every card not named above" in section J:
 
@@ -682,8 +688,9 @@ After the style tile is approved, deliver in this order and hand back after each
 5. The cards from J.
 6. H (events) and I (backgrounds).
 7. K (company ship): the bridge first, then the four rooms, the title bridge and planet select.
-8. L (scrap icon and the five room tabs).
-9. M (card art without Bill, desert-dusk skies).
+   Done 2026-11-28 except planets 3 and 4.
+8. L (scrap icon and the five room tabs). Done 2026-11-28.
+9. M (card art without Bill, desert-dusk skies). Done 2026-11-28 except the `venom_coat` floor.
 
 ## Check before handing back
 
