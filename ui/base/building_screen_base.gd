@@ -43,7 +43,6 @@ const TOK_PANEL_BG := Color(0.11, 0.08, 0.06, 0.92)
 const TOK_PANEL_BG_DARK := Color(0.075, 0.055, 0.040, 0.94)
 const TOK_LINE := Color(0.34, 0.28, 0.20, 0.85)
 ## Text on the cream paper panels (see WastelandTheme.PANEL_*).
-const TOK_GOLD := T.PANEL_HEADER
 const TOK_TEXT := T.PANEL_INK
 const TOK_TEXT_DIM := T.PANEL_INK_SOFT
 const TOK_INFO := Color("#1d5a66")  # teal status line (cyan read 1.05:1 on paper)
@@ -469,7 +468,7 @@ func _section_header(text: String) -> Control:
 	box.add_child(HSeparator.new())
 	var label := Label.new()
 	label.text = text.to_upper()
-	_style_label(label, TOK_FONT_SECTION, TOK_GOLD, 2)
+	_style_label(label, TOK_FONT_SECTION, T.panel_header(), 2)
 	box.add_child(label)
 	return box
 

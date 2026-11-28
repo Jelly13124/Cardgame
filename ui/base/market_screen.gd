@@ -633,7 +633,7 @@ func _make_section(title: String, with_refresh: bool = false) -> PanelContainer:
 	body.add_child(header)
 	var header_lbl := Label.new()
 	header_lbl.text = title
-	_style_label(header_lbl, TOK_FONT_SECTION, TOK_GOLD, 2)
+	_style_label(header_lbl, TOK_FONT_SECTION, T.panel_header(), 2)
 	header.add_child(header_lbl)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL

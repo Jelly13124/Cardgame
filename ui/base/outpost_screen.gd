@@ -533,7 +533,7 @@ func _lightline_section(title: String, icon_name: String) -> PanelContainer:
 	header.add_child(_ll_icon(icon_name, 28))
 	var lbl := Label.new()
 	lbl.text = title
-	_style_label(lbl, TOK_FONT_SECTION, TOK_GOLD, 2)
+	_style_label(lbl, TOK_FONT_SECTION, T.panel_header(), 2)
 	header.add_child(lbl)
 
 	panel.set_meta("body", body)

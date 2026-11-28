@@ -252,7 +252,7 @@ func _mount_forge_header() -> void:
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", T.display_font(700))
 	title.add_theme_font_size_override("font_size", 23)
-	title.add_theme_color_override("font_color", T.PANEL_HEADER)
+	title.add_theme_color_override("font_color", T.panel_header())
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.add_child(title)
 
@@ -439,7 +439,7 @@ func _build_tab_icon(tab_id: String) -> Control:
 		btn.add_theme_color_override("font_pressed_color", Color(1.0, 0.74, 0.30))
 	else:  # cream secondary plate
 		btn.add_theme_color_override("font_color", T.PANEL_INK)
-		btn.add_theme_color_override("font_hover_color", T.PANEL_HEADER)
+		btn.add_theme_color_override("font_hover_color", T.panel_header())
 		btn.add_theme_color_override("font_pressed_color", T.PANEL_INK)
 	btn.add_theme_color_override("font_disabled_color", T.PANEL_INK)  # 6:1 on the dimmed locked plate
 	for state in ["normal", "hover", "pressed", "disabled"]:
@@ -578,7 +578,7 @@ func _bulk_header_row() -> Control:
 	lbl.text = tr("UI_FORGE_BULK_TITLE")
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_style_label(lbl, 15, T.PANEL_HEADER)
+	_style_label(lbl, 15, T.panel_header())
 	row.add_child(lbl)
 	return row
 
@@ -610,7 +610,7 @@ func _bulk_button_row(rarity: String, label_text: String, icon_name: String) -> 
 	button.add_theme_font_override("font", T.display_font(700))
 	button.add_theme_font_size_override("font_size", 14)
 	button.add_theme_color_override("font_color", T.PANEL_INK)
-	button.add_theme_color_override("font_hover_color", T.PANEL_HEADER)
+	button.add_theme_color_override("font_hover_color", T.panel_header())
 	button.add_theme_color_override("font_disabled_color", T.PANEL_INK)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		button.add_theme_stylebox_override(state, _dismantle_action_style(state, false))
@@ -738,7 +738,7 @@ func _show_bulk_confirm(rarity: String) -> void:
 	var title := Label.new()
 	title.text = tr("UI_FORGE_BULK_CONFIRM_TITLE")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(title, 22, T.PANEL_HEADER)
+	_style_label(title, 22, T.panel_header())
 	box.add_child(title)
 
 	var msg := Label.new()
@@ -924,7 +924,7 @@ func _append_curse_action(sel: Dictionary) -> void:
 
 	var title := Label.new()
 	title.text = tr("UI_FORGE_CURSE_VERB")
-	_style_label(title, 15, T.PANEL_HEADER)
+	_style_label(title, 15, T.panel_header())
 	_content.add_child(title)
 
 	var unlocked := MetaProgress.building_can("forge", "curse")
@@ -1276,7 +1276,7 @@ func _preview_panel(child: Control) -> Control:
 
 func _apply_dark_button(btn: Button) -> void:
 	btn.add_theme_color_override("font_color", T.PANEL_INK)
-	btn.add_theme_color_override("font_hover_color", T.PANEL_HEADER)
+	btn.add_theme_color_override("font_hover_color", T.panel_header())
 	btn.add_theme_color_override("font_pressed_color", T.PANEL_INK)
 	btn.add_theme_color_override("font_disabled_color", T.PANEL_INK)
 	for state in ["normal", "hover", "pressed", "disabled"]:

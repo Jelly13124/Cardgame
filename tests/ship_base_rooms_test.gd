@@ -9,6 +9,7 @@ const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/tes
 const HOME_BASE = preload("uid://c6bvuu6kbx0pq")  # res://ui/base/home_base_scene.tscn
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
 const BRIDGE_ROOM = preload("uid://dxtsb1vqvcikv")  # res://ui/base/bridge_room.gd
+const S = preload("uid://fkx0uegvv1ot")  # res://ui/common/theme/ship_theme.gd
 
 var failures: PackedStringArray = []
 var _saved: Dictionary = {}
@@ -156,6 +157,13 @@ func _run() -> void:
 	var wl := home.get_node_or_null("WindowLayer")
 	_expect(wl != null and wl.get_node_or_null("ForgeWindow") == null, "a fast switch leaves no forge window")
 	_expect(wl != null and wl.get_node_or_null("StashWindow") != null, "storage opens the stash window")
+	if wl != null:
+		var bottom := home.get_viewport().get_visible_rect().size.y
+		for window_name in ["StashWindow", "CharacterWindow"]:
+			var win := wl.get_node_or_null(window_name) as Control
+			_expect(win != null and win.position.y >= S.BAR_HEIGHT and win.position.y + win.size.y <= bottom,
+				"%s fits below the ship top bar" % window_name)
+	_expect(T.panel_header() == T.SHIP_PANEL_HEADER, "ship panels use the teal section-header ink")
 	home.call("select_room", "bridge")
 	await _settle(home)
 	_expect(home.get_node_or_null("WindowLayer") == null, "the bridge has no room windows left")
@@ -177,6 +185,7 @@ func _run() -> void:
 	home.queue_free()
 	await _frames(2)
 	_expect(T.kit_skin == "", "leaving the base restores the wasteland kit")
+	_expect(T.panel_header() == T.PANEL_HEADER, "leaving the base restores the rust section headers")
 	for key in _saved:
 		MetaProgress.set(key, _saved[key])
 	MetaProgress.emit_signal("buildings_changed")

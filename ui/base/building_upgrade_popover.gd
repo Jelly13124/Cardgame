@@ -78,7 +78,7 @@ func _build() -> void:
 	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_label.add_theme_font_override("font", T.display_font(700))
 	_title_label.add_theme_font_size_override("font_size", 24)
-	_title_label.add_theme_color_override("font_color", T.PANEL_HEADER)
+	_title_label.add_theme_color_override("font_color", T.panel_header())
 	box.add_child(_title_label)
 
 	_tier_label = Label.new()

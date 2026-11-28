@@ -37,7 +37,7 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", T.display_font(800))
 	title.add_theme_font_size_override("font_size", 38)
-	title.add_theme_color_override("font_color", T.PANEL_HEADER)
+	title.add_theme_color_override("font_color", T.panel_header())
 	col.add_child(title)
 
 	var body := Label.new()

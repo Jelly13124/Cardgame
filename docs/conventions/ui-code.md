@@ -121,7 +121,11 @@ close and the settings slider knob (`slider_knob`) are drawn in code in `tools/s
   sizes and patch margins). `home_base_scene.gd` sets `T.kit_skin = "ship"` while it is in
   the tree, so every panel and button built on the base uses them; planet screens keep
   `ui/kit/`. Windows opened as part of a ship room set `ship_room = true` and hide the
-  close button, Caps and title that the ship top bar already shows.
+  close button, Caps and title that the ship top bar already shows; they also stay below
+  the top bar (height capped, drag clamped) and scroll if their content is taller.
+- **Section headers on light panels** use `T.panel_header()`, not `T.PANEL_HEADER`, in base
+  screens and windows: rust on paper, deep teal `T.SHIP_PANEL_HEADER` while the ship skin
+  is on (2026-11-28). `T.ui_header_label()` already does this.
 
 ### 7. New UI scenes use the shared `theme.tres` (if/when we make it a `.tres`)
 Currently `WastelandTheme` is a legacy-named script class with builder methods (programmatic theming). A migration to `.tres` Theme resource would let `.tscn` files inherit theme automatically. Not done yet.

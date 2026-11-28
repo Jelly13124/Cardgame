@@ -283,6 +283,12 @@ static var _kit_textures: Dictionary = {}
 static var kit_skin := ""
 
 
+## Section-header colour for light panels: rust on paper, deep teal while the ship
+## skin is on (see kit_skin). Use this instead of PANEL_HEADER in base screens.
+static func panel_header() -> Color:
+	return SHIP_PANEL_HEADER if kit_skin == "ship" else PANEL_HEADER
+
+
 ## Mandatory original kit textures report a missing asset at the lookup boundary.
 static func kit_tex(asset_name: String) -> Texture2D:
 	if LEGACY_BUTTON_SKINS.has(asset_name):
@@ -389,7 +395,7 @@ static func apply_dropdown_theme(option: OptionButton) -> void:
 	option.add_theme_icon_override("arrow", kit_tex("dropdown_arrow"))
 	# dropdown_9slice is cream paper: ink text.
 	option.add_theme_color_override("font_color", PANEL_INK)
-	option.add_theme_color_override("font_hover_color", PANEL_HEADER)
+	option.add_theme_color_override("font_hover_color", panel_header())
 	option.add_theme_color_override("font_pressed_color", PANEL_INK)
 	var popup := option.get_popup()
 	popup.add_theme_color_override("font_hover_color", PANEL_INK)  # cream hover plate
@@ -458,6 +464,8 @@ static func icon_frame_style() -> StyleBoxTexture:
 const PANEL_INK = Color("#1a100a")
 const PANEL_INK_SOFT = Color("#5a4636")
 const PANEL_HEADER = Color("#8a3220")
+## Section-header ink on the light ship panels (2026-11-28): deep company teal.
+const SHIP_PANEL_HEADER = Color("#174a42")
 
 
 static func panel_textured(variant: String = "default") -> StyleBoxTexture:
@@ -833,7 +841,7 @@ static func ui_header_label(text: String, size: int = 14) -> Label:
 	fv.spacing_glyph = 2
 	l.add_theme_font_override("font", fv)
 	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", PANEL_HEADER)
+	l.add_theme_color_override("font_color", panel_header())
 	return l
 
 

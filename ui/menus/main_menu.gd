@@ -55,13 +55,13 @@ func _build_start_screen_concept() -> void:
 		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(bg)
+	# The ship-bridge backdrop (2026-11-28) keeps the left wall calm for the title
+	# and the plates, so the old dark saloon shade is gone; only a light veil stays.
 	var dim := ColorRect.new()
-	dim.color = Color(0.035, 0.024, 0.018, 0.16 if bg_tex else 1.0)
+	dim.color = Color(0.035, 0.024, 0.018, 0.12 if bg_tex else 1.0)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
-	if bg_tex:
-		_add_menu_shade()
 
 	var title_tex := _place_image(START_TITLE_TEXTURE_PATH, Rect2(72, 92, 740, 236))
 	if title_tex == null:
@@ -90,27 +90,6 @@ func _build_start_screen_concept() -> void:
 	_place_control(_start_menu_button(tr("MENU_QUIT"), _on_quit), Rect2(button_x, button_y + button_step * 3.0, button_size.x, button_size.y))
 
 	_place_control(_start_save_info_button(), Rect2(44, 948, 380, 88))
-
-
-## A left-to-right fade from dark to clear behind the title and the menu column.
-## Not a panel: it only calms the busy saloon wall behind the title and the plates.
-func _add_menu_shade() -> void:
-	var gradient := Gradient.new()
-	gradient.set_color(0, Color(0.03, 0.02, 0.015, 0.62))
-	gradient.set_color(1, Color(0.03, 0.02, 0.015, 0.0))
-	gradient.add_point(0.55, Color(0.03, 0.02, 0.015, 0.45))
-	var tex := GradientTexture2D.new()
-	tex.gradient = gradient
-	tex.fill_from = Vector2(0, 0)
-	tex.fill_to = Vector2(1, 0)
-	tex.width = 256
-	tex.height = 4
-	var shade := TextureRect.new()
-	shade.texture = tex
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place_control(shade, Rect2(0, 0, 980, 1080))
 
 
 func _place_control(control: Control, rect: Rect2) -> Control:

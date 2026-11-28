@@ -12,6 +12,9 @@
 extends PanelContainer
 
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
+const S = preload("uid://fkx0uegvv1ot")  # res://ui/common/theme/ship_theme.gd
+## Gap kept between a ship-room window and the ship top bar / the screen bottom.
+const SHIP_ROOM_MARGIN := 12.0
 
 signal closed
 
@@ -41,7 +44,10 @@ func init_window(title: String, win_size: Vector2, show_title_bar: bool = true) 
 	# growing the PanelContainer past this size.
 	var vp := get_viewport_rect().size
 	if vp.y > 0.0:
-		win_size = Vector2(minf(win_size.x, vp.x - 48.0), minf(win_size.y, vp.y - 48.0))
+		var max_h := vp.y - 48.0
+		if ship_room:  # stay below the ship top bar (content scrolls)
+			max_h = vp.y - _top_limit() - SHIP_ROOM_MARGIN
+		win_size = Vector2(minf(win_size.x, vp.x - 48.0), minf(win_size.y, max_h))
 	custom_minimum_size = win_size
 	size = win_size
 	add_theme_stylebox_override("panel", T.ui_panel())
@@ -67,7 +73,7 @@ func init_window(title: String, win_size: Vector2, show_title_bar: bool = true) 
 	var lbl := Label.new()
 	lbl.text = title
 	lbl.add_theme_font_size_override("font_size", 20)
-	lbl.add_theme_color_override("font_color", T.PANEL_HEADER)
+	lbl.add_theme_color_override("font_color", T.panel_header())
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_bar_box.add_child(lbl)
@@ -109,8 +115,14 @@ func _clamp_into_viewport() -> void:
 	if not is_inside_tree():
 		return
 	var vp := get_viewport_rect().size
-	var max_pos := (vp - size - Vector2(8.0, 8.0)).max(Vector2(8.0, 8.0))
-	position = position.clamp(Vector2(8.0, 8.0), max_pos)
+	var min_pos := Vector2(8.0, _top_limit())
+	var max_pos := (vp - size - Vector2(8.0, 8.0)).max(min_pos)
+	position = position.clamp(min_pos, max_pos)
+
+
+## Highest y a window may reach: just under the ship top bar in a ship room.
+func _top_limit() -> float:
+	return S.BAR_HEIGHT + SHIP_ROOM_MARGIN if ship_room else 8.0
 
 
 ## Insert a small flat icon button into the title bar, BEFORE the ✕ close
@@ -130,7 +142,7 @@ func add_title_button(text_or_icon: String, tooltip: String, cb: Callable) -> Bu
 	b.custom_minimum_size = Vector2(34, 0)
 	b.add_theme_font_size_override("font_size", 17)
 	b.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
-	b.add_theme_color_override("font_hover_color", T.PANEL_HEADER)
+	b.add_theme_color_override("font_hover_color", T.panel_header())
 	b.pressed.connect(cb)
 	_title_bar_box.add_child(b)
 	if is_instance_valid(_close_btn):
@@ -177,5 +189,6 @@ func _on_title_input(event: InputEvent, area: Control) -> void:
 		var vp := get_viewport_rect().size
 		# .max guards a window larger than the viewport: a negative clamp range
 		# would invert (max < min) and pin the window off-screen.
-		var max_pos := (vp - size).max(Vector2.ZERO)
-		global_position = (mouse - _drag_offset).clamp(Vector2.ZERO, max_pos)
+		var min_pos := Vector2(0.0, _top_limit() if ship_room else 0.0)
+		var max_pos := (vp - size).max(min_pos)
+		global_position = (mouse - _drag_offset).clamp(min_pos, max_pos)

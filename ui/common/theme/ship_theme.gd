@@ -24,6 +24,11 @@ const LOCKED := Color("#8e9592")
 const ROOM_VEIL := 0.32
 const TAB_ICON_DIR := "res://run_system/assets/images/ship/ui/"
 const ROOM_ART_DIR := "res://run_system/assets/images/ship/rooms/"
+## Planet portraits for the star map (Codex, 2026-11-28): 512x512 RGBA, the disc
+## is PLANET_ART_DISC px wide and centred. planet_<index>.png; missing = no art yet.
+const PLANET_ART_DIR := "res://run_system/assets/images/ship/planets/"
+const PLANET_ART_SIZE := 512.0
+const PLANET_ART_DISC := 448.0
 
 ## Bridge overlay zones on the 1920x1080 painting. The Codex brief uses the same
 ## rects ("paint around these, leave them empty"), so UI and art line up.
@@ -110,6 +115,13 @@ static func tab_icon(room_id: String) -> Texture2D:
 
 static func room_art(room_id: String) -> Texture2D:
 	var path := "%s%s.png" % [ROOM_ART_DIR, room_id]
+	if ResourceLoader.exists(path):
+		return load(path)
+	return null
+
+
+static func planet_art(index: int) -> Texture2D:
+	var path := "%splanet_%d.png" % [PLANET_ART_DIR, index]
 	if ResourceLoader.exists(path):
 		return load(path)
 	return null

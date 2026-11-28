@@ -322,7 +322,7 @@ func _make_page_button(delta: int) -> Button:
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		button.add_theme_stylebox_override(state, T.kit_box("button_secondary_" + state))
 	button.add_theme_color_override("font_color", T.PANEL_INK)
-	button.add_theme_color_override("font_hover_color", T.PANEL_HEADER)
+	button.add_theme_color_override("font_hover_color", T.panel_header())
 	button.pressed.connect(_change_page.bind(delta))
 	return button
 
@@ -455,8 +455,8 @@ func _style_ll_button(button: Button, accent: bool) -> void:
 		button.add_theme_constant_override("outline_size", 2)
 	else:  # cream secondary plate
 		button.add_theme_color_override("font_color", T.PANEL_INK)
-		button.add_theme_color_override("font_hover_color", T.PANEL_HEADER)
-		button.add_theme_color_override("font_pressed_color", T.PANEL_HEADER)
+		button.add_theme_color_override("font_hover_color", T.panel_header())
+		button.add_theme_color_override("font_pressed_color", T.panel_header())
 		button.add_theme_constant_override("outline_size", 0)
 
 

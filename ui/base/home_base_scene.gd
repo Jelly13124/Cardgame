@@ -421,7 +421,7 @@ func _open_forge_windows() -> void:
 		fw.name = "ForgeWindow"
 		fw.ship_room = true
 		wl.open(fw)
-		fw.position = Vector2(120, S.BAR_HEIGHT + 36)  # forge on the LEFT
+		fw.position = Vector2(120, S.BAR_HEIGHT + 20)  # forge on the LEFT, tops level with the character window
 		fw.tree_exited.connect(
 			func() -> void:
 				if is_instance_valid(backdrop):

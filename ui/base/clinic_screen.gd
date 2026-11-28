@@ -343,7 +343,7 @@ func _ll_card(title: String) -> PanelContainer:
 	var lbl := Label.new()
 	lbl.text = title
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(lbl, TOK_FONT_SECTION, TOK_GOLD, 2)
+	_style_label(lbl, TOK_FONT_SECTION, T.panel_header(), 2)
 	body.add_child(lbl)
 
 	panel.set_meta("body", body)

@@ -25,6 +25,13 @@ const PLANETS := [
 	[Vector2(1130, 800), 84.0, Color("#d9d2c4")],
 ]
 const LOCK_ICON := "res://run_system/assets/images/ui_kit_lightline/icon_lock.png"
+## Locked planets that already have art show it as a dark teaser.
+const LOCKED_ART_TINT := Color(0.48, 0.48, 0.58)
+## The open planet lifts a little on hover and dips on press; its glow ring breathes.
+const PLANET_HOVER_SCALE := 1.06
+const PLANET_PRESS_SCALE := 0.97
+const RING_GAP := 10.0
+const RING_PERIOD := 2.4
 
 var _contract_buttons: Array[Button] = []
 var _rules_box: VBoxContainer
@@ -119,18 +126,29 @@ func _add_planet(index: int) -> void:
 	)
 	button.position = center - Vector2(radius, radius)
 	button.size = Vector2(radius, radius) * 2.0
-	var fill: Color = PLANETS[index][2] if open else Color("#4a4560")
-	var box := S.plaque_box(fill)
-	box.set_corner_radius_all(int(radius))
-	box.set_border_width_all(5)
-	if open:
-		box.border_color = S.GLOW
-		box.set_border_width_all(8)
+	button.pivot_offset = Vector2(radius, radius)
+	var art := S.planet_art(index)
+	var box: StyleBox = StyleBoxEmpty.new()
+	if art == null:
+		var fill: Color = PLANETS[index][2] if open else Color("#4a4560")
+		var plaque := S.plaque_box(fill)
+		plaque.set_corner_radius_all(int(radius))
+		plaque.set_border_width_all(5)
+		if open:
+			plaque.border_color = S.GLOW
+			plaque.set_border_width_all(8)
+		box = plaque
 	for state in ["normal", "hover", "pressed", "disabled"]:  # bare-ok: theme state
 		button.add_theme_stylebox_override(state, box)
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	Tooltip.bind_hover(button, tr("UI_PLANET_RUST_TOWN") if open else tr("UI_PLANET_LOCKED"))
 	add_child(button)
+	if art != null:
+		if open:
+			_add_glow_ring(button, radius)
+		_add_planet_art(button, art, radius, open)
+	if open:
+		_bind_planet_feedback(button)
 	if not open:
 		var lock := TextureRect.new()
 		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -156,6 +174,66 @@ func _add_planet(index: int) -> void:
 	add_child(name_label)
 
 
+## The planet portrait, sized so its painted disc matches the node radius.
+func _add_planet_art(button: Button, art: Texture2D, radius: float, open: bool) -> void:
+	var rect := TextureRect.new()
+	rect.name = "PlanetArt"
+	rect.texture = art
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_SCALE
+	rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var side := radius * 2.0 * S.PLANET_ART_SIZE / S.PLANET_ART_DISC
+	rect.size = Vector2(side, side)
+	rect.position = Vector2(radius, radius) - rect.size * 0.5
+	if not open:
+		rect.modulate = LOCKED_ART_TINT
+	button.add_child(rect)
+
+
+## A teal ring just outside the open planet that slowly breathes.
+func _add_glow_ring(button: Button, radius: float) -> void:
+	var ring := Panel.new()
+	ring.name = "PlanetGlowRing"
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ring_box := StyleBoxFlat.new()
+	ring_box.draw_center = false
+	ring_box.border_color = S.GLOW
+	ring_box.set_border_width_all(6)
+	ring_box.set_corner_radius_all(int(radius + RING_GAP))
+	ring.add_theme_stylebox_override("panel", ring_box)
+	ring.size = Vector2.ONE * (radius + RING_GAP) * 2.0
+	ring.position = Vector2(radius, radius) - ring.size * 0.5
+	button.add_child(ring)
+	var pulse := ring.create_tween().set_loops()
+	pulse.tween_property(ring, "modulate:a", 0.35, RING_PERIOD * 0.5).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(ring, "modulate:a", 1.0, RING_PERIOD * 0.5).set_trans(Tween.TRANS_SINE)
+
+
+func _bind_planet_feedback(button: Button) -> void:
+	button.mouse_entered.connect(func() -> void:
+		AudioManager.play_sfx("ui_hover")
+		_scale_planet(button, PLANET_HOVER_SCALE, 0.12, Tween.TRANS_SINE)
+	)
+	button.mouse_exited.connect(func() -> void: _scale_planet(button, 1.0, 0.14, Tween.TRANS_SINE))
+	button.button_down.connect(func() -> void: _scale_planet(button, PLANET_PRESS_SCALE, 0.05, Tween.TRANS_QUAD))
+	button.button_up.connect(func() -> void:
+		var target := PLANET_HOVER_SCALE if button.is_hovered() else 1.0
+		_scale_planet(button, target, 0.22, Tween.TRANS_BACK)
+	)
+
+
+## One tween per planet: a new move replaces the running one, so the planet always
+## ends exactly at its target scale.
+func _scale_planet(button: Button, target: float, seconds: float, trans: Tween.TransitionType) -> void:
+	var running = button.get_meta("scale_tween", null)
+	if running is Tween and running.is_valid():
+		running.kill()
+	var tween := button.create_tween().set_ignore_time_scale(true)
+	tween.tween_property(button, "scale", Vector2.ONE * target, seconds).set_trans(trans).set_ease(Tween.EASE_OUT)
+	button.set_meta("scale_tween", tween)
+
+
 func _add_info_panel() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "PlanetInfoPanel"
@@ -173,12 +251,12 @@ func _add_info_panel() -> void:
 	col.add_theme_constant_override("separation", 16)
 	panel.add_child(col)
 
-	col.add_child(_text(tr("UI_PLANET_RUST_TOWN"), 46, T.PANEL_HEADER, 800))
+	col.add_child(_text(tr("UI_PLANET_RUST_TOWN"), 46, T.panel_header(), 800))
 	var desc := _text(tr("UI_PLANET_RUST_TOWN_DESC"), 22, T.PANEL_INK, 600)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(desc)
 	col.add_child(T.ui_divider())
-	col.add_child(_text(tr("UI_PLANET_CONTRACT"), 28, T.PANEL_HEADER, 700))
+	col.add_child(_text(tr("UI_PLANET_CONTRACT"), 28, T.panel_header(), 700))
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)

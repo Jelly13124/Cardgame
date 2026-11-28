@@ -56,6 +56,22 @@ func _run() -> void:
 	_expect(not (screen.find_child("PlanetNode_0", true, false) as Button).disabled, "Rust Town is open")
 	for i in range(1, 5):
 		_expect((screen.find_child("PlanetNode_%d" % i, true, false) as Button).disabled, "planet %d is locked" % i)
+	# Planet portraits (2026-11-28): planets 0-2 have art, 3-4 keep the plain disc.
+	for i in range(5):
+		var node := screen.find_child("PlanetNode_%d" % i, true, false) as Button
+		var art := node.get_node_or_null("PlanetArt") as TextureRect
+		if i <= 2:
+			_expect(art != null and art.texture != null, "planet %d shows its portrait" % i)
+		else:
+			_expect(art == null, "planet %d has no portrait yet" % i)
+	var locked_art := screen.find_child("PlanetNode_1", true, false).get_node_or_null("PlanetArt") as TextureRect
+	_expect(locked_art != null and locked_art.modulate.v < 0.6, "a locked portrait is dimmed")
+	var open_node := screen.find_child("PlanetNode_0", true, false) as Button
+	_expect(open_node.get_node_or_null("PlanetGlowRing") != null, "the open planet has a glow ring")
+	open_node.mouse_entered.emit()
+	open_node.mouse_exited.emit()
+	await get_tree().create_timer(0.3).timeout
+	_expect(open_node.scale.is_equal_approx(Vector2.ONE), "the open planet returns to rest scale after hover")
 	_expect((screen.find_child("ContractButton_3", true, false) as Button).disabled, "A3 is locked at max 2")
 	_expect(not (screen.find_child("ContractButton_2", true, false) as Button).disabled, "A2 is open at max 2")
 
