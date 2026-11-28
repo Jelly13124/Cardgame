@@ -14,8 +14,9 @@ The game currently mixes several art styles:
 brief defines that style precisely. It then lists the new UI and map art, and every
 existing image that must be redrawn to match.
 
-The audit behind this brief is `docs/reviews/2026-11-14-ui-audit.md`. Its screenshots are
-in `.superpowers/ui-audit-2026-11-14/`, which is git-ignored and exists only locally.
+The audit behind this brief (deleted 2026-11-26 once its findings were fixed; see git
+history) kept its screenshots in `.superpowers/ui-audit-2026-11-14/`, which is git-ignored
+and exists only locally.
 
 This brief replaced the earlier node-map brief and the 2026-11-10 art handoff. Both were
 deleted on 2026-11-24 once their remaining items were covered here.
@@ -502,11 +503,11 @@ player who knows the old icon should still recognise the new one.
 | `battle_scene/assets/images/ui/status/*.png` | 19 | 64×64 RGBA | Status icons. Flat, with a 2 px outline and one accent colour each. Each must read at 32 px. |
 | `battle_scene/assets/images/ui/attributes/*.png` | 5 | 64×64 RGBA | The five attribute icons, drawn in the same family as the status icons. |
 | `run_system/assets/images/home/currency/*.png` | 3 | 128×128 RGBA | **Done in SVG by Claude (2026-11-24); skip.** |
-| `run_system/assets/images/home/buildings_runtime/*.png` | 18 | Keep each file's current size | Six buildings, each with three files: normal, `_hover` and `_pressed`. Redraw the normal file. The hover and pressed files are the same drawing, with the hover a little brighter and the pressed a little darker and shifted down 2 px. These are much simpler than the current gritty versions, each with about five details. |
-| `run_system/assets/images/home/buildings/*.png` | 5 | 128×128 RGBA | Small building icons matching the redrawn buildings. Leave `buildings_preview.png` alone. |
+| `run_system/assets/images/home/buildings_runtime/*.png` | 18 | Keep each file's current size | **Superseded 2026-11-26: the base becomes ship rooms (section K); skip.** Six buildings, each with three files: normal, `_hover` and `_pressed`. Redraw the normal file. The hover and pressed files are the same drawing, with the hover a little brighter and the pressed a little darker and shifted down 2 px. These are much simpler than the current gritty versions, each with about five details. |
+| `run_system/assets/images/home/buildings/*.png` | 5 | 128×128 RGBA | **Superseded 2026-11-26 (section K); skip.** Small building icons matching the redrawn buildings. Leave `buildings_preview.png` alone. |
 | `run_system/assets/images/shop/shopkeeper.png` | 1 | 768×1024 RGBA | The robot merchant, redrawn as a roster-style character: stocky, a big hat and poncho, one lantern, a few trinkets. It currently carries dozens of props; cut that to about five. |
-| `run_system/assets/images/buildings/forge_bg.png` | 1 | 1920×1080 RGB | The forge interior, redrawn as a flat, quiet background in the act 1 style. |
-| `run_system/assets/images/ui/start_screen/bottlecap_hunter_start_background_1920.png` | 1 | 1920×1080 RGBA | The main-menu saloon. Keep the composition (the robot cowboy at a poker table, a bar behind him), but use the enemy style with far fewer props. Keep x 80–760 and y 80–860 calm, because the logo and menu sit there. |
+| `run_system/assets/images/buildings/forge_bg.png` | 1 | 1920×1080 RGB | **Superseded 2026-11-26: the forge becomes the workshop room (section K); skip.** The forge interior, redrawn as a flat, quiet background in the act 1 style. |
+| `run_system/assets/images/ui/start_screen/bottlecap_hunter_start_background_1920.png` | 1 | 1920×1080 RGBA | **Superseded 2026-11-26: the title screen becomes the ship bridge (section K); skip.** The main-menu saloon. Keep the composition (the robot cowboy at a poker table, a bar behind him), but use the enemy style with far fewer props. Keep x 80–760 and y 80–860 calm, because the logo and menu sit there. |
 
 **Cards.** Most of the 51 card illustrations are already close to the anchor. Redraw only
 the off-style ones below. Each is a 512×320 RGB file in
@@ -534,8 +535,141 @@ the off-style ones below. Each is a 512×320 RGB file in
 For every card, keep the subject in the middle 70% of the frame. The card shell covers
 the edges.
 
-**Keep as they are:** all 20 enemies, all hero art, the act 1 battle background, the home
-base background, the title logo, and every card not named above.
+**Keep as they are:** all 20 enemies, all hero art, the act 1 battle background, the title logo, and every card not named above (section M, added 2026-11-27, adds more cards).
+
+### K. Company ship (added 2026-11-26)
+
+The game moved to an absurd corporate sci-fi setting
+(`docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`). The base is now the
+company ship: five rooms switched by tabs in the top bar, and the title screen shows the
+same ship. **Ship art is clean, mass-produced corporate sci-fi**, not wasteland: smooth
+rounded light-grey and off-white panels, soft teal glow strips, glowing screens and status
+lights, few objects with empty wall space, mint-green and yellow company colors on one logo
+plaque and trims only, and no patches, rust, tape, exposed pipes or junk. Line, color and
+detail level still follow the enemy roster. No readable text. First-person views; no hero
+on screen; no doors.
+
+**Art split (owner, 2026-11-27): the game draws all UI.** Buttons, keys, plaques, screens,
+the job-board terminal and their glow and press feedback are drawn by Claude in code and
+SVG, as separate layers that can move. Codex paints only the room itself (walls, ceiling,
+floor, window, the view outside, the console body and calm props). Do not paint any
+button, key, socket, plaque, screen or label; leave their zones as plain wall or console
+surface.
+
+The UI is already built against placeholder paintings
+(`run_system/assets/images/ship/rooms/*.png`, drawn from `tools/svg_icons/ship_rooms.py`).
+Each delivered painting **replaces the placeholder at the same path**; nothing else changes.
+The owner-approved layout is Codex bridge concept v3 (2026-11-26). The top 104 px of every
+room is covered by the ship top bar.
+
+| Asset | Path | Size | Notes |
+|---|---|---|---|
+| Bridge | `ship/rooms/bridge.png` | 1920×1080 RGB | **Done: approved by the owner on 2026-11-27** (room only, every UI zone left plain). Optional touch-ups for a later pass: two or three wall panel seams; move or drop the two stray status dots at the top right. The brief it was drawn from: the room only (owner, 2026-11-27): big window with the orange planet low in it and a starfield in two or three depths; cool light-grey walls (around `#dfe5e3`/`#c9d2cf`, not warm off-white) with two or three large panel seams; a console body across the bottom whose front face is **plain** in the button zones. **The game draws** the job-board plaque and terminal, both wall screens and all three console keys with their sockets, so **do not paint them**: leave those zones as calm wall or console surface. Tech feel: one glow strip on the window frame, one thin teal strip along the console's top edge, one vertical light strip on the empty right wall and a few small status lights; soft teal halos where light falls on the panels. No lever, grip, rocket, hologram globe, rows of glow bars, rivets or clutter. |
+| Medical bay, company shop, workshop, storage | `ship/rooms/{medical,shop,workshop,storage}.png` | 1920×1080 RGB each | Same ship look. Keep x 120–1800, y 120–1000 calm: the room's UI panels sit there. Props on the sides and back wall: body-printer pods (medical), shelves and a vending machine (shop), robot arm and workbench (workshop), crates and lockers (storage). |
+| Planet select | `ship/rooms/planet_select.png` | 1920×1080 RGB | Star map: dark space, faint orbit lines, sparse stars. No planets painted (the game draws them); keep x 1250–1890 calm for the info panel. |
+| Planets | `ship/planets/planet_{0..4}.png` | 512×512 RGBA | Planet 0 = Rust Town (orange desert). Planets 1–4 = deep-sea cannery (blue), script planet (lilac), two to be decided; drawn once and shown dark when locked. |
+| Title-screen bridge | `ui/start_screen/bottlecap_hunter_start_background_1920.png` (overwrite) | 1920×1080 RGB | The bridge seen idle or from further back; keep x 80–760 and y 80–860 calm for the logo and the plate menu. |
+
+Bridge UI zones (1920×1080, from `ui/common/theme/ship_theme.gd`). The game draws every
+object in this table on top of the painting (2026-11-27), so paint **plain surface** there,
+a little larger than the rect (the game adds bezels and sockets of up to 22 px):
+
+| Zone | Rect (x, y, w, h) | Paint there | The game draws |
+|---|---|---|---|
+| Board plaque | 40, 140, 380, 84 | Plain wall | Mint plaque with "悬赏任务" |
+| Job board | 48, 236, 360, 520 | Plain wall | Terminal screen in a bezel, task rows, scanlines |
+| Window | 450, 150, 1020, 540 | Window, starfield and planet | A few twinkling stars |
+| Depart button | 690, 800, 540, 210 | Plain console face | Socket, yellow key cap, "出发", breathing glow |
+| Staff-file key | 430, 830, 220, 170 | Plain console face | Socket, mint key cap, icon and "员工档案" |
+| Database key | 1270, 830, 220, 170 | Plain console face | Socket, mint key cap, icon and "数据库" |
+| Screen A | 1520, 270, 190, 160 | Plain wall | Screen in a bezel: next planet and contract level |
+| Screen B | 1520, 460, 190, 150 | Plain wall | Screen in a bezel: job count and best act |
+
+Locked rooms reuse the normal painting darkened in code; no separate dark versions are
+needed.
+
+### L. Scrap icon and ship room tabs (added 2026-11-27)
+
+These six icons were Claude's SVG drawings; up close their lines looked crooked, so the
+owner handed them to Codex. **This overrides the 2026-11-24 rule for these six files
+only**; every other SVG icon stays Claude's. Overwrite each placeholder in place: exact
+size, RGBA, fully transparent background, the icon centred with about 2 px of margin,
+no text. Each must read at 40 px.
+
+| File | Size | What | Look |
+|---|---|---|---|
+| `run_system/assets/images/home/currency/scrap.png` | 128×128 | a small bundle of scrap: a bent metal plate with one bolt | match the current `caps.png` (the owner likes it): same line weight, flat fill plus one shadow tone |
+| `run_system/assets/images/ship/ui/tab_medical.png` | 96×96 | flask with a medical cross | ship look |
+| `run_system/assets/images/ship/ui/tab_shop.png` | 96×96 | shopping bag | ship look |
+| `run_system/assets/images/ship/ui/tab_bridge.png` | 96×96 | cockpit dome | ship look |
+| `run_system/assets/images/ship/ui/tab_workshop.png` | 96×96 | wrench over a gear | ship look |
+| `run_system/assets/images/ship/ui/tab_storage.png` | 96×96 | two stacked crates | ship look |
+
+**Ship look:** steady, confident ink lines (no shaky wobble), clean rounded shapes, flat
+fill plus one shadow tone, mint `#8fd9a8`, yellow `#f2cf45`, teal `#5fe3d6` and light grey;
+no dents, patches, rust or seams. The five tabs are one set: same line weight, same
+visual size and the same light source.
+
+Deliver a contact sheet `docs/art/previews/ui-v2-L.png`: the six icons on a mid-grey
+background at full size and again at 40 px, with the current `caps.png` beside them.
+
+### M. Card art: Bill out, desert-dusk skies (added 2026-11-27)
+
+Two owner decisions (2026-11-27) override "keep every card not named above" in section J:
+
+- **Cowboy Bill stays out of card art.** Show the object, gadget, effect or a roster enemy
+  instead. At most a robot hand or forearm may enter from the frame edge; never Bill's
+  face, hat, eye or body. If a weapon or tool needs a wielder, it enters from the frame
+  edge and the wielder stays off-frame.
+- **Desert-dusk skies only.** Ochre sky and rust buttes, as in `strike.png`, `reload.png`
+  and `recoil_shot.png`. A dark warm night variant (deep brown-violet, never saturated
+  purple, blue or teal) only where the subject is night. Cyan, toxic green and orange stay
+  as small accents on the subject, never as the sky or a large field.
+
+Every file is `battle_scene/assets/images/cards/player/<file>`, 512×320 RGB, overwritten
+in place. Keep the subject in the middle 70% of the frame. Same card-art rules as
+everywhere: one subject, at most one target, three to seven flat background shapes, no
+text, no frame, no debris clouds or texture. Use `strike`, `reload`, `recoil_shot`,
+`charged_shot` and `adrenaline` as card references, plus two roster frames.
+
+**M1. Remove Bill (17 cards).** New subject for each:
+
+| File | Card (effect) | New subject |
+|---|---|---|
+| `all_in.png` | All In (crits deal double) | Poker table close-up: a tall stack of bottle-cap chips shoved to the middle, a revolver lying beside it, two face-down cards. |
+| `brace.png` | Brace (block, retain) | A dented scrap-metal shield plate planted in the sand, held up by a wooden prop, one bullet dent glowing. |
+| `cowardice.png` | Cowardice (curse) | A small white rag tied to a bent revolver barrel, poking out from behind a rock. |
+| `defend.png` | Defend (block) | A cyan energy barrier projected from a small salvaged emitter on the ground, stopping one bullet with an impact star. |
+| `dissect.png` | Circuit Diagnosis (short circuit) | The `trash_robot` with its chest hatch open, cyan sparks inside, a probe tool reaching in from the frame edge. |
+| `focus.png` | Focus (+Intelligence, draw) | A brass spyglass lens filling the frame, an orange crosshair reflected in the glass. |
+| `hot_streak.png` | Hot Streak (crit, gain Loaded) | A revolver cylinder spinning mid-air, its rounds glowing hot orange, a thin curl of smoke. |
+| `limit_break.png` | Overload (double damage) | A salvaged gun barrel overheating: glowing red-orange coils, two puffs of steam, one crack of energy. |
+| `load_up.png` | Load Up (2 Reloads to hand) | Two brass speed-loaders dropping onto a wooden crate, bullets gleaming. |
+| `lucky_streak.png` | Deadeye (+Luck, Deadeye) | A rifle-scope reticle centred on a tin can on a fence post in the dusk desert. |
+| `panic.png` | Panic (curse) | A red-orange alarm beacon on a bent pole, spinning, with comic shake marks. |
+| `purge.png` | Purge (Vulnerable, Weak) | An aerosol can, entering from the frame edge, spraying a sickly green cloud on a coughing `scrap_rat`. |
+| `radiation_dust.png` | Radiation Dust (curse) | A lime-green radioactive dust devil crossing the desert past a half-buried hazard sign; the sky stays dusk. |
+| `smoke_step.png` | Smoke Step (Intangible) | A grey smoke puff where someone just stood; boot prints lead into it and stop. |
+| `stun_baton.png` | Stun Baton (stun) | A cyan-tipped stun baton, entering from the frame edge, tapping a `riot_hound`, which goes cross-eyed with small stars. |
+| `sweep_arc.png` | Sweep Arc (damage to all) | A wide cyan crescent energy wave sweeping low across the desert floor, with a curved wake of sand. |
+| `weak_strike.png` | Weakening Shot (damage, Weak) | A bullet trail from the frame edge hitting the `wasteland_killer`'s club arm, which droops. |
+
+**M2. Desert-dusk sky (14 cards).** Keep each card's subject and composition. Change
+only the sky and background field to the dusk palette (indoor scenes move outdoors or to a
+warm brown interior). `chain_link.png` also loses Bill's arm and duster: show the revolver
+spinning out of a leather holster with a speed arc.
+
+`arc_flash`, `brace_protocol`, `chain_link`, `charged_shot`, `corrode`, `covering_reload`,
+`deflector`, `hemorrhage`, `kinetic_baffle`, `leaking_wealth`, `rebar_wave`, `siphon`,
+`spiked_guard`, `venom_coat`.
+
+**Leave alone:** `piston_jab`, `reload`, `rust`, `strike`, `tape_patch` and `recoil_shot`
+(only a robot hand, already in style), every other card not listed, and the six unused
+files `cowboy_bill_gunshot`, `curse_placeholder`, `double_tap`, `incinerate`,
+`preemptive_strike` and `strike_shooting_closeup`.
+
+Deliver contact sheets `docs/art/previews/ui-v2-M1.png` and `ui-v2-M2.png`: each card at
+full size, with its old version beside it (take the old file from git `HEAD`).
 
 ### Order of work
 
@@ -546,7 +680,10 @@ After the style tile is approved, deliver in this order and hand back after each
 3. The relics, equipment, status, attribute and currency icons from J.
 4. E (rewards), F (shop) and G (rest site), with the shopkeeper from J.
 5. The cards from J.
-6. H (events) and I (backgrounds), with the forge, main menu and buildings from J.
+6. H (events) and I (backgrounds).
+7. K (company ship): the bridge first, then the four rooms, the title bridge and planet select.
+8. L (scrap icon and the five room tabs).
+9. M (card art without Bill, desert-dusk skies).
 
 ## Check before handing back
 
@@ -560,6 +697,6 @@ After the style tile is approved, deliver in this order and hand back after each
 - Every new or redrawn image looks at home next to `rust_brute_attack_0.png`. Check the outline
   weight, the two-tone fills, the absence of texture and gloss, and the palette.
 - `python tools/check_missing_art.py` still reports 0 missing.
-- For each section (A–J), add a contact sheet showing all of that section's files on a
+- For each section (A–L), add a contact sheet showing all of that section's files on a
   mid-grey background. Save it as `docs/art/previews/ui-v2-<section letter>.png`. Do not
   put contact sheets in the game's asset folders, because Godot would import them.

@@ -1,7 +1,7 @@
 # Project Rules
 
 **Project:** Unnamed Sci-Fi Roguelite Card Game  
-**Last Updated:** 2026-07-24
+**Last Updated:** 2026-11-26
 
 ---
 
@@ -24,6 +24,8 @@ Do not reintroduce root-level local workflow docs such as `skills/`; shared proj
 
 All visual assets in this project **must** follow the approved **original 2D American-comic sci-fi western** direction in `docs/art-style-reference.md`: clean dark outlines, large readable shapes, sparse interior linework, offbeat salvage-tech silhouettes, restrained bright accents, and broad cel shading. Persistent UI follows the lightweight UI07 language rather than rendered-metal or dark-fantasy chrome.
 
+**Setting (owner, 2026-11-26):** the game is absurd corporate sci-fi: a disposable colony-company worker, a company ship as the base, one planet per run. The western-wasteland cues in this section (dusty materials, patches, dents, salvage) apply to planet 1 (Rust Town) content: Cowboy Bill, its enemies, cards, battle backgrounds, map and events. Ship art (title screen, base rooms) is clean mass-produced corporate sci-fi with no patches, rust, tape or junk; see `docs/art-style-reference.md` and `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`.
+
 Do not use old project reference images as global style references. `docs/art/cowboy-bill-character-sheet-reference.png` may be used only to preserve Cowboy Bill's identity markers. Designs must stay original and must not copy named show characters, logos, exact scene layouts, franchise-specific props, embedded text, labels, speech bubbles, or UI framing.
 
 For non-boss enemies, `docs/enemy-art-direction.md` is the identity and
@@ -40,23 +42,23 @@ The approved production exemplars are:
 - `battle_scene/assets/images/enemies/*/attack/*_attack_0.png` (the 20-enemy roster redrawn on 2026-11-10) — the primary yardstick
 
 - `battle_scene/assets/images/heroes/cowboy_bill/idle/` and `attack/` (the round-head redraw approved 2026-11-22; `cowboy_bill_identity_offbeat_v2.png` is the retired square-head sheet, kept only as an identity record)
-- `battle_scene/assets/images/backgrounds/wasteland_battlefield_act1_v1.png` and `run_system/assets/images/home/home_base_empty_bg.png` — the background exemplars (act 2, act 3 and the old route map background are queued for rework and are not exemplars)
-- `battle_scene/assets/images/cards/player/` as the approved collective card-art reference set, except the cards queued for rework in `docs/handoffs/2026-11-14-codex-ui-art-handoff.md` section J. Compare multiple current cards to preserve composition and palette variety; follow the recurring majority look rather than treating one outlier or a card queued for rework as the universal template.
+- `battle_scene/assets/images/backgrounds/wasteland_battlefield_act1_v1.png` and `run_system/assets/images/home/home_base_empty_bg.png` — the background exemplars (the base background will be replaced by ship art, handoff section K; act 2, act 3 and the route map parchment were redrawn in commits `d581600` and `14b459c`)
+- `battle_scene/assets/images/cards/player/` as the approved collective card-art reference set (the section J rework cards in `docs/handoffs/2026-11-14-codex-ui-art-handoff.md` were redrawn in commit `d581600`). Compare multiple current cards to preserve composition variety; follow the recurring majority look rather than treating one outlier as the universal template. Skies stay in the desert-dusk palette, and Cowboy Bill stays out of card art (owner, 2026-11-27; see `docs/art-style-reference.md`).
 - `docs/art/previews/ui-v2-style-tile.png` for persistent UI screen style, once the owner approves it (the 2026-07-07 forge preview is superseded as the UI anchor)
 
 ### Visual Rules
 
 - **Resolution policy:** Frame sizes are technical output requirements only. A 128x128, 192x192, 256x256, 512x320, or 1920x1080 target is a file-size contract, not a style constraint.
 - **Silhouettes:** Exaggerated and immediately readable, but built on a stable recognizable body plan. Oversized hats, chunky boots, patched capes, crooked antennas, bulky salvaged tools, hoses, and improvised gadgets are encouraged. Random blobs, object-with-legs bodies, abstract capsules, half-human/half-animal bodies, and arbitrary extra anatomy are not.
-- **Materials:** Simplified dusty leather, red cloth scarf, brass cuffs, dented grey-green metal, patched fabric, rubber hoses, glass lenses, exposed springs, toxic sludge, glowing canisters, and flat alien terrain.
-- **Color palette:** Dusty tan and warm brown base colors, muted red cloth, grey-green metal, pale desert sand, sickly toxic green, cyan plasma, and warm orange glows.
+- **Materials (planet 1):** Simplified dusty leather, red cloth scarf, brass cuffs, dented grey-green metal, patched fabric, rubber hoses, glass lenses, exposed springs, toxic sludge, glowing canisters, and flat alien terrain. Ship art: smooth light-grey and off-white plastic panels, teal glow strips, glowing screens.
+- **Color palette (planet 1):** Dusty tan and warm brown base colors, muted red cloth, grey-green metal, pale desert sand, sickly toxic green, cyan plasma, and warm orange glows. Ship art: light grey and off-white with teal glow and mint-green and yellow company trims.
 - **Accent color:** Use one or two small high-contrast glowing accents per character, item, or UI icon. Toxic green, cyan, and warm orange are the main glow colors.
-- **Detail target:** Use the visual language of a Rick-and-Morty-style adult sci-fi TV cartoon: confident wobbly 2D linework, rubbery but recognizable anatomy, off-kilter proportions, expressive comedy faces, flat cel colors, and controlled medium-low detail. Include a few purposeful dents, seams, patches, crooked joints, cables, or nuclear-wasteland survival cues so the world feels lived-in. Do not flatten the work into clean corporate vector art, preschool illustration, or generic children's-book minimalism. Never copy franchise characters, props, locations, or exact designs.
+- **Detail target:** Use the visual language of a Rick-and-Morty-style adult sci-fi TV cartoon: confident wobbly 2D linework, rubbery but recognizable anatomy, off-kilter proportions, expressive comedy faces, flat cel colors, and controlled medium-low detail. On planet 1 art, include a few purposeful dents, seams, patches, crooked joints, cables, or nuclear-wasteland survival cues so the world feels lived-in; ship art keeps the same line and detail level but is clean, with no patches, rust, tape or junk. Do not flatten the work into clean corporate vector art, preschool illustration, or generic children's-book minimalism. Never copy franchise characters, props, locations, or exact designs.
 - **Outlines:** Thick black or very dark hand-drawn cartoon outlines. Keep interior contour lines to the minimum required to explain the form. Do not use thin realistic hairlines, sketchy concept-art hatching, dense panel seams, or interior scratches.
 - **Shading:** Simple two-to-three value cel shading with broad shadow shapes. Flat fill plus one broad shadow is preferred. Avoid painterly rendering, photorealism, gritty texture, noisy grunge, gradients as material rendering, dithering, and dense material detail.
 - **Background:** Character sprites, standalone props, UI icons, and FX use transparent backgrounds. Card illustrations and full-scene map/battle backgrounds are scene-ready rectangular PNGs with no baked UI, text, or labels. Background centers must stay low-detail and readable behind gameplay.
-- **Card illustrations:** Player card art must be `512x320` landscape PNGs. Use one primary action, one clear subject and at most one target; build the scene from three-to-seven large flat background shapes plus sparse ground/alien marks. Small paired action accents such as one muzzle flash and one impact star are allowed. Add only purposeful character detail—several dents, seams, patches, crooked joints, cables, or odd facial/eye marks—not texture noise. No dense rocks, debris clouds, scratch fields, rivet fields, material texture, hatching, cinematic concept-art lighting, or realistic mechanical panel detail. They are illustrations only and must not bake in card borders, cost badges, titles, rarity labels, type labels, description boxes, speech bubbles, UI, or text.
-- **UI icons:** Small UI components and combat intent icons must prioritize simple readability over themed detail. Attack is a simple red sword, block is a simple blue shield, buff is a simple green arrow/glow, and charge is a simple orange warning mark. Avoid skulls, character faces, clutter, and tiny salvage decoration in these icons. The small UI icons (top bar, main menu buttons, intents, currency, card reward, piles, lock and close) are drawn by Claude as SVG in `tools/svg_icons/gen.py`. They are rendered into their PNG paths and are not redrawn by hand or by Codex. The owner approved their look on 2026-11-24: a wobbly ink outline that is heavier on the lower right, a flat fill plus one shadow tone, and at most one small dent, seam or patch. Map node icons are not SVG: they keep their hand-drawn art (owner, 2026-11-25).
+- **Card illustrations:** Player card art must be `512x320` landscape PNGs. Use one primary action, one clear subject and at most one target; build the scene from three-to-seven large flat background shapes plus sparse ground/alien marks. Small paired action accents such as one muzzle flash and one impact star are allowed. Add only purposeful character detail (planet 1 cards)—several dents, seams, patches, crooked joints, cables, or odd facial/eye marks—not texture noise. No dense rocks, debris clouds, scratch fields, rivet fields, material texture, hatching, cinematic concept-art lighting, or realistic mechanical panel detail. They are illustrations only and must not bake in card borders, cost badges, titles, rarity labels, type labels, description boxes, speech bubbles, UI, or text.
+- **UI icons:** Small UI components and combat intent icons must prioritize simple readability over themed detail. Attack is a simple red sword, block is a simple blue shield, buff is a simple green arrow/glow, and charge is a simple orange warning mark. Avoid skulls, character faces, clutter, and tiny salvage decoration in these icons. The small UI icons (top bar, main menu buttons, intents, currency, card reward, piles, lock and close) are drawn by Claude as SVG in `tools/svg_icons/gen.py`. They are rendered into their PNG paths and are not redrawn by hand or by Codex, except the scrap currency icon and the five ship room tab icons, which the owner handed to Codex on 2026-11-27 because they looked crooked up close (handoff section L). The owner approved their look on 2026-11-24: a wobbly ink outline that is heavier on the lower right, a flat fill plus one shadow tone, and at most one small dent, seam or patch. Map node icons are not SVG: they keep their hand-drawn art (owner, 2026-11-25).
 - **UI screens:** Base, shop, forge, clinic, market, outpost, inventory, and modal screens use the simple line-art 2D American comic / TV-animation UI direction anchored by the approved `docs/art/previews/ui-v2-style-tile.png` and the three UI materials in `docs/handoffs/2026-11-14-codex-ui-art-handoff.md`: lightweight borders, flat color blocks, sparse panel lines, clear button hierarchy, and minimal material rendering. The shared `ui/common/run_top_bar.gd` remains visible and unchanged on every in-run screen (map, battle, event, rest, card upgrade, deck, reward, and shop). Interactive page content starts below the component's full `BAR_HEIGHT`; scene art may continue behind the transparent relic shelf from `PAGE_ART_TOP`. Pages must never hide, duplicate, or paint over the run top bar. In battle, hand cards that can be played show a constant shape-hugging outline as a playability cue (STS2 style) that disappears as soon as the card cannot be played. Every other card preview shows only the card in its normal state; its surrounding outline is an interaction highlight that appears on hover/focus and disappears immediately afterward. No card outline may be a decorative frame or large empty container. Avoid thick metal frames, bulky corner plates, rivet fields, dense scratches, heavy bevels, dark fantasy ornament, and Diablo-like rendered-metal UI.
 
 ### Character Anchors
@@ -75,12 +77,12 @@ asset spec; linking to the canonical section prevents future wording drift.
 
 - No old visual reference image as a global style source.
 - No direct copies of copyrighted characters, named show characters, logos, exact show-specific designs, franchise-specific props, or scene layouts.
-- No clean, shiny, futuristic-clean, realistic military, or glossy hard-surface concept-art aesthetics.
+- On planet 1 art: no clean, shiny, futuristic-clean, realistic military, or glossy hard-surface concept-art aesthetics. Ship art is clean by design (see the setting note in section 1) but still never shiny, realistic or glossy concept art.
 - No realistic shading, photorealistic lighting, dense hatching, noisy grunge, or painterly over-rendering.
 - No previous art-reference family, pixel-art anchor, painterly rendered anchor, or generic cartoon reference.
 - No prompt language that treats file dimensions as the art style. Use the active original 2D American-comic anchor instead of earlier anchors unless the owner explicitly asks for a one-off different style.
 - No dense noise, tiny repeated debris, cluttered map centers, or over-rendering that hides the cartoon silhouette.
-- No assets that do not visually fit the same original 2D American-comic sci-fi western world.
+- No assets that do not visually fit the same original 2D American-comic world (planet 1 sci-fi western, or the clean company ship in the same line and flat-fill style).
 
 ---
 
@@ -156,7 +158,7 @@ battle_scene/assets/images/
 - **One subfolder per entity** - never put two enemies' frames in the same folder.
 - **Subfolder name = `sprite_id`** - must match exactly what is in the enemy JSON.
 - **Animation frames go in per-animation subfolders** - `idle/` and `attack/`; add optional future animation folders only when runtime actually plays them.
-- **Hero idle behavior is data-driven** - Cowboy Bill opts into the authored 8-frame `idle/` loop. Keep the feet baseline and scale stable across the loop. Enemies may still use `attack_0` as the static rest pose unless they are explicitly wired for idle frames.
+- **Hero idle behavior is data-driven** - `animate_idle` in the hero JSON decides it. Cowboy Bill has `animate_idle: false` (`content/characters/cowboy_bill.json`): he holds `idle_0` as a still rest pose and attacks with a one-shot sequence; a hero that opts in plays an authored `idle/` loop and must keep the feet baseline and scale stable across it. Enemies may still use `attack_0` as the static rest pose unless they are explicitly wired for idle frames.
 - **One-off images stay at the entity root** - portraits and single static images do not need animation subfolders.
 - **No loose animation PNGs at the parent `/enemies/` folder or entity root** - always use a named animation subfolder.
 - **Generation script lives inside the entity subfolder** it generates art for when the script is entity-specific; shared scripts may live at the asset category root.
@@ -201,7 +203,7 @@ battle_scene/assets/images/
 |---|---|
 | **New enemy** | 1. Create `enemies/{sprite_id}/` with frames. 2. Add `content/monsters/{id}.json` with `sprite_id`. |
 | **New card** | 1. Add `content/cards/{id}.json` with `effects[]`. 2. Add card art under `assets/images/cards/player/`. |
-| **New equipment** | 1. Add `content/equipment/{id}.json` with `bonuses`. |
+| **New equipment** | 1. Add `content/equipment/{id}.json`. The validator requires a `bonuses` key (`{}` for the generic pieces; set pieces may carry a small fixed baseline). Drops roll their stats as affixes from `core/meta/affixes.gd`, so design stats there, not in `bonuses`. |
 | **New relic** | 1. Add `content/relics/{id}.json` and list it in a relic pool. 2. Use existing triggers; for new behaviour add a `script` extending `core/listeners/data_relic.gd`. |
 | **New hero** | 1. Add hero JSON. 2. Add hero sprite under `heroes/{hero_id}/`. |
 
@@ -232,7 +234,7 @@ per-category pages are kept too.
 
 ## 7. Prohibited
 
-- Do not commit API keys to version control (`mcp_config.json` must be gitignored).
+- Do not commit API keys to version control (`.env`, `.mcp.json`, `.mcp/`, `.gemini_key` and `.gemini_art_tmp/` are gitignored).
 - Do not use ColorRect or procedural geometry as final art; temporary debug placeholders only.
 - Do not use non-PNG formats in Godot (convert WebP/JPEG to PNG before importing).
 - Do not hardcode sprite paths in `.tscn` files; always load programmatically.

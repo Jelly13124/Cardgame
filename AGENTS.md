@@ -25,12 +25,19 @@ the short operational gate for agents.
   references when generating. The style bible and redraw list are in
   `docs/handoffs/2026-11-14-codex-ui-art-handoff.md`.
 
+- **Setting (owner, 2026-11-26):** the game is absurd corporate sci-fi. The player is a
+  disposable colony-company worker re-printed into new bodies; the base is the company
+  ship and each run is one planet. Planet 1 (Rust Town, the current act 1) keeps the
+  western-wasteland look. Ship and base art is clean, mass-produced corporate sci-fi:
+  rounded light panels, glow strips, screens, few objects; **no patches, rust, tape or
+  junk on the ship.** See `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`.
 - Use original, simple flat 2D American-comic sci-fi-western TV-cartoon art.
 - Use a Rick-and-Morty-style adult sci-fi TV-cartoon visual language: confident
   wobbly outlines, rubbery but recognizable anatomy, off-kilter proportions,
   expressive comedy faces, flat cel colors, and controlled medium-low detail.
 - Never copy franchise characters, props, locations, logos, or exact designs.
-- Add a few purposeful dents, seams, patches, crooked joints, cables, expressive
+- On planet art (characters, enemies, cards, planet backgrounds) add a few purposeful dents,
+  seams, patches, crooked joints, cables, expressive
   eye marks, and sparse alien background lines. Do not simplify into clean
   corporate vector art, preschool illustration, or generic children's-book art.
 - Reject painterly concept art, realistic lighting, dense metal panels, rivets,
@@ -39,14 +46,14 @@ the short operational gate for agents.
   are the approved collective card-art reference set. Compare several cards for
   line weight, color, composition variety, and detail level; do not turn one card
   into a template for every illustration. Follow the recurring majority look,
-  not an isolated outlier or a card explicitly queued for rework (section J of
-  `docs/handoffs/2026-11-14-codex-ui-art-handoff.md`).
+  not an isolated outlier.
 
 ## Enemy-art gate
 
 - Read `docs/enemy-art-direction.md` before changing any non-boss enemy.
 - Use `docs/art/external-references/rick-morty-s3e2-wasteland/reference-board.png`
-  only as a study board for grounded nuclear-wasteland population design,
+  only as a study board for grounded nuclear-wasteland population design of planet 1
+  enemies,
   silhouette variety, line treatment, and color separation. Never copy a
   character, costume, mask, prop, vehicle, location, or composition from it.
 - Start from a recognizable humanoid, complete animal, or functional salvage
@@ -63,10 +70,22 @@ the short operational gate for agents.
 - Use one primary action, one clear subject and at most one target.
 - Build the background from three-to-seven large flat shapes plus sparse alien marks.
 - Small paired action accents such as one muzzle flash plus one impact star are allowed.
+- Keep Cowboy Bill out of card art (owner, 2026-11-27): show the object, effect or a
+  roster enemy. At most a robot hand or forearm may enter from the frame edge; never
+  his face, hat, eye or body.
+- Card skies use the desert-dusk palette (ochre sky, rust buttes); no purple, magenta,
+  blue or teal skies.
 - If the image contains dense rocks, debris clouds, scratches, texture, hatching,
   realistic mechanical panel lines, or cinematic rendering, reject and regenerate.
 
 ## UI gate
+
+- **Art split (owner, 2026-11-27):** Claude designs and draws all UI: buttons, keys,
+  panels, plaques, screens, bars, frames and their press/hover feedback, in code and SVG
+  (`tools/svg_icons/`). Codex paints the pictures: room and scene backgrounds, window and
+  planet views, characters, enemies, and card and item illustrations. A Codex painting
+  leaves every UI zone as calm wall or console surface; never bake a button, screen,
+  plaque or label into it. Anything clickable is its own layer so it can react.
 
 - Use light borders, flat fills, sparse lines, and clear hierarchy. Panels are paper,
   painted scrap plate, or canvas, drawn in the enemy-roster style (see the 2026-11-14
@@ -85,7 +104,12 @@ the short operational gate for agents.
 - Text on cream paper panels and on secondary buttons uses the ink tokens
   (`T.PANEL_INK`, `PANEL_INK_SOFT`, `PANEL_HEADER`), never the gold or cream text that
   is meant for dark surfaces.
+- The main menu uses plate buttons (New Game is the rust primary plate, the others are
+  cream secondary plates). Settings is the shared two-column `ui/menus/settings_panel.gd`
+  (`build_columns`), used by the main-menu overlay and the pause panel.
 - Small UI icons (top bar, intents, currency, glyphs) are SVG source in
   `tools/svg_icons/gen.py`. Change the script and re-render them; never hand-edit
   those PNGs or queue them for Codex. Map node icons are not part of this: they keep
-  their hand-drawn art (owner, 2026-11-25). See `docs/conventions/ui-code.md`.
+  their hand-drawn art (owner, 2026-11-25). Exception (owner, 2026-11-27): the scrap
+  currency icon and the five ship room tab icons looked crooked as SVG and are Codex art
+  (handoff section L); the script no longer writes them. See `docs/conventions/ui-code.md`.
