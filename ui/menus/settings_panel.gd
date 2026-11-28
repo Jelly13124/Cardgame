@@ -22,7 +22,8 @@ const LABEL_FONT_SIZE := 20
 const SEGMENT_SIZE := Vector2(92, 42)
 
 
-## Append the General (language, fullscreen, battle speed) and Sound sections to
+## Append the General (language, fullscreen, battle speed, screen shake, reduce
+## flashing) and Sound sections to
 ## `box`. `on_language_change` is invoked (no args) AFTER Settings.set_language +
 ## persistence so the caller can reload the current scene. `in_battle` adds the
 ## "(restarts battle)" hint.
@@ -60,6 +61,10 @@ static func add_controls(
 	box.add_child(row("SETTINGS_GAME_SPEED", _segmented(
 		[["1x", 1.0], ["1.5x", 1.5], ["2x", 2.0]], Settings.game_speed,
 		func(value) -> void: Settings.set_game_speed(value)
+	)))
+	box.add_child(row("SETTINGS_SCREEN_SHAKE", _volume(Settings.screen_shake, Settings.set_screen_shake)))
+	box.add_child(row("SETTINGS_REDUCE_FLASH", _segmented(
+		on_off, Settings.reduce_flash, func(value) -> void: Settings.set_reduce_flash(value)
 	)))
 
 	box.add_child(section_header("SETTINGS_SECTION_AUDIO"))

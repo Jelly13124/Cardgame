@@ -17,7 +17,7 @@ static func run(combat: Object) -> void:
 	if combat.is_game_over:
 		return
 	var presenter = combat.presenter
-	combat.show_notification(_t("UI_COMBAT_ENEMY_TURN"), Color(1, 0.4, 0.4))
+	presenter.turn_banner("enemy")
 	await presenter.wait(0.8)
 	for enemy in combat.state.living_enemies():
 		if combat.is_game_over:

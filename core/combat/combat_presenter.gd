@@ -81,6 +81,17 @@ func card_play_refused(_card: Object) -> void:
 	pass
 
 
+## A new turn starts for `side` ("player" or "enemy"): a passing banner. Never
+## awaited; the turn does not wait for it.
+func turn_banner(_side: String) -> void:
+	pass
+
+
+## A play was refused for lack of energy: the energy display reacts.
+func energy_denied() -> void:
+	pass
+
+
 ## The queued play starts: the card moves to the play position.
 func card_resolving(_card: Object) -> void:
 	pass

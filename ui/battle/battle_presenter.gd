@@ -120,6 +120,17 @@ func card_play_refused(card: Object) -> void:
 	var node = screen.hand_view.node_of(card) if _alive() else null
 	if node != null:
 		screen.hand.add_card(node)
+		screen.ui_manager.flash_refused_card(node)
+
+
+func turn_banner(side: String) -> void:
+	if _alive():
+		screen.ui_manager.show_turn_banner(side)
+
+
+func energy_denied() -> void:
+	if _alive():
+		screen.ui_manager.deny_energy()
 
 
 func card_resolving(card: Object) -> void:

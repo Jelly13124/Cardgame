@@ -1077,7 +1077,10 @@ func start_spell_targeting(card: Control) -> void:
 	if is_targeting or is_instance_valid(_tool_confirm) or _tool_resolving:
 		return
 	if not can_afford([card]):
+		AudioManager.play_sfx("error")
 		show_notification(tr("UI_BATTLE_NOT_ENOUGH_ENERGY"), Color(1, 0.2, 0.2))
+		ui_manager.deny_energy()
+		ui_manager.flash_refused_card(card)
 		return
 
 	is_targeting = true

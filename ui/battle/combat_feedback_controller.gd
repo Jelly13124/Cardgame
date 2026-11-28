@@ -26,6 +26,17 @@ const SHAKE_WEAK := 5.0
 const SHAKE_MEDIUM := 20.0
 const SHAKE_STRONG := 40.0
 const SHAKE_SECONDS := 0.3
+## The battlefield punches AWAY from the attacker (a hit on an enemy on the right
+## pushes right, a hit on the hero pushes left), with a little jitter so repeated
+## hits do not look mechanical. Random directions read as wobble, not impact.
+const PUNCH_JITTER_DEGREES := 14.0
+## Finishing blow (the last enemy or a boss dies): a longer real-time hold and the
+## strongest punch, so the end of a fight lands (game-feel "large" tier, 0.10-0.15 s).
+## It is a modifier on the kill profile, not a fifth tier.
+const FINISHER_HITSTOP_SECONDS := 0.12
+const FINISHER_SHAKE := 52.0
+## Reduce-flashing setting: how far toward the full flash colour a hit flash goes.
+const REDUCED_FLASH_MIX := 0.35
 
 ## Hit stop only on heavy hits and kills (STS2 keeps it for big moments): a
 ## freeze on every hit stalls card flights and reads as stutter.
@@ -50,7 +61,7 @@ const PROFILES := {
 		"impact_size": 100.0,
 	},
 	PROFILE_HEAVY: {
-		"hitstop_seconds": 0.034,
+		"hitstop_seconds": 0.055,
 		"damage_number_scale": 1.22,
 		"reaction_strength": 5.2,
 		"reaction_seconds": 0.14,
@@ -58,7 +69,7 @@ const PROFILES := {
 		"impact_size": 118.0,
 	},
 	PROFILE_KILL: {
-		"hitstop_seconds": 0.048,
+		"hitstop_seconds": 0.07,
 		"damage_number_scale": 1.36,
 		"reaction_strength": 6.8,
 		"reaction_seconds": 0.17,
@@ -150,10 +161,14 @@ func play_hit(
 	blocked: int,
 	profile: String,
 	apply_health_change: Callable,
-	hit_vfx := HIT_SPARK.KIND_SHOT
+	hit_vfx := HIT_SPARK.KIND_SHOT,
+	finisher := false
 ) -> void:
 	var resolved_profile := profile if PROFILES.has(profile) else PROFILE_NORMAL
 	var settings: Dictionary = PROFILES[resolved_profile]
+	if finisher and resolved_profile == PROFILE_KILL:
+		settings = settings.duplicate()
+		settings["hitstop_seconds"] = FINISHER_HITSTOP_SECONDS
 
 	feedback_started.emit(resolved_profile)
 	# One flat comic impact star; impact_size sets how big each tier lands.
@@ -169,7 +184,10 @@ func play_hit(
 	await _play_hitstop(scene_root, float(settings["hitstop_seconds"]), apply_boundary)
 
 	_spawn_damage_number(scene_root, world_pos, amount, blocked, resolved_profile, settings)
-	_play_camera_shake(scene_root, shake_for_hit(amount, resolved_profile))
+	var shake := shake_for_hit(amount, resolved_profile)
+	if finisher and resolved_profile == PROFILE_KILL:
+		shake = FINISHER_SHAKE
+	_play_camera_shake(scene_root, shake, punch_angle_for(scene_root, world_pos))
 	feedback_finished.emit(resolved_profile)
 
 
@@ -222,6 +240,8 @@ func _play_target_reaction(target: Node2D, profile: String, settings: Dictionary
 			previous.kill()
 
 	var flash_color := _flash_color(profile)
+	if Settings.reduce_flash:
+		flash_color = rest_color.lerp(flash_color, REDUCED_FLASH_MIX)
 	target.modulate = flash_color
 	var tween := target.create_tween()
 	target.set_meta(_FLASH_TWEEN_META, tween)
@@ -243,7 +263,9 @@ func shake_for_hit(amount: int, profile: String) -> float:
 
 ## Whole-battlefield punch, throttled so multi-hit cards read as a rhythmic burst
 ## rather than turning the playfield into continuous vibration.
-func _play_camera_shake(scene_root: Node, strength: float) -> void:
+func _play_camera_shake(scene_root: Node, strength: float, angle_deg: float = -1.0) -> void:
+	# Player setting: 0 turns the punch off, 1 is the full designed strength.
+	strength *= clampf(Settings.screen_shake, 0.0, 1.0)
 	if not is_instance_valid(scene_root) or strength <= 0.0:
 		return
 	var now := Time.get_ticks_msec()
@@ -256,7 +278,18 @@ func _play_camera_shake(scene_root: Node, strength: float) -> void:
 	# enemy_container properties.  Guard those properties here so this controller is
 	# also safe in isolated previews and contract tests.
 	if _has_property(scene_root, "player") or _has_property(scene_root, "enemy_container"):
-		COMBAT_FX.punch_screen(scene_root, strength, SHAKE_SECONDS)
+		COMBAT_FX.punch_screen(scene_root, strength, SHAKE_SECONDS, angle_deg)
+
+
+## Punch direction in degrees for a hit landing at `world_pos`: right of the
+## screen centre (an enemy) pushes right (0°), left of it (the hero) pushes left
+## (180°), plus a small jitter. Always in [0, 360) for punch_screen.
+func punch_angle_for(scene_root: Node, world_pos: Vector2) -> float:
+	var center_x := 960.0
+	if is_instance_valid(scene_root) and scene_root.get_viewport() != null:
+		center_x = scene_root.get_viewport().get_visible_rect().size.x * 0.5
+	var base := 0.0 if world_pos.x >= center_x else 180.0
+	return fposmod(base + randf_range(-PUNCH_JITTER_DEGREES, PUNCH_JITTER_DEGREES), 360.0)
 
 
 ## Profile-aware result number.  It is deliberately spawned after HP changes so the

@@ -103,3 +103,5 @@ PAUSE_QUIT_CONFIRM,Quit the game to desktop?,退出游戏到桌面?
 PAUSE_CONFIRM_YES,Yes,确定
 PAUSE_CONFIRM_NO,Cancel,取消
 UI_RESULT_SEED,Seed: {seed},种子：{seed}
+SETTINGS_SCREEN_SHAKE,Screen Shake,屏幕震动
+SETTINGS_REDUCE_FLASH,Reduce Flashing,减少闪烁

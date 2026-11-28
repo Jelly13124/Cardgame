@@ -18,6 +18,15 @@ const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_them
 var notify_tween: Tween
 var inspected_card: Control = null
 var _energy_display: Control
+const TURN_BANNER_LAYER := 8
+const TURN_BANNER_Y := 330.0
+const TURN_BANNER_HEIGHT := 120.0
+const TURN_BANNER_HOLD := 0.42
+const TURN_BANNER_TEXT_SLIDE := 90.0
+## Energy-denied shake: offsets in px around the orb's rest x.
+const DENY_SHAKE_OFFSETS := [-9.0, 8.0, -6.0, 4.0]
+var _deny_tween: Tween
+var _energy_rest_x := 0.0
 var _energy_frame: TextureRect
 var _energy_tween: Tween
 var _energy_value := -1
@@ -142,6 +151,89 @@ func _pop_energy() -> void:
 		. set_trans(Tween.TRANS_BACK)
 		. set_ease(Tween.EASE_OUT)
 	)
+
+
+## Turn banner: a comic band sweeps across the battlefield ("YOUR TURN" on cream
+## paper, "ENEMY TURN" on rust) and folds away in about 0.8 s. It never blocks
+## input and the turn never waits for it; a new banner replaces a running one.
+func show_turn_banner(side: String) -> void:
+	if not is_inside_tree():
+		return
+	var old := main.get_node_or_null("TurnBannerLayer")
+	if old != null:
+		old.name = "TurnBannerLayerOld"
+		old.queue_free()
+	var layer := CanvasLayer.new()
+	layer.name = "TurnBannerLayer"
+	layer.layer = TURN_BANNER_LAYER
+	main.add_child(layer)
+	var enemy := side == "enemy"
+	var vp: Vector2 = main.get_viewport().get_visible_rect().size
+	var band := Control.new()
+	band.name = "TurnBanner"
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.position = Vector2(0, TURN_BANNER_Y)
+	band.size = Vector2(vp.x, TURN_BANNER_HEIGHT)
+	band.pivot_offset = band.size * 0.5
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("#c4452f") if enemy else Color("#f4e8cb")
+	box.border_color = T.PANEL_INK
+	box.border_width_top = 5
+	box.border_width_bottom = 6
+	var bg := Panel.new()
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.add_theme_stylebox_override("panel", box)
+	bg.size = band.size
+	band.add_child(bg)
+	layer.add_child(band)
+	var label := Label.new()
+	label.size = band.size
+	label.text = tr("UI_COMBAT_ENEMY_TURN" if enemy else "UI_COMBAT_PLAYER_TURN")
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	T.style_display(label, 64, 800)
+	label.add_theme_color_override("font_color", Color("#f4e8cb") if enemy else T.PANEL_INK)
+	band.add_child(label)
+
+	band.scale = Vector2(1.0, 0.0)
+	label.position.x = -TURN_BANNER_TEXT_SLIDE
+	var tween := band.create_tween()
+	tween.tween_property(band, "scale:y", 1.0, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(label, "position:x", 0.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(TURN_BANNER_HOLD)
+	tween.tween_property(label, "position:x", TURN_BANNER_TEXT_SLIDE, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(band, "scale:y", 0.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tween.tween_callback(layer.queue_free)
+
+
+## Not enough energy: the orb shakes side to side and blinks red, so the eye goes
+## to WHY the play failed. Reduce-flashing keeps the shake and softens the red.
+func deny_energy() -> void:
+	if _energy_display == null or not is_instance_valid(_energy_display):
+		return
+	if _deny_tween and _deny_tween.is_valid():
+		_deny_tween.kill()
+		_energy_display.position.x = _energy_rest_x  # snap back from a cut-off shake
+	else:
+		_energy_rest_x = _energy_display.position.x
+	var red := Color(1.0, 0.45, 0.4) if not Settings.reduce_flash else Color(1.0, 0.8, 0.78)
+	_energy_display.modulate = red
+	_deny_tween = create_tween()
+	for offset in DENY_SHAKE_OFFSETS:
+		_deny_tween.tween_property(_energy_display, "position:x", _energy_rest_x + offset, 0.045)
+	_deny_tween.tween_property(_energy_display, "position:x", _energy_rest_x, 0.05)
+	_deny_tween.parallel().tween_property(_energy_display, "modulate", Color.WHITE, 0.25)
+
+
+## A refused card blinks red once as it settles back into the hand.
+func flash_refused_card(card: Control) -> void:
+	if card == null or not is_instance_valid(card):
+		return
+	var red := Color(1.0, 0.55, 0.5) if not Settings.reduce_flash else Color(1.0, 0.85, 0.82)
+	card.modulate = red
+	var tween := card.create_tween()
+	tween.tween_property(card, "modulate", Color.WHITE, 0.3).set_trans(Tween.TRANS_QUAD)
 
 
 func _build_energy_display() -> void:

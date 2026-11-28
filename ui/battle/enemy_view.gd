@@ -57,6 +57,11 @@ const ATTACK_CONTACT_FRAME := 2
 const WINDUP_PIXELS := 10.0
 const LUNGE_PIXELS := 30.0
 const LUNGE_SECONDS := 0.06
+## The still rest pose breathes like the hero's (a slow vertical stretch kept on
+## the feet), each enemy on its own period and phase so a group never pulses in
+## step. Code only: no idle frames are drawn (see docs/enemy-art-direction.md).
+const BREATH_STRETCH := 0.014
+const BREATH_PERIOD_RANGE := Vector2(2.5, 3.3)
 const MAX_ANIMATION_FRAMES := 16
 const INTENT_BADGE_WIDTH := 176.0
 const INTENT_BADGE_HEIGHT := 72.0
@@ -153,6 +158,9 @@ var _hud: Node
 ## Reference to the animated sprite (replaces old ColorRect body)
 var _sprite: AnimatedSprite2D
 var _sprite_rest_x := 0.0
+var _breath_scale := 0.0
+var _breath_period := 2.8
+var _breath_time := 0.0
 var _attack_tween: Tween
 var _contact_sent := true
 var _intent_cells: HBoxContainer
@@ -307,6 +315,9 @@ func _apply_display_scale(frames: SpriteFrames) -> float:
 	_sprite.scale = Vector2(display_scale, display_scale)
 	_sprite.position = Vector2(0, -target_height * 0.5)
 	_sprite_rest_x = _sprite.position.x
+	_breath_scale = display_scale
+	_breath_period = randf_range(BREATH_PERIOD_RANGE.x, BREATH_PERIOD_RANGE.y)
+	_breath_time = randf() * _breath_period
 	_display_size = Vector2(float(tex.get_width()) * display_scale, target_height)
 
 	# Detect where the actual sprite content starts (vs how big the canvas is).
@@ -646,6 +657,7 @@ func _start_intent_float_anim() -> void:
 
 
 func _process(delta: float) -> void:
+	_breathe(delta)
 	if not _intent_bg:
 		return
 	_intent_time = fmod(_intent_time + delta, INTENT_BOB_PERIOD)
@@ -658,6 +670,24 @@ func _process(delta: float) -> void:
 			_retiring_intents.remove_at(idx)
 			cell.queue_free()
 	_update_intent_float_positions()
+
+
+## Rest-pose breathing: stretch scale.y and shift the texture offset so the feet
+## (the canvas bottom) stay planted. Paused while an attack plays.
+func _breathe(delta: float) -> void:
+	if _breath_scale <= 0.0 or not is_instance_valid(_sprite) or _sprite.sprite_frames == null:
+		return
+	if _sprite.animation == "attack" and _sprite.is_playing():
+		_sprite.scale.y = _breath_scale
+		_sprite.offset.y = 0.0
+		return
+	_breath_time = fmod(_breath_time + delta, _breath_period)
+	var stretch := BREATH_STRETCH * (0.5 - 0.5 * cos(TAU * _breath_time / _breath_period))
+	var scale_y := _breath_scale * (1.0 + stretch)
+	_sprite.scale.y = scale_y
+	var tex := _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
+	var feet := float(tex.get_height()) * 0.5 if tex != null else 0.0
+	_sprite.offset.y = feet * (_breath_scale / scale_y - 1.0)
 
 
 func _advance_intent_fade(cell: Control, delta: float) -> void:
@@ -714,10 +744,27 @@ func play_hit(result: Object, feedback_tags: Dictionary = {}) -> void:
 		var reaction_target: Node2D = _sprite if is_instance_valid(_sprite) else self
 		await controller.call(
 			"play_hit", scene, reaction_target, get_hit_global_position(), result.hp_lost, result.blocked, profile, func(): pass,
-		str(feedback_tags.get("vfx", "shot"))
+			str(feedback_tags.get("vfx", "shot")), result.killed and is_finishing_blow()
 		)
 	if result.armor_broken and not result.killed and is_instance_valid(self):
 		_play_armor_break_reaction()
+
+
+## True when this enemy dying ends the fight's big beat: it is a boss, or no other
+## enemy on the field is still alive. Its kill gets the longer finisher hold.
+func is_finishing_blow() -> bool:
+	if is_boss:
+		return true
+	var parent := get_parent()
+	if parent == null:
+		return true
+	for other in parent.get_children():
+		if other == self or other.is_queued_for_deletion():
+			continue
+		var other_creature = other.get("creature")
+		if other_creature != null and other_creature.is_alive():
+			return false
+	return true
 
 
 func _on_healed(amount: int) -> void:
@@ -748,7 +795,10 @@ func _play_armor_break_reaction() -> void:
 	if not _sprite or not is_instance_valid(_sprite):
 		return
 	var tw := create_tween()
-	tw.tween_property(_sprite, "modulate", Color(1.5, 0.62, 0.38), 0.08)
+	var flash := Color(1.5, 0.62, 0.38)
+	if Settings.reduce_flash:
+		flash = Color.WHITE.lerp(flash, 0.35)
+	tw.tween_property(_sprite, "modulate", flash, 0.08)
 	tw.tween_property(_sprite, "modulate", Color.WHITE, 0.18)
 
 

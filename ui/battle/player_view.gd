@@ -561,7 +561,10 @@ func _hit_flash() -> void:
 	var spr: Node2D = _visible_sprite()
 	if spr == null or not is_instance_valid(spr):
 		return
-	spr.modulate = Color(1.7, 0.55, 0.5)
+	var flash := Color(1.7, 0.55, 0.5)
+	if Settings.reduce_flash:
+		flash = _hero_tint().lerp(flash, 0.35)
+	spr.modulate = flash
 	var tw := create_tween()
 	tw.tween_property(spr, "modulate", _hero_tint(), 0.22).set_trans(Tween.TRANS_QUAD)
 

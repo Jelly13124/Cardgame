@@ -149,6 +149,7 @@ func _start_player_turn() -> void:
 	if is_game_over:
 		return
 	presenter.sfx("turn_start")
+	presenter.turn_banner("player")
 	state.player.start_turn()
 	if is_game_over:
 		return
@@ -366,6 +367,7 @@ func play_card(card: RefCounted, target: Object) -> bool:
 		if target == null or not combat_commands.is_alive(target):
 			return _refuse(card, "UI_BATTLE_MUST_TARGET_ENEMY", Color(0.8, 0.4, 0.4))
 	if not can_afford(card):
+		presenter.energy_denied()
 		return _refuse(card, "UI_BATTLE_NOT_ENOUGH_ENERGY", Color(1, 0.2, 0.2))
 	if card.type() == "attack" and state.attack_limit_per_turn > 0:
 		if state.attacks_left_this_turn <= 0:
