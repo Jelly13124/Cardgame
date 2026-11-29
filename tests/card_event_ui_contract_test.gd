@@ -8,6 +8,7 @@ const RUN_TOP_BAR = preload("uid://dd4fkkrkiwgrj")  # res://ui/common/run_top_ba
 const RUN_DECK_VIEWER_MODAL = preload("uid://jvxfh15gtinx")  # res://ui/common/run_deck_viewer_modal.gd
 const CARD_FACTORY_SCENE = preload("uid://diap3gdfbqvjv")  # res://ui/battle/card_framework_adapters/my_card_factory.tscn
 const MERCHANT_CARD_REMOVAL = preload("uid://cb444odpyv0bh")  # res://ui/shop/merchant_card_removal.gd
+const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
 
 var failures: PackedStringArray = []
 
@@ -50,7 +51,12 @@ func _run() -> void:
 	battle_scene.free()
 
 	var original_deck := RunManager.player_deck.duplicate(true)
-	RunManager.player_deck = [{"card_id": "base:strike", "upgraded": false}]
+	var strike_entry := {"card_id": "base:strike", "upgraded": false}
+	RunManager.player_deck = [
+		strike_entry,
+		{"card_id": "base:strike", "upgraded": true},
+		{"card_id": "base:panic", "upgraded": false},
+	]
 
 	var upgrade := CARD_UPGRADE_MODAL.new()
 	add_child(upgrade)
@@ -76,25 +82,7 @@ func _run() -> void:
 			upgrade_scroll.offset_top >= RUN_TOP_BAR.BAR_HEIGHT,
 			"upgrade cards stay below the complete persistent top bar",
 		)
-	for frame_name in ["UpgradePreviewFrameBase", "UpgradePreviewFrameUpgraded"]:
-		var frame := upgrade.find_child(frame_name, true, false) as Control
-		_expect(frame != null, "%s exists" % frame_name)
-		if frame != null:
-			_expect(frame.custom_minimum_size.x <= 276.0, "%s stays close to card width" % frame_name)
-			_expect(frame.custom_minimum_size.y <= 380.0, "%s stays close to card height" % frame_name)
-			_expect(
-				bool(frame.size_flags_vertical & Control.SIZE_SHRINK_CENTER),
-				"%s cannot stretch into a tall empty holder" % frame_name,
-			)
-			var outline := frame.get_node_or_null("UpgradePreviewHoverOutline") as Control
-			_expect(outline != null, "%s exposes a hover-only highlight" % frame_name)
-			if outline != null:
-				_expect(not outline.visible, "%s has no permanent decorative frame" % frame_name)
-				frame.mouse_entered.emit()
-				_expect(outline.visible, "%s highlights only on mouse hover" % frame_name)
-				frame.mouse_exited.emit()
-				_expect(not outline.visible, "%s clears highlight after hover" % frame_name)
-	upgrade.queue_free()
+	await _test_upgrade_flow(upgrade, strike_entry)
 	await _frames(3)
 	await _test_removal_preview_state()
 
@@ -134,6 +122,7 @@ func _run() -> void:
 	event.queue_free()
 	await _frames(3)
 
+	RunManager.player_deck = [{"card_id": "base:strike", "upgraded": false}]
 	var deck_viewer := RUN_DECK_VIEWER_MODAL.new()
 	add_child(deck_viewer)
 	await _frames(5)
@@ -172,6 +161,105 @@ func _run() -> void:
 		return
 	push_error("Card/event UI contract failed: %s" % "; ".join(failures))
 	get_tree().quit(1)
+
+
+## STS2 deck upgrade flow: grid of upgradeable cards → click → comparison over a
+## veil → cancel returns to the grid, confirm upgrades the picked deck entry.
+func _test_upgrade_flow(upgrade: Control, strike_entry: Dictionary) -> void:
+	var grid := upgrade.find_child("CardGrid", true, false) as GridContainer
+	_expect(grid != null and grid.get_child_count() == 1,
+		"the upgrade grid lists only cards that can still be upgraded")
+	var comparison := upgrade.find_child("UpgradeComparison", true, false) as Control
+	_expect(comparison != null and not comparison.visible, "nothing is selected when the screen opens")
+	_expect(upgrade.find_child("UpgradePreviewFrameBase", true, false) == null,
+		"no comparison is built before a card is picked")
+	if grid == null or grid.get_child_count() == 0 or comparison == null:
+		upgrade.queue_free()
+		return
+	var slot := grid.get_child(0) as Control
+	var pick := slot.get_node("PickButton") as Button
+	var grid_card: Control = slot.get_meta("card_node")
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:  # bare-ok: Godot button theme state
+		_expect(pick.get_theme_stylebox(state) is StyleBoxEmpty, "upgrade slot input adds no %s frame" % state)
+	_expect(slot.find_children("*", "Panel", true, false).is_empty(),
+		"upgrade grid slots draw no permanent holder")
+	var highlight := grid_card.get("highlight") as Control
+	_expect(highlight != null and not bool(highlight.call("is_shown")),
+		"the grid card outline starts hidden")
+	pick.mouse_entered.emit()
+	_expect(highlight != null and bool(highlight.call("is_shown")),
+		"hovering a grid card shows its shape-hugging outline")
+	pick.mouse_exited.emit()
+	_expect(highlight != null and not bool(highlight.call("is_shown")),
+		"the grid outline clears when hover ends")
+
+	var view_upgrades := upgrade.find_child("ViewUpgrades", true, false) as CheckBox
+	var plain_title_color: Color = grid_card.name_label.get_theme_color("font_color")
+	view_upgrades.button_pressed = true
+	await _frames(2)
+	_expect(str(grid_card.name_label.text).ends_with("+")
+		and grid_card.name_label.get_theme_color("font_color") == T.GAME_TEXT_UPGRADED,
+		"view upgrades shows the grid card's green + title")
+	view_upgrades.button_pressed = false
+	await _frames(2)
+	_expect(not str(grid_card.name_label.text).ends_with("+")
+		and grid_card.name_label.get_theme_color("font_color") == plain_title_color,
+		"unticking view upgrades restores the plain card")
+
+	pick.pressed.emit()
+	await _frames(3)
+	_expect(comparison.visible, "picking a card opens the comparison")
+	var veil := comparison.find_child("PreviewVeil", true, false) as ColorRect
+	_expect(veil != null and is_equal_approx(veil.color.a, 0.78), "the comparison sits on a 78% black veil")
+	var arrows := comparison.find_child("Arrows", true, false) as Control
+	_expect(arrows != null and arrows.get_child_count() == 3, "three arrows point from the card to its upgrade")
+	var frames := {}
+	for frame_name in ["UpgradePreviewFrameBase", "UpgradePreviewFrameUpgraded"]:
+		var frame := upgrade.find_child(frame_name, true, false) as Control
+		frames[frame_name] = frame
+		_expect(frame != null, "%s exists once a card is picked" % frame_name)
+		if frame != null:
+			_expect(frame.custom_minimum_size.x <= 300.0, "%s stays close to card width" % frame_name)
+			_expect(frame.custom_minimum_size.y <= 412.0, "%s stays close to card height" % frame_name)
+			_expect(
+				bool(frame.size_flags_vertical & Control.SIZE_SHRINK_CENTER),
+				"%s cannot stretch into a tall empty holder" % frame_name,
+			)
+			_expect(frame.find_children("*", "Panel", true, false).is_empty(),
+				"%s has no permanent decorative frame" % frame_name)
+	var base_frame: Control = frames["UpgradePreviewFrameBase"]
+	var upgraded_frame: Control = frames["UpgradePreviewFrameUpgraded"]
+	if base_frame != null and upgraded_frame != null:
+		_expect(base_frame.position.x < 0.0 and upgraded_frame.position.x > 0.0,
+			"the card sits left of centre and its upgrade right of centre")
+		var after_card := upgraded_frame.get_child(0)
+		var after_title := str(after_card.name_label.text)
+		_expect(after_title.ends_with("+"), "the upgraded side shows the + title")
+		_expect(
+			after_card.name_label.get_theme_color("font_color") == T.GAME_TEXT_UPGRADED,
+			"the upgraded title turns STS2 green",
+		)
+
+	var cancel := comparison.find_child("PreviewCancelButton", true, false) as Button
+	cancel.pressed.emit()
+	await _frames(2)
+	_expect(not comparison.visible, "cancel closes the comparison")
+	_expect(not bool(strike_entry.get("upgraded", false)), "cancel leaves the deck unchanged")
+	_expect(highlight != null and not bool(highlight.call("is_shown")),
+		"cancel clears the picked card's outline")
+
+	var upgraded_signal := [false]
+	upgrade.upgraded.connect(func(): upgraded_signal[0] = true)
+	pick.pressed.emit()
+	await _frames(2)
+	var confirm := comparison.find_child("ConfirmButton", true, false) as Button
+	_expect(confirm != null and not confirm.disabled, "confirm is live in the comparison")
+	confirm.pressed.emit()
+	await _frames(2)
+	_expect(bool(strike_entry.get("upgraded", false)), "confirm upgrades the picked deck entry")
+	_expect(upgraded_signal[0], "confirm reports the upgrade")
+	if is_instance_valid(upgrade):
+		upgrade.queue_free()
 
 
 func _test_removal_preview_state() -> void:

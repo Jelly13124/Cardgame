@@ -53,6 +53,11 @@ var _rarity_frames: Dictionary = {}
 ## Times the description was typeset (refreshes with unchanged text skip it).
 var description_builds: int = 0
 var _shown_description_key := ""
+## The base data of an upgrade preview (show_upgrade_preview); empty otherwise.
+var _upgrade_preview_base: Dictionary = {}
+## Title colour overrides the preview's green replaced (null = none), put back by
+## set_card_data: the legacy face never re-styles the title on its own.
+var _title_colors_before_preview: Dictionary = {}
 
 # Legacy fallback-frame colors. The unified generated battle face intentionally
 # omits rarity decoration so profession color and card content remain dominant.
@@ -363,6 +368,7 @@ func set_card_data(data: Dictionary) -> void:
 
 	card_info = data
 	card_name = str(data.get("id", "Unknown"))
+	_drop_upgrade_preview()  # a new face starts plain
 
 	# ── Cost: always integer ──────────────────────────────────────────────────
 	# cost_override (this-combat discover) wins over the card's base cost.
@@ -455,6 +461,12 @@ func set_card_data(data: Dictionary) -> void:
 ## title turns green with a "+", and every number that differs from `base_info`
 ## turns green. Call after set_card_data() with the upgraded data.
 func show_upgrade_preview(base_info: Dictionary) -> void:
+	_upgrade_preview_base = base_info
+	if _title_colors_before_preview.is_empty():
+		for key in ["font_color", "font_outline_color"]:  # bare-ok: Godot theme colour names
+			_title_colors_before_preview[key] = (
+				name_label.get_theme_color(key) if name_label.has_theme_color_override(key) else null
+			)
 	if not name_label.text.ends_with("+"):
 		name_label.text += "+"
 	name_label.add_theme_color_override("font_color", UPGRADED_TEXT)
@@ -467,6 +479,19 @@ func show_upgrade_preview(base_info: Dictionary) -> void:
 	desc_label.parse_bbcode("[center]" + _colorize_keywords(marked) + "[/center]")
 	_shown_description_key = ""
 	call_deferred("_fit_and_center_description")
+
+
+## Leave upgrade-preview mode: forget the base data and give the title back the
+## colours the preview replaced.
+func _drop_upgrade_preview() -> void:
+	_upgrade_preview_base = {}
+	for key in _title_colors_before_preview:
+		var color: Variant = _title_colors_before_preview[key]
+		if color == null:
+			name_label.remove_theme_color_override(key)
+		else:
+			name_label.add_theme_color_override(key, color)
+	_title_colors_before_preview = {}
 
 
 ## `after` with each number that differs from the same-position number in
@@ -540,12 +565,17 @@ func _notification(what: int) -> void:
 		update_display()
 
 
-## Refreshes the card UI with current live data
+## Refreshes the card UI with current live data. An upgrade preview survives the
+## refresh: entering the tree sends NOTIFICATION_TRANSLATION_CHANGED, which would
+## otherwise wipe the green "+" title and numbers of a freshly placed preview card.
 func update_display() -> void:
 	if not is_node_ready():
 		return
 	if not card_info.is_empty():
+		var preview_base := _upgrade_preview_base
 		set_card_data(card_info)
+		if not preview_base.is_empty():
+			show_upgrade_preview(preview_base)
 
 	update_playable()
 
