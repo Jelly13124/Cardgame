@@ -224,11 +224,13 @@ func _bind_planet_feedback(button: Button) -> void:
 
 
 ## One tween per planet: a new move replaces the running one, so the planet always
-## ends exactly at its target scale.
+## ends exactly at its target scale. get_meta with a null default logs an error
+## when the key is missing (the first hover), so check has_meta first.
 func _scale_planet(button: Button, target: float, seconds: float, trans: Tween.TransitionType) -> void:
-	var running = button.get_meta("scale_tween", null)
-	if running is Tween and running.is_valid():
-		running.kill()
+	if button.has_meta("scale_tween"):
+		var running = button.get_meta("scale_tween")
+		if running is Tween and running.is_valid():
+			running.kill()
 	var tween := button.create_tween().set_ignore_time_scale(true)
 	tween.tween_property(button, "scale", Vector2.ONE * target, seconds).set_trans(trans).set_ease(Tween.EASE_OUT)
 	button.set_meta("scale_tween", tween)
