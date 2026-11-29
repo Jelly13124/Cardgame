@@ -59,7 +59,7 @@ func _run() -> void:
 	var nodes_before := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	var first: Array = await _fight("SIM1SEED22", 60)
 	var nodes_after := int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
-	_expect(first[0] == "victory", "the starter deck beats a Trash Robot headless (%s)" % first[0])
+	_expect(first[0] == "victory", "the starter deck beats a Junk Picker headless (%s)" % first[0])
 	_expect(nodes_after == nodes_before, "a headless combat creates no node (%d → %d)" % [nodes_before, nodes_after])
 	var second: Array = await _fight("SIM1SEED22", 60)
 	_expect(first[1] == second[1], "the same seed replays the same fight:\n%s\n%s" % [first[1], second[1]])

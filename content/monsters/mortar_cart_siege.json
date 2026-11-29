@@ -1,6 +1,6 @@
 {
 	"id": "mortar_cart_siege",
-	"name": "Siege Mortar",
+	"name": "Siege Lobber",
 	"sprite_id": "mortar_cart_siege",
 	"tier": "normal",
 	"max_health": 32,

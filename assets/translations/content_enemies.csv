@@ -4,17 +4,18 @@ ENEMY_ember_wisp_NAME,"Cinder Gullet","烬喉蜥"
 ENEMY_scrap_rat_NAME,"Scrap Rat","废料鼠"
 ENEMY_riot_hound_NAME,"Riot Hound","暴乱猎犬"
 ENEMY_rust_brute_NAME,"Rust Brute","锈蚀蛮兵"
-ENEMY_mortar_cart_NAME,"Mortar Cart","迫击炮车"
+ENEMY_mortar_cart_NAME,"Bomb Lobber","炸药投手"
 ENEMY_armored_patrol_NAME,"Armored Patrol","装甲巡逻者"
 ENEMY_chrome_warden_NAME,"Chrome Warden","铬甲守卫"
 ENEMY_siege_breaker_NAME,"Siege Breaker","破城炮手"
 ENEMY_junkyard_tyrant_NAME,"Junkyard Tyrant","废料场暴君"
-ENEMY_trash_robot_NAME,"Trash Robot","垃圾机器人"
+ENEMY_trash_robot_NAME,"Junk Picker","拾荒蛮汉"
 ENEMY_rust_titan_NAME,"Rust Titan","锈蚀泰坦"
 ENEMY_ash_warden_NAME,"Ash Warden","灰烬守望者"
 ENEMY_slag_walker_NAME,"Slag Walker","熔渣行者"
 ENEMY_acid_spitter_NAME,"Acid Spitter","喷酸者"
-ENEMY_chrome_hound_NAME,"Chrome Hound","铬犬"
+ENEMY_chrome_hound_NAME,"Dust Stalker","沙尘刺客"
 ENEMY_riot_hound_alpha_NAME,Riot Hound Alpha,暴乱猎犬·头领
-ENEMY_mortar_cart_siege_NAME,Siege Mortar,攻城迫击炮
-ENEMY_hex_drone_NAME,Hex Drone,咒术机蛭
+ENEMY_mortar_cart_siege_NAME,Siege Lobber,攻城炸药手
+ENEMY_hex_drone_NAME,Hex Shaman,咒骨巫医
+ENEMY_scrap_shard_NAME,Scrap Brat,拾荒小鬼

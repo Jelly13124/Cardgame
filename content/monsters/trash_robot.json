@@ -1,6 +1,6 @@
 {
 	"id": "trash_robot",
-	"name": "Trash Robot",
+	"name": "Junk Picker",
 	"sprite_id": "trash_robot",
 	"tier": "normal",
 	"max_health": 30,

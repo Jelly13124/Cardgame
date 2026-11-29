@@ -31,7 +31,7 @@ func _run() -> void:
 	var hound_statuses: Array = []
 	for action in hound.get("action_pattern", []):
 		hound_statuses.append(str(action.get("status", "")))
-	_expect(hound_statuses.has("intangible") and not hound_statuses.has("dodge"), "Chrome Hound turns Intangible")
+	_expect(hound_statuses.has("intangible") and not hound_statuses.has("dodge"), "the Dust Stalker turns Intangible")
 
 	var battle = BATTLE_SCENE.instantiate()
 	add_child(battle)

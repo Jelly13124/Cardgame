@@ -1,6 +1,6 @@
 {
 	"id": "mortar_cart",
-	"name": "Mortar Cart",
+	"name": "Bomb Lobber",
 	"sprite_id": "mortar_cart",
 	"tier": "normal",
 	"max_health": 28,
