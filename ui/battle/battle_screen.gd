@@ -135,6 +135,35 @@ func _apply_act_battle_background() -> void:
 	var path := str(ACT_BATTLE_BACKGROUND.get(act, ACT_BATTLE_BACKGROUND[1]))
 	if ResourceLoader.exists(path):
 		$BattleBackground.texture = load(path) as Texture2D
+	_apply_backdrop_veil($BattleBackground)
+
+
+## The stage sits back so the fighters pop (owner, 2026-11-29: the backgrounds
+## read too busy): the picture loses some saturation and value. Codex repaints
+## cleaner stages later; the veil stays as the house look.
+const BACKDROP_VEIL_SHADER := """
+shader_type canvas_item;
+uniform float saturation = 0.7;
+uniform float value = 0.8;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+	c.rgb = mix(vec3(l), c.rgb, saturation) * value;
+	COLOR = c * COLOR;
+}
+"""
+const BACKDROP_SATURATION := 0.82
+const BACKDROP_VALUE := 0.88
+
+
+func _apply_backdrop_veil(background: CanvasItem) -> void:
+	var shader := Shader.new()
+	shader.code = BACKDROP_VEIL_SHADER
+	var veil := ShaderMaterial.new()
+	veil.shader = shader
+	veil.set_shader_parameter("saturation", BACKDROP_SATURATION)
+	veil.set_shader_parameter("value", BACKDROP_VALUE)
+	background.material = veil
 
 
 ## Shared visual feedback leaves the native input rectangle and label independent.

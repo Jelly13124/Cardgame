@@ -63,9 +63,13 @@ const LUNGE_SECONDS := 0.06
 const BREATH_STRETCH := 0.014
 const BREATH_PERIOD_RANGE := Vector2(2.5, 3.3)
 const MAX_ANIMATION_FRAMES := 16
-const INTENT_BADGE_WIDTH := 176.0
-const INTENT_BADGE_HEIGHT := 72.0
-const INTENT_CELL_ICON_SIZE := 52.0
+## Intents read at Slay the Spire 2's scale (owner, 2026-11-29): STS2 draws a
+## ~95 px glyph over ~300 px creatures; our fighters are about 0.6 of that, so the
+## 128 px icon shows at 88 px (glyph about 55–65 px) with a 26 px value under it.
+const INTENT_BADGE_WIDTH := 200.0
+const INTENT_BADGE_HEIGHT := 112.0
+const INTENT_CELL_ICON_SIZE := 88.0
+const INTENT_VALUE_SIZE := 26
 const INTENT_BOB_PERIOD := 2.0
 ## STS2's 10px envelope is peak-to-peak; the local offset is therefore 5px.
 const INTENT_BOB_AMPLITUDE := 5.0
@@ -586,13 +590,13 @@ func _add_intent_cell(entry: Dictionary, index: int) -> Control:
 
 	var label := Label.new()
 	label.name = "IntentValue"
-	label.position = Vector2(-12.0, 42.0)
-	label.size = Vector2(76.0, 28.0)
+	label.position = Vector2(-16.0, INTENT_CELL_ICON_SIZE - 18.0)
+	label.size = Vector2(INTENT_CELL_ICON_SIZE + 32.0, 36.0)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# STS2 intent value: Kreon bold 22, cream, outline 12 (2026-11-29).
 	label.add_theme_font_override("font", T.combat_font(700))
-	T.game_text(label, 22, T.GAME_TEXT, Color(0, 0, 0, 0.5), 12, false)
+	T.game_text(label, INTENT_VALUE_SIZE, T.GAME_TEXT, Color(0, 0, 0, 0.5), 12, false)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	floating.add_child(label)
 

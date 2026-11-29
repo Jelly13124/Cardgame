@@ -80,7 +80,7 @@ func _test_damage_tiers_and_categories() -> void:
 		var icon := _icon(enemy, "Attack")
 		_expect(_path(icon).ends_with("/combat/intents/attack_%d.png" % row[1]),
 			"damage %d selects original attack tier %d" % row)
-		_expect(icon != null and icon.size == Vector2(52, 52), "every severity uses the same compact 52px footprint")
+		_expect(icon != null and icon.size == Vector2.ONE * ENEMY.INTENT_CELL_ICON_SIZE, "every severity uses the same STS2-scale footprint")
 		_expect(icon != null and icon.modulate == Color.WHITE, "severity keeps the original PNG colors")
 	_set_action(enemy, {"type": "attack", "amount": 7, "hits": 3})
 	_expect(_path(_icon(enemy, "Attack")).ends_with("/combat/intents/attack_3.png"), "7x3 chooses tier 3 from total 21")
@@ -89,7 +89,7 @@ func _test_damage_tiers_and_categories() -> void:
 	_expect(value != null and value.text == "7×3", "multi-hit prints projected per-hit damage and count")
 	_expect(attack.find_child("MultiMarker", true, false) == null,
 		"attack intents keep only the severity blade and damage value")
-	_expect(value != null and value.get_theme_font_size("font_size") == 22
+	_expect(value != null and value.get_theme_font_size("font_size") == ENEMY.INTENT_VALUE_SIZE
 		and value.get_theme_constant("outline_size") == 12, "damage text remains readable over the scene")
 	_set_action(enemy, {"type": "attack_all", "amount": 8})
 	attack = enemy.find_child("IntentAttack", true, false)

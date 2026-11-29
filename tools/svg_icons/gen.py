@@ -324,6 +324,59 @@ def heart():
     ic.save()
 
 
+# ---- empty equipment-slot silhouettes (2026-11-29): flat WHITE shapes, tinted at
+# runtime over the light slot box (white * tint = tint), replacing the dark riveted
+# ghost boards.
+W = "#ffffff"
+
+
+def slot_head():
+    ic = Icon("slot_head", 81)
+    ic.flat([(21, 40), (22.5, 24), (27, 18.5), (32, 22), (37, 18.5), (41.5, 24), (43, 40)], W)
+    ic.flat(circle_pts(32, 41.5, 26, 6.5, n=36), W)
+    ic.save()
+
+
+def slot_chest():
+    ic = Icon("slot_chest", 82)
+    ic.flat([(17, 15), (26, 12), (32, 19), (38, 12), (47, 15), (51, 26), (46, 30),
+             (46, 52), (18, 52), (18, 30), (13, 26)], W)
+    ic.save()
+
+
+def slot_hands():
+    ic = Icon("slot_hands", 83)
+    ic.flat([(19, 53), (19, 33), (14, 25), (18, 22), (23, 29), (23, 15), (27.5, 13.5),
+             (29, 27), (29.5, 11), (34, 10.5), (35, 27), (37, 13), (41.5, 14), (41, 29),
+             (45.5, 21), (49.5, 23.5), (45, 37), (45, 53)], W)
+    ic.save()
+
+
+def slot_weapon():
+    ic = Icon("slot_weapon", 84)
+    ic.flat([(9, 22), (47, 22), (47, 18), (52, 18), (52, 22), (55, 22), (55, 31),
+             (42, 31), (40, 36), (33, 36), (31, 31), (29, 31)], W)
+    ic.flat([(29, 30), (41, 30), (38, 53), (27, 53), (24, 46)], W)
+    ic.save()
+
+
+def slot_accessory():
+    ic = Icon("slot_accessory", 85)
+    ic.line([(18, 12), (21, 22), (27, 29), (32, 31), (37, 29), (43, 22), (46, 12)], width=3.4, color=W)
+    ic.flat(circle_pts(32, 42, 10.5, n=8, rot=math.pi / 8), W)
+    ic.save()
+
+
+def slot_tool():
+    ic = Icon("slot_tool", 86)
+    ic.line([(17, 48), (36, 29)], width=9.0, color=W)
+    # open-jawed wrench head: a fat arc, the gap facing the top right
+    arc = [(41 + 9 * math.cos(a), 24 + 9 * math.sin(a)) for a in
+           [math.radians(d) for d in range(80, 360, 20)]]
+    ic.line(arc, width=7.0, color=W)
+    ic.save()
+
+
 # ---- mono glyphs (button symbols, tinted at runtime)
 def close_glyph():
     ic = Icon("glyph_close", 61)
@@ -676,6 +729,8 @@ def tab_storage():
 
 # ---------------------------------------------------------------- build + manifest
 ALL = [
+    (slot_head, {}), (slot_chest, {}), (slot_hands, {}), (slot_weapon, {}),
+    (slot_accessory, {}), (slot_tool, {}),
     (gear, {}), (globe, {}), (deck, {}), (bottlecap, {}), (heart, {}),
     (close_glyph, {}), (refresh_glyph, {}), (lock_glyph, {}), (arrow_glyph, {}),
     (gear, {"name": "menu_settings", "plate": True}), (globe, {"name": "menu_language", "plate": True}),
@@ -691,6 +746,7 @@ ALL = [
 
 LL = "res://run_system/assets/images/ui_kit_lightline/"
 INTENTS = "res://battle_scene/assets/images/ui/combat/intents/"
+# (intents render at 128 since 2026-11-29: shown at 88 px)
 # svg name -> existing PNG targets [path, width, height, ("trim")]. Sizes match the PNGs
 # they replace so every layout stays the same; "trim" crops the empty margin and fills
 # the target like the old art did (not for intents: their size carries the attack tier).
@@ -714,13 +770,16 @@ MANIFEST = {
     "menu_language": [["res://run_system/assets/images/ui/start_screen/icon_button_language.png", 208, 197]],
 }
 SHIP_UI = "res://run_system/assets/images/ship/ui/"
+SLOT_GLYPHS = "res://run_system/assets/images/ui_v2/icons/"
+for _slot in ("head", "chest", "hands", "weapon", "accessory", "tool"):
+    MANIFEST[f"slot_{_slot}"] = [[SLOT_GLYPHS + f"slot_{_slot}.png", 96, 96]]
 for _room in ("medical", "shop", "bridge", "workshop", "storage"):
     MANIFEST[f"tab_{_room}"] = [[SHIP_UI + f"tab_{_room}.png", 96, 96, "trim"]]
 for _t in (1, 2, 3):
-    MANIFEST[f"intent_attack_{_t}"] = [[INTENTS + f"attack_{_t}.png", 64, 64]]
+    MANIFEST[f"intent_attack_{_t}"] = [[INTENTS + f"attack_{_t}.png", 128, 128]]
 for _n in ("block", "buff", "debuff", "charge", "card_debuff", "death_blow", "heal", "sleep", "status", "stun",
            "summon", "escape", "unknown"):
-    MANIFEST[f"intent_{_n}"] = [[INTENTS + f"{_n}.png", 64, 64]]
+    MANIFEST[f"intent_{_n}"] = [[INTENTS + f"{_n}.png", 128, 128]]
 
 if __name__ == "__main__":
     for fn, kw in ALL:

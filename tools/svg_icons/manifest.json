@@ -105,116 +105,158 @@
    197
   ]
  ],
+ "slot_head": [
+  [
+   "res://run_system/assets/images/ui_v2/icons/slot_head.png",
+   96,
+   96
+  ]
+ ],
+ "slot_chest": [
+  [
+   "res://run_system/assets/images/ui_v2/icons/slot_chest.png",
+   96,
+   96
+  ]
+ ],
+ "slot_hands": [
+  [
+   "res://run_system/assets/images/ui_v2/icons/slot_hands.png",
+   96,
+   96
+  ]
+ ],
+ "slot_weapon": [
+  [
+   "res://run_system/assets/images/ui_v2/icons/slot_weapon.png",
+   96,
+   96
+  ]
+ ],
+ "slot_accessory": [
+  [
+   "res://run_system/assets/images/ui_v2/icons/slot_accessory.png",
+   96,
+   96
+  ]
+ ],
+ "slot_tool": [
+  [
+   "res://run_system/assets/images/ui_v2/icons/slot_tool.png",
+   96,
+   96
+  ]
+ ],
  "intent_attack_1": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/attack_1.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_attack_2": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/attack_2.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_attack_3": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/attack_3.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_block": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/block.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_buff": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/buff.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_debuff": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/debuff.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_charge": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/charge.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_card_debuff": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/card_debuff.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_death_blow": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/death_blow.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_heal": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/heal.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_sleep": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/sleep.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_status": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/status.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_stun": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/stun.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_summon": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/summon.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_escape": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/escape.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "intent_unknown": [
   [
    "res://battle_scene/assets/images/ui/combat/intents/unknown.png",
-   64,
-   64
+   128,
+   128
   ]
  ],
  "shipkit_panel_hard_9slice": [

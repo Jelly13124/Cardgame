@@ -81,7 +81,7 @@ func _test_live_attack_severity() -> void:
 	_expect(_attack_value(enemy) == "2", "attack with a status uses the same preview")
 	_expect(enemy.find_child("IntentDebuff", true, false) != null, "status rider stays visible")
 	_expect(low != medium and medium != high, "live-damage tiers use different original blade images")
-	_expect(_attack_icon(enemy).size == Vector2(52, 52), "severity uses the compact 52px icon size")
+	_expect(_attack_icon(enemy).size == Vector2.ONE * ENEMY.INTENT_CELL_ICON_SIZE, "severity uses the STS2-scale icon size")
 	_expect(
 		high.ends_with("/intents/attack_3.png") and medium.ends_with("/intents/attack_2.png")
 		and low.ends_with("/intents/attack_1.png"),
