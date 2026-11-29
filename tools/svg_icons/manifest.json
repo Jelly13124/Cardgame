@@ -105,6 +105,13 @@
    197
   ]
  ],
+ "upgrade_arrow": [
+  [
+   "res://run_system/assets/images/ui_v2/icons/upgrade_arrow.png",
+   96,
+   96
+  ]
+ ],
  "slot_head": [
   [
    "res://run_system/assets/images/ui_v2/icons/slot_head.png",

@@ -354,9 +354,9 @@ def slot_hands():
 
 def slot_weapon():
     ic = Icon("slot_weapon", 84)
-    ic.flat([(9, 22), (47, 22), (47, 18), (52, 18), (52, 22), (55, 22), (55, 31),
-             (42, 31), (40, 36), (33, 36), (31, 31), (29, 31)], W)
-    ic.flat([(29, 30), (41, 30), (38, 53), (27, 53), (24, 46)], W)
+    ic.flat(rrect(8, 20, 46, 27.5, 2), W)          # barrel
+    ic.flat(rrect(32, 16, 52, 33, 3.5), W)         # frame and cylinder
+    ic.flat([(37, 31), (50, 31), (46, 53), (35, 53), (33, 45)], W)   # grip
     ic.save()
 
 
@@ -374,6 +374,15 @@ def slot_tool():
     arc = [(41 + 9 * math.cos(a), 24 + 9 * math.sin(a)) for a in
            [math.radians(d) for d in range(80, 360, 20)]]
     ic.line(arc, width=7.0, color=W)
+    ic.save()
+
+
+# ---- card upgrade comparison arrow (2026-11-29): STS2 sets three of these in a
+# row between the card and its upgraded self, each over a 25% black copy.
+def upgrade_arrow():
+    ic = Icon("upgrade_arrow", 91)
+    pts = [(13, 13), (32, 13), (51, 32), (32, 51), (13, 51), (31, 32)]
+    ic.shape([resample(pts, 2.0)], "#efc851", "#c89a2a")
     ic.save()
 
 
@@ -729,6 +738,7 @@ def tab_storage():
 
 # ---------------------------------------------------------------- build + manifest
 ALL = [
+    (upgrade_arrow, {}),
     (slot_head, {}), (slot_chest, {}), (slot_hands, {}), (slot_weapon, {}),
     (slot_accessory, {}), (slot_tool, {}),
     (gear, {}), (globe, {}), (deck, {}), (bottlecap, {}), (heart, {}),
@@ -771,6 +781,7 @@ MANIFEST = {
 }
 SHIP_UI = "res://run_system/assets/images/ship/ui/"
 SLOT_GLYPHS = "res://run_system/assets/images/ui_v2/icons/"
+MANIFEST["upgrade_arrow"] = [[SLOT_GLYPHS + "upgrade_arrow.png", 96, 96]]
 for _slot in ("head", "chest", "hands", "weapon", "accessory", "tool"):
     MANIFEST[f"slot_{_slot}"] = [[SLOT_GLYPHS + f"slot_{_slot}.png", 96, 96]]
 for _room in ("medical", "shop", "bridge", "workshop", "storage"):

@@ -36,7 +36,7 @@ const MODE_BATTLE := "battle"
 
 ## Run window keeps the compact map/battle footprint; base mode uses the taller
 ## concept-layout character sheet with backpack, attributes and tabs.
-const WIN_SIZE := Vector2(580, 800)
+const WIN_SIZE := Vector2(580, 930)
 # 1000: portrait + attrs + backpack grid + return button; the draggable_window
 # viewport cap + content scroll absorb anything beyond the screen
 # (2026-07-08 overflow fix).
@@ -52,6 +52,10 @@ const BASE_GRID_CELL_SIZE := Vector2(68, 68)
 const DOLL_SIZE := Vector2(220, 320)  # center paper-doll portrait
 const BASE_DOLL_SIZE := Vector2(220, 300)
 const SLOT_LETTERS := {"head": "H", "chest": "C", "weapon": "W", "hands": "Hd", "accessory": "Ac"}
+## Empty-slot silhouettes (2026-11-29, tools/svg_icons/gen.py): white shapes
+## tinted over the light slot box. They replace the dark riveted ghost boards.
+const SLOT_GLYPH_DIR := "res://run_system/assets/images/ui_v2/icons/"
+const SLOT_GLYPH_TINT := Color(0.11, 0.07, 0.04, 0.26)
 const ATTR_ORDER: Array[String] = ["strength", "constitution", "intelligence", "luck", "charm"]
 const ATTR_ICON_PATHS := {
 	"strength": "res://battle_scene/assets/images/ui/attributes/strength.png",
@@ -421,17 +425,12 @@ func _build_charcoal_header() -> Control:
 	row.add_theme_constant_override("separation", 8)
 	bind_drag_area(row)
 
-	var medal_tex := T.lightline_tex("ornament_medallion")
-	if medal_tex != null and T.kit_skin != "ship":  # wasteland ornament
-		var medal := TextureRect.new()
-		medal.texture = medal_tex
-		medal.custom_minimum_size = Vector2(48, 48)
-		medal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		medal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		medal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(medal)
+	# Balance the close button so the title plate sits in the true centre (the
+	# old gear medallion here read as a stray ring; owner, 2026-11-29).
+	var balance := Control.new()
+	balance.custom_minimum_size = Vector2(40, 40)
+	balance.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(balance)
 
 	var center := CenterContainer.new()
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -448,12 +447,9 @@ func _build_charcoal_header() -> Control:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_override("font", T.display_font(700))
 	label.add_theme_font_size_override("font_size", 28)
-	label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.58, 1.0))
-	label.add_theme_color_override("font_outline_color", Color(0.08, 0.025, 0.01, 1.0))
-	label.add_theme_constant_override("outline_size", 4)
-	if T.kit_skin == "ship":  # the ship titleplate is light: ink, no outline
-		label.add_theme_color_override("font_color", T.PANEL_INK)
-		label.add_theme_constant_override("outline_size", 0)
+	# Both titleplates are light paper: ink text, no outline (AGENTS.md UI gate).
+	label.add_theme_color_override("font_color", T.PANEL_INK)
+	label.add_theme_constant_override("outline_size", 0)
 	plate.add_child(label)
 
 	var close_btn := T.ll_close_button(40.0)
@@ -590,8 +586,8 @@ func _load_hero(hero_id: String) -> Dictionary:
 
 
 ## Shared v2 slot-cell scaffold: a 76px BackpackCell layered with (a) the
-## empty-state placeholder — the finished lightline ghost board (dark plate +
-## embossed slot icon baked by Codex), else the pre-kit slot box + glyph —
+## empty-state placeholder — the light kit slot box with a soft silhouette of
+## the slot (_make_empty_slot_box, 2026-11-29) —
 ## (b) a hidden EquipmentIcon for the filled state, (c) a hidden top-right
 ## rarity dot. Registered into _slot_parts / _slot_icons / _slot_cells for the
 ## stylers (_style_slot_empty / _style_slot_filled) to flip on every refresh.
@@ -599,53 +595,7 @@ func _make_slot_cell_parts(slot: String, cell_size: Vector2 = SLOT_CELL_SIZE) ->
 	var cell = _new_cell(cell_size)
 	cell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-	var ph: Control
-	var ghost := T.lightline_tex("ghost_" + slot)
-	if ghost != null:
-		# Charcoal concept: the empty slot IS the whole ghost board — no extra
-		# frame layered on top.
-		var board := TextureRect.new()
-		board.texture = ghost
-		board.set_anchors_preset(Control.PRESET_FULL_RECT)
-		board.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		board.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		board.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ph = board
-	else:
-		var box := Panel.new()
-		box.set_anchors_preset(Control.PRESET_FULL_RECT)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_theme_stylebox_override(
-			"panel", _base_slot_box_style("empty") if mode == MODE_BASE else T.ui_slot_box("empty")
-		)
-		var glyph_path := str(EQUIPMENT_ICON.SLOT_ICON_PATHS.get(slot, ""))
-		if glyph_path != "" and ResourceLoader.exists(glyph_path):
-			var glyph := TextureRect.new()
-			glyph.texture = load(glyph_path)
-			glyph.set_anchors_preset(Control.PRESET_FULL_RECT)
-			var inset := 12 if cell_size.x < SLOT_CELL_SIZE.x else 14
-			glyph.offset_left = inset
-			glyph.offset_top = inset
-			glyph.offset_right = -inset
-			glyph.offset_bottom = -inset
-			glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			glyph.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			glyph.modulate = T.UI_SLOT_ICON_TINT
-			glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			box.add_child(glyph)
-		else:
-			var letter := Label.new()
-			letter.text = str(SLOT_LETTERS.get(slot, "?"))
-			letter.set_anchors_preset(Control.PRESET_FULL_RECT)
-			letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			letter.add_theme_font_size_override("font_size", 20)
-			letter.add_theme_color_override("font_color", T.UI_SLOT_ICON_TINT)
-			letter.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			box.add_child(letter)
-		ph = box
+	var ph := _make_empty_slot_box(slot, cell_size)
 	cell.add_child(ph)
 
 	var icon = EQUIPMENT_ICON.new()
@@ -1199,26 +1149,15 @@ func _make_doll_stack(tex: Texture2D, tint: Color, doll_size: Vector2 = DOLL_SIZ
 	var holder := Control.new()
 	holder.custom_minimum_size = doll_size
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shadow := Panel.new()
-	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shadow.anchor_left = 0.5
-	shadow.anchor_right = 0.5
-	shadow.anchor_top = 1.0
-	shadow.anchor_bottom = 1.0
-	shadow.offset_left = -doll_size.x * 0.28
-	shadow.offset_right = doll_size.x * 0.28
-	shadow.offset_top = -24
-	shadow.offset_bottom = -4
-	var sb := T.semantic_fill(Color(0.0, 0.0, 0.0, 0.38))
-	sb.set_corner_radius_all(10)  # pill ≈ ground ellipse
-	shadow.add_theme_stylebox_override("panel", sb)
-	holder.add_child(shadow)
+	# No ground-shadow pill: the portrait is aspect-fitted, so a pill at the
+	# holder's foot floated far below the feet as a grey bar (2026-11-29).
 	var doll := TextureRect.new()
 	doll.name = "HeroPortrait"
 	doll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	doll.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	doll.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	doll.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	doll.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
 	doll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if tex:
 		doll.texture = tex
@@ -1577,7 +1516,7 @@ func _make_equipped_tool_cell(index: int, tool_id: String) -> Control:
 	return cell
 
 
-## An empty tool slot: simple ghost wrench board inside a live BackpackCell.
+## An empty tool slot: the light slot box with a wrench silhouette, in a live BackpackCell.
 func _make_empty_tool_cell(index: int) -> Control:
 	var cell = _new_cell(SLOT_CELL_SIZE)
 	cell.name = "ToolSlot%d" % index
@@ -1590,40 +1529,54 @@ func _make_empty_tool_cell(index: int) -> Control:
 	return cell
 
 
-## The empty tool-slot visual: a single ghost_tool board with no second frame.
-## Missing art falls back to the neutral lightline slot plus a faded wrench glyph.
+## The empty tool-slot visual: the same light slot box with a wrench silhouette.
 func _make_tool_board(cell_size: Vector2) -> Control:
 	var holder := Control.new()
 	holder.custom_minimum_size = cell_size
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ghost := T.lightline_tex("ghost_tool")
-	if ghost != null:
-		var board := TextureRect.new()
-		board.texture = ghost
-		board.set_anchors_preset(Control.PRESET_FULL_RECT)
-		board.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		board.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		board.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		board.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(board)
-	else:
-		var panel := Panel.new()
-		panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_theme_stylebox_override("panel", T.ll_slot("normal"))
-		holder.add_child(panel)
-		var glyph := Label.new()
-		glyph.text = "⚙"
-		glyph.set_anchors_preset(Control.PRESET_FULL_RECT)
-		glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		glyph.add_theme_font_size_override("font_size", 20)
-		var tint := T.UI_SLOT_ICON_TINT
-		tint.a = 0.55  # reduced opacity — reads as "optional"
-		glyph.add_theme_color_override("font_color", tint)
-		glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(glyph)
+	holder.add_child(_make_empty_slot_box("tool", cell_size))
 	return holder
+
+
+## An empty equipment or tool slot (2026-11-29): the light slot box of the
+## current kit skin with a soft ink silhouette of what goes there. Falls back to
+## the slot letter while the glyph PNG is missing.
+func _make_empty_slot_box(slot: String, cell_size: Vector2) -> Control:
+	var box := Panel.new()
+	box.name = "EmptySlotBox"
+	box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_stylebox_override(
+		"panel", _base_slot_box_style("empty") if mode == MODE_BASE else T.ui_slot_box("empty")
+	)
+	var glyph_path := SLOT_GLYPH_DIR + "slot_%s.png" % slot
+	if ResourceLoader.exists(glyph_path):
+		var glyph := TextureRect.new()
+		glyph.name = "SlotGlyph"
+		glyph.texture = load(glyph_path)
+		glyph.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var inset := int(round(cell_size.x * 0.16))
+		glyph.offset_left = inset
+		glyph.offset_top = inset
+		glyph.offset_right = -inset
+		glyph.offset_bottom = -inset
+		glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		glyph.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		glyph.modulate = SLOT_GLYPH_TINT
+		glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(glyph)
+	else:
+		var letter := Label.new()
+		letter.text = str(SLOT_LETTERS.get(slot, "?"))
+		letter.set_anchors_preset(Control.PRESET_FULL_RECT)
+		letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		letter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		letter.add_theme_font_size_override("font_size", 20)
+		letter.add_theme_color_override("font_color", T.UI_SLOT_ICON_TINT)
+		letter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(letter)
+	return box
 
 
 ## Equip a backpack tool into a free slot or atomically replace `target_slot`.

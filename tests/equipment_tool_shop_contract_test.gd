@@ -353,8 +353,8 @@ func _test_tool_destination_and_slot_dragging() -> void:
 			"filled tool slot shows the real med-kit icon"
 		)
 		_expect(
-			not texture_paths.any(func(path): return str(path).ends_with("/ghost_tool.png")),
-			"filled tool slot hides the ghost wrench"
+			not texture_paths.any(func(path): return str(path).ends_with("/slot_tool.png")),
+			"filled tool slot hides the empty-slot wrench"
 		)
 		var incoming := {"src": "backpack", "kind": "tool", "index": 0, "tool_id": "base:smoke_bomb"}  # bare-ok: drag source
 		var accepts_replacement := bool(filled_slot.call("_can_drop_data", Vector2.ZERO, incoming))

@@ -94,6 +94,10 @@ The icons for the top bar, main menu, enemy intents, currency, card reward, pile
 close and the settings slider knob (`slider_knob`) are drawn in code in `tools/svg_icons/gen.py`. Map node icons
 (`run_system/assets/images/map/nodes/`) are not: the owner kept their hand-drawn art
 (2026-11-25), so do not add them to the manifest.
+The empty equipment and tool slots (2026-11-29) are white `slot_<slot>` silhouettes from the
+same script, tinted ink at 26% over the kit slot box (`character_window.gd`
+`_make_empty_slot_box`); the old dark riveted `ghost_*` boards are no longer used. Intent
+icons render at 128 px and show at 88 px.
 
 - **What the script does:** `rasterize.gd` renders each SVG with Godot's own SVG renderer
   and overwrites the PNG at the path the game already loads. So no `.gd` or test changes
