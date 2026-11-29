@@ -704,10 +704,8 @@ func _set_pile_count(pile: Node, n: int) -> void:
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.z_index = 30
-		lbl.add_theme_font_size_override("font_size", 22)
-		lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85))
-		lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-		lbl.add_theme_constant_override("outline_size", 4)
+		# STS2 pile counts: 26, outline 12 (2026-11-29).
+		T.game_text(lbl, 26, T.GAME_TEXT, T.GAME_TEXT_OUTLINE, 12)
 		pile.add_child(lbl)
 	lbl.text = str(n)
 

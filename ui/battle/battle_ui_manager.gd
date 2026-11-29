@@ -286,10 +286,8 @@ func _build_energy_display() -> void:
 	energy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	energy_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	energy_label.add_theme_font_override("font", T.display_font(700))
-	energy_label.add_theme_font_size_override("font_size", 32)
-	energy_label.add_theme_color_override("font_color", Color(0.035, 0.07, 0.08, 1.0))
-	energy_label.add_theme_color_override("font_outline_color", Color(0.80, 0.92, 0.94, 0.30))
-	energy_label.add_theme_constant_override("outline_size", 1)
+	# STS2 energy readout: cream game text with a thick dark outline (2026-11-29).
+	T.game_text(energy_label, 32, T.GAME_TEXT, T.GAME_TEXT_OUTLINE, 14)
 	energy_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_refresh_energy_layers()
 

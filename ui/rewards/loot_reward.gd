@@ -65,7 +65,8 @@ func _apply_static_theme() -> void:
 	draft_overlay.offset_top = RUN_TOP_BAR.BAR_HEIGHT
 	for title: Label in [$LootContents/TitleLabel, draft_title]:
 		T.style_display(title, 44, 700)
-		title.add_theme_color_override("font_color", T.UI_HEADER_GOLD)
+		# STS2 reward title: 44, outline 16, shadow (6,5) in gold game text.
+		T.game_text(title, 44, T.GAME_TEXT_GOLD, T.GAME_TEXT_OUTLINE, 16)
 	_style_action(proceed_button, true)
 	_style_action(draft_skip_button)
 

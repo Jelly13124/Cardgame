@@ -396,8 +396,7 @@ func _open_relic_choice(
 	var title_label = Label.new()
 	title_label.text = title
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.add_theme_font_size_override("font_size", 30)
-	title_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.48))
+	T_THEME.game_text(title_label, 30, T_THEME.GAME_TEXT_GOLD)
 	_relic_choice_box.add_child(title_label)
 
 	var hint = Label.new()
@@ -433,8 +432,7 @@ func _open_clip_upgrade_choice(choices: Array, replaces: Dictionary) -> void:
 	var title_label = Label.new()
 	title_label.text = tr("UI_MAP_CHOOSE_CLIP_UPGRADE")
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.add_theme_font_size_override("font_size", 30)
-	title_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.48))
+	T_THEME.game_text(title_label, 30, T_THEME.GAME_TEXT_GOLD)
 	_relic_choice_box.add_child(title_label)
 
 	var hint = Label.new()
@@ -669,8 +667,9 @@ func _open_rest_choice() -> void:
 	title.offset_right = 320.0
 	title.offset_bottom = RUN_TOP_BAR.BAR_HEIGHT + 74.0
 	title.add_theme_font_override("font", T_THEME.display_font(700))
-	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", T_THEME.UI_V2_CREAM)
+	title.offset_bottom = RUN_TOP_BAR.BAR_HEIGHT + 84.0
+	# STS2 rest title: 36, outline 15.
+	T_THEME.game_text(title, 36, T_THEME.GAME_TEXT, T_THEME.GAME_TEXT_OUTLINE, 15)
 	modal.add_child(title)
 
 	var heal_amount := mini(

@@ -22,10 +22,7 @@ func bind(p_model) -> void:
 	title.text = Settings.t(model.text_key("TITLE"))
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_override("font", T.display_font(700))
-	title.add_theme_font_size_override("font_size", 42)
-	title.add_theme_color_override("font_color", Color(0.96, 0.79, 0.51))
-	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	title.add_theme_constant_override("outline_size", 3)
+	T.game_text(title, 42, T.GAME_TEXT_GOLD)
 	add_child(title)
 	_body = Label.new()
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

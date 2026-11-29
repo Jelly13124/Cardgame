@@ -9,6 +9,7 @@ extends Node
 ## Relative to SaveIO.root.
 const SAVE_PATH := "settings.json"
 const SAVE_IO = preload("uid://seo0j510xyq1")  # res://core/save/save_io.gd
+const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
 const DEFAULT_LANGUAGE := "en"
 
 var language: String = DEFAULT_LANGUAGE
@@ -106,6 +107,7 @@ func save_settings() -> void:
 
 func _apply_all() -> void:
 	TranslationServer.set_locale(language)
+	T.apply_locale_fonts(language)
 	_apply_fullscreen()
 	apply_audio()
 	_apply_frame_pacing()
@@ -126,6 +128,7 @@ func _apply_frame_pacing() -> void:
 func set_language(loc: String) -> void:
 	language = loc
 	TranslationServer.set_locale(loc)
+	T.apply_locale_fonts(loc)
 	save_settings()
 
 

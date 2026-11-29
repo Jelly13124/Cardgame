@@ -590,10 +590,9 @@ func _add_intent_cell(entry: Dictionary, index: int) -> Control:
 	label.size = Vector2(76.0, 28.0)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 22)
-	label.add_theme_constant_override("outline_size", 12)
-	label.add_theme_color_override("font_outline_color", T.COMBAT_TRACK_BG)
-	label.add_theme_color_override("font_color", Color.WHITE)
+	# STS2 intent value: Kreon bold 22, cream, outline 12 (2026-11-29).
+	label.add_theme_font_override("font", T.combat_font(700))
+	T.game_text(label, 22, T.GAME_TEXT, Color(0, 0, 0, 0.5), 12, false)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	floating.add_child(label)
 

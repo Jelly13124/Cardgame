@@ -633,6 +633,12 @@ static func style_paper_slider(slider: HSlider) -> void:
 const DISPLAY_FONT_SRC = preload("res://assets/fonts/Oswald.ttf")
 const CJK_FALLBACK = preload("res://assets/fonts/NotoSansCJKsc-Regular.otf")
 const COMBAT_FONT_SRC = preload("res://assets/fonts/Kreon-VariableFont_wght.ttf")
+## Chinese text (owner, 2026-11-29): Source Han Serif SC, the face Slay the Spire 2
+## uses for Simplified Chinese (SIL OFL, assets/fonts/OFL-SourceHanSerif.txt). Bold
+## carries titles, buttons and numbers; Medium is the body text. Noto stays as the
+## last fallback and as the English body font.
+const CJK_SERIF_BOLD = preload("uid://bf71qnashrbe6")  # res://assets/fonts/SourceHanSerifSC-Bold.otf
+const CJK_SERIF_MEDIUM = preload("uid://f2sj4x82b645")  # res://assets/fonts/SourceHanSerifSC-Medium.otf
 
 
 ## A condensed Oswald FontVariation at the given weight (100–700). Apply with
@@ -642,19 +648,80 @@ static func display_font(weight: int = 600) -> FontVariation:
 	var fv := FontVariation.new()
 	fv.base_font = DISPLAY_FONT_SRC
 	fv.variation_opentype = {"wght": weight}
-	fv.fallbacks = [CJK_FALLBACK]
+	fv.fallbacks = [CJK_SERIF_BOLD, CJK_FALLBACK]
 	return fv
 
 
 ## Serif combat readout inspired by Slay the Spire 2's compact numeric HUD.
-## Kreon is bundled under the SIL Open Font License; Chinese still falls back
-## to Noto so this can be safely used by mixed-language combat labels.
+## Kreon is bundled under the SIL Open Font License; Chinese falls back to
+## Source Han Serif Bold, then Noto, so mixed-language combat labels are safe.
 static func combat_font(weight: int = 700) -> FontVariation:
 	var fv := FontVariation.new()
 	fv.base_font = COMBAT_FONT_SRC
 	fv.variation_opentype = {"wght": weight}
+	fv.fallbacks = [CJK_SERIF_BOLD, CJK_FALLBACK]
+	return fv
+
+
+## Game text in the Slay the Spire 2 manner (owner, 2026-11-29): a cream fill, a
+## thick dark outline and a soft drop shadow, for titles, numbers, banners and card
+## names over pictures. Sizes follow STS2 (title 44/16, rest title 36/15, HP 24/16,
+## intent 22/12, card title 26/12): the outline is about 0.42 of the font size.
+## Text on cream paper keeps the ink tokens instead (AGENTS.md UI gate).
+const GAME_TEXT := Color("#FFF6E2")
+const GAME_TEXT_OUTLINE := Color("#22160e")
+const GAME_TEXT_GOLD := Color("#EFC851")
+const GAME_TEXT_UPGRADED := Color("#7FFF00")
+const GAME_TEXT_UPGRADED_OUTLINE := Color("#1B6131")
+const GAME_TEXT_SHADOW := Color(0, 0, 0, 0.35)
+
+
+## Style a Label, RichTextLabel or Button as game text. `size` < 0 keeps the
+## control's current font size; `outline_px` < 0 derives it from the size.
+static func game_text(
+	control: Control, size: int = -1, fill: Color = GAME_TEXT,
+	outline: Color = GAME_TEXT_OUTLINE, outline_px: int = -1, shadow: bool = true
+) -> void:
+	var rich := control is RichTextLabel
+	var size_key := "normal_font_size" if rich else "font_size"
+	if size > 0:
+		control.add_theme_font_size_override(size_key, size)
+	var font_size := size if size > 0 else control.get_theme_font_size(size_key)
+	var px := outline_px if outline_px >= 0 else clampi(int(round(font_size * 0.42)), 4, 16)
+	control.add_theme_color_override("default_color" if rich else "font_color", fill)
+	control.add_theme_color_override("font_outline_color", outline)
+	control.add_theme_constant_override("outline_size", px)
+	if control is Button or not shadow:
+		return
+	var offset := maxi(2, int(round(font_size * 0.12)))
+	control.add_theme_color_override("font_shadow_color", GAME_TEXT_SHADOW)
+	control.add_theme_constant_override("shadow_offset_x", offset)
+	control.add_theme_constant_override("shadow_offset_y", offset)
+	control.add_theme_constant_override("shadow_outline_size", px)
+
+
+## The Chinese serif face on its own: Bold for short labels (card type tags,
+## plaques), Medium for running text.
+static func cjk_font(bold: bool = true) -> FontVariation:
+	var fv := FontVariation.new()
+	fv.base_font = CJK_SERIF_BOLD if bold else CJK_SERIF_MEDIUM
 	fv.fallbacks = [CJK_FALLBACK]
 	return fv
+
+
+## Point the default body font at the language: Chinese reads in Source Han Serif
+## Medium (with Noto behind it), English keeps the project font (Noto). Settings
+## calls this before the first scene and on a language switch; controls built
+## afterwards pick it up.
+static func apply_locale_fonts(locale: String) -> void:
+	var body: Font = CJK_FALLBACK
+	if locale.begins_with("zh"):
+		var fv := FontVariation.new()
+		fv.base_font = CJK_SERIF_MEDIUM
+		fv.fallbacks = [CJK_FALLBACK]
+		body = fv
+	ThemeDB.get_default_theme().default_font = body
+	ThemeDB.fallback_font = body
 
 
 ## Apply the display font + size (+ optional letter spacing) to a Label in one call.

@@ -86,10 +86,9 @@ func _build_ui() -> void:
 	title.offset_left = 52.0
 	title.offset_top = RUN_TOP_BAR.BAR_HEIGHT + 20.0
 	title.offset_right = 340.0
-	title.offset_bottom = RUN_TOP_BAR.BAR_HEIGHT + 68.0
+	title.offset_bottom = RUN_TOP_BAR.BAR_HEIGHT + 78.0
 	title.add_theme_font_override("font", T.display_font(700))
-	title.add_theme_font_size_override("font_size", 30)
-	title.add_theme_color_override("font_color", T.UI_V2_INK)
+	T.game_text(title, 36, T.GAME_TEXT, T.GAME_TEXT_OUTLINE, 15)
 	add_child(title)
 
 	_add_rug()

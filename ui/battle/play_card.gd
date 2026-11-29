@@ -56,6 +56,15 @@ var _shown_description_key := ""
 
 # Legacy fallback-frame colors. The unified generated battle face intentionally
 # omits rarity decoration so profession color and card content remain dominant.
+## Card title outlines by rarity, from Slay the Spire 2's StsColors (2026-11-29).
+const TITLE_OUTLINE_BY_RARITY := {
+	"basic": Color("#4D4B40"), "common": Color("#4D4B40"), "uncommon": Color("#005C75"),
+	"rare": Color("#6B4B00"), "curse": Color("#550B9E"),
+}
+## Upgraded title and changed numbers in an upgrade preview (STS2 green).
+const UPGRADED_TEXT := Color("#7FFF00")
+const UPGRADED_TITLE_OUTLINE := Color("#1B6131")
+
 const RARITY_COLORS: Dictionary = {
 	"common": Color(0.95, 0.96, 0.98),
 	"uncommon": Color(0.31, 0.69, 1.0),
@@ -217,19 +226,20 @@ func _configure_generated_skin(data: Dictionary) -> bool:
 	# of becoming thin and soft after hand rotation.
 	var generated_title_font := T.display_font(700)
 	generated_title_font.variation_embolden = 0.58
-	# Use Noto directly for the compact CJK type tag. Going through the Latin
+	# Use the CJK face directly for the compact type tag. Going through the Latin
 	# display font's fallback gives the two-character label awkward line metrics.
-	var generated_type_font := FontVariation.new()
-	generated_type_font.base_font = T.CJK_FALLBACK
-	generated_type_font.variation_embolden = 0.72
+	# Source Han Serif Bold (2026-11-29) is a real bold, so only a light embolden.
+	var generated_type_font := T.cjk_font(true)
+	generated_type_font.variation_embolden = 0.2
 	var generated_description_font := T.display_font(600)
 	generated_description_font.variation_embolden = 0.22
 	name_label.add_theme_font_override("font", generated_title_font)
-	name_label.add_theme_font_size_override("font_size", 17)
-	name_label.add_theme_color_override(
-		"font_color", Color("#e9e0ef") if is_curse else Color("#171613")
+	# STS2 card title (2026-11-29): cream game text outlined in the rarity colour.
+	var rarity := "curse" if is_curse else str(data.get("rarity", "common")).to_lower()
+	T.game_text(
+		name_label, 17, T.GAME_TEXT,
+		TITLE_OUTLINE_BY_RARITY.get(rarity, TITLE_OUTLINE_BY_RARITY["common"]), 7, false
 	)
-	name_label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	type_label.add_theme_font_override("font", generated_type_font)
 	type_label.add_theme_font_size_override("font_size", 13)
 	type_label.add_theme_color_override("font_color", Color.WHITE)
@@ -439,6 +449,46 @@ func set_card_data(data: Dictionary) -> void:
 		type_badge_texture.self_modulate = GENERATED_TYPE_TINT_COLORS.get(
 			c_type, GENERATED_TYPE_TINT_COLORS["skill"]
 		)
+
+
+## Show this card as the "after" side of an upgrade preview, as STS2 does: the
+## title turns green with a "+", and every number that differs from `base_info`
+## turns green. Call after set_card_data() with the upgraded data.
+func show_upgrade_preview(base_info: Dictionary) -> void:
+	if not name_label.text.ends_with("+"):
+		name_label.text += "+"
+	name_label.add_theme_color_override("font_color", UPGRADED_TEXT)
+	name_label.add_theme_color_override("font_outline_color", UPGRADED_TITLE_OUTLINE)
+	var before := _build_description(base_info)
+	var after := _build_description(card_info)
+	var marked := mark_changed_numbers(before, after, UPGRADED_TEXT)
+	if marked == after:
+		return
+	desc_label.parse_bbcode("[center]" + _colorize_keywords(marked) + "[/center]")
+	_shown_description_key = ""
+	call_deferred("_fit_and_center_description")
+
+
+## `after` with each number that differs from the same-position number in
+## `before` wrapped in a colour tag. Texts with a different count of numbers are
+## returned unchanged (a structural upgrade has no one-to-one pairing).
+static func mark_changed_numbers(before: String, after: String, color: Color) -> String:
+	var number := RegEx.create_from_string("[0-9]+")
+	var old_hits := number.search_all(before)
+	var new_hits := number.search_all(after)
+	if old_hits.size() != new_hits.size():
+		return after
+	var out := ""
+	var cursor := 0
+	for i in new_hits.size():
+		var hit: RegExMatch = new_hits[i]
+		out += after.substr(cursor, hit.get_start() - cursor)
+		var value := hit.get_string()
+		if value != old_hits[i].get_string():
+			value = "[color=#%s]%s[/color]" % [color.to_html(false), value]
+		out += value
+		cursor = hit.get_end()
+	return out + after.substr(cursor)
 
 
 ## Keep short copy large and step down to fit longer cards. Center the text
