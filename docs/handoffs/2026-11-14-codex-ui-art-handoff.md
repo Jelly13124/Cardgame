@@ -677,6 +677,38 @@ files `cowboy_bill_gunshot`, `curse_placeholder`, `double_tap`, `incinerate`,
 Deliver contact sheets `docs/art/previews/ui-v2-M1.png` and `ui-v2-M2.png`: each card at
 full size, with its old version beside it (take the old file from git `HEAD`).
 
+### N. Ship crew in company style (added 2026-11-28)
+
+Owner, 2026-11-28: the crew in the ship rooms are redrawn in the ship style. Round 1 kept
+each character and changed only the costume and props
+([prompt](2026-11-28-codex-ship-crew-prompt.md),
+[report](2026-11-28-codex-crew-report.md)).
+
+Round 2, same day: the medical bot is approved and is now the target look. The goblin smith
+and the mutant clerk still read as wasteland, so both characters go. The workshop shows a
+company 3D printer with no character, and the shop clerk becomes a sales robot, a different
+model from the medical bot. The full brief is the paste-ready prompt
+[2026-11-28-codex-ship-crew-round2-prompt.md](2026-11-28-codex-ship-crew-round2-prompt.md).
+
+Every piece looks like one company product line:
+
+- off-white rounded plastic, round joints, a mint uniform or band and one yellow trim;
+- small teal glows only;
+- the same blank ID badge on every crew member.
+
+These are ship art, so the planet rule of dents, seams and patches does not apply: no
+patches, rust, leather, rags or junk. Line and two-tone fills still follow the enemy roster.
+
+| File | Size | State | Piece |
+|---|---|---|---|
+| `run_system/assets/images/ui/clinic/npc_cyber_doctor.png` | 1024×1536 RGBA | Approved (round 1) | Medical bot: off-white plastic shell, mint scrub tunic, tablet with a heartbeat line, over-eager smile |
+| `run_system/assets/images/ui/forge/forge_blacksmith_workbench.png` (overwrite) | 1004×1566 RGBA | Round 2 | Company 3D printer, no character: a rounded off-white cabinet whose glass chamber shows a teal beam printing a helmet. It must read at about 210×330 px. The file keeps its name because the game reads this path |
+| `run_system/assets/images/ui/market/npc_shop_clerk.png` (overwrite) | 1024×1536 RGBA | Round 2 | Sales robot: short and round on a ball wheel, a screen face with a too-wide teal grin, mint polo and visor, holding a company canister. The game wires it into the shop once it lands |
+
+Round 2 delivers the contact sheet `docs/art/previews/ui-v2-N2-crew.png` (round 1, new
+beside the medical bot, and new over its room at in-game scale) and the report
+`docs/handoffs/2026-11-28-codex-crew-round2-report.md`.
+
 ### Order of work
 
 After the style tile is approved, deliver in this order and hand back after each group:
@@ -691,6 +723,8 @@ After the style tile is approved, deliver in this order and hand back after each
    Done 2026-11-28 except planets 3 and 4.
 8. L (scrap icon and the five room tabs). Done 2026-11-28.
 9. M (card art without Bill, desert-dusk skies). Done 2026-11-28 except the `venom_coat` floor.
+10. N (ship crew in company style). Round 1 done 2026-11-28 (medical bot approved); round 2
+    is the 3D printer and the sales robot.
 
 ## Check before handing back
 
