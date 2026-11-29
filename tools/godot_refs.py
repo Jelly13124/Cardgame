@@ -53,7 +53,9 @@ def build_uid_map(root: Path) -> dict[str, str]:
     uids: dict[str, str] = {}
     for path in root.rglob("*"):
         rel_parts = path.relative_to(root).parts
-        if rel_parts and rel_parts[0] == ".godot":
+        # Godot ignores hidden folders (.godot, .git, .claude/worktrees with a
+        # copy of the project inside); a copy's uids would otherwise win here.
+        if any(part.startswith(".") for part in rel_parts[:-1]):
             continue
         if path.name.endswith(".gd.uid"):
             target = path.with_name(path.name[: -len(".uid")])
