@@ -82,7 +82,7 @@ Almost every shared kit surface is cream paper (`#e8d6b0`). That includes
   (`run_system/assets/images/ui/kit/button_secondary_base.png`, ink rim) with `PANEL_INK` text, `PANEL_HEADER` on
   hover and `PANEL_INK_SOFT` when disabled. `kit_box("button_secondary_*")`,
   `ll_button_olive()` and the legacy skins all resolve to this plate.
-- The main menu entries are plate buttons: New Game is the rust primary plate, the other entries are cream secondary plates (`ui/menus/main_menu.gd`).
+- The main menu entries are ship console keys (owner, 2026-11-28): New Game is the yellow key, the other entries are mint keys (`ui/menus/main_menu.gd`). The corner language and settings buttons are yellow ship plaques like the ship top bar's gear.
 - Do not override a secondary button's font colour with a light colour. Rust or tinted
   primary-style buttons keep light text.
 - A close button is always `T.ll_close_button(px)`. It shows the white × glyph
@@ -107,10 +107,13 @@ close and the settings slider knob (`slider_knob`) are drawn in code in `tools/s
   The exact commands are in the script's docstring.
 - **Do not hand-edit those PNGs, and do not ask Codex to redraw them.** The list of
   targets is `MANIFEST` in `gen.py`.
-- **Console key caps (2026-11-27):** `ship_kit.py` also draws the bridge key caps
-  (`ship/ui/console_depart.png`, `console_key.png`, exact size). `bridge_room.gd` puts each
-  cap on a dark socket and moves it: lifted at rest, higher on hover, sunk on press,
-  springing back on release. All ship UI is Claude's (see the art split in `AGENTS.md`).
+- **Console key caps (2026-11-27):** `ship_kit.py` also draws the key caps at their exact
+  size: the bridge's `ship/ui/console_depart.png` and `console_key.png`, and the title
+  menu's `console_menu_primary.png` and `console_menu.png` (2026-11-28).
+  `ui/common/ship_console_key.gd` builds the key for both screens: a dark socket and a
+  cap that is lifted at rest, higher on hover, sunk on press and springs back on release.
+  A disabled key sits sunk and greyed. All ship UI is Claude's (see the art split in
+  `AGENTS.md`).
 - **Exception (owner, 2026-11-27):** the scrap currency icon
   (`home/currency/scrap.png`) and the five ship room tabs (`ship/ui/tab_*.png`) looked
   crooked up close. Codex redraws them (handoff section L), and `gen.py` drops them from
@@ -118,9 +121,9 @@ close and the settings slider knob (`slider_knob`) are drawn in code in `tools/s
 - **Status, attribute, relic, equipment and tool art** stays Codex PNG art.
 - **Ship skin of the shared kit (2026-11-27).** `tools/svg_icons/ship_kit.py` draws ship
   twins of the kit nine-slices into `run_system/assets/images/ui/kit_ship/` (same names,
-  sizes and patch margins). `home_base_scene.gd` sets `T.kit_skin = "ship"` while it is in
-  the tree, so every panel and button built on the base uses them; planet screens keep
-  `ui/kit/`. Windows opened as part of a ship room set `ship_room = true` and hide the
+  sizes and patch margins). `home_base_scene.gd` and the title screen `main_menu.gd`
+  (2026-11-28) set `T.kit_skin = "ship"` while they are in the tree, so every panel and
+  button built there uses them; planet screens keep `ui/kit/`. Windows opened as part of a ship room set `ship_room = true` and hide the
   close button, Caps and title that the ship top bar already shows; they also stay below
   the top bar (height capped, drag clamped) and scroll if their content is taller.
 - **Section headers on light panels** use `T.panel_header()`, not `T.PANEL_HEADER`, in base

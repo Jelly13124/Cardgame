@@ -71,7 +71,7 @@ RESULT_TEASER,"The full game has 3 acts, more heroes, and tougher bosses — wis
 RESULT_SUMMARY,Hero: {hero}   Act {act}   Floor {floor},英雄:{hero}   第 {act} 幕   第 {floor} 层
 RESULT_SUMMARY_DETAILS,Deck: {cards} · Relics: {relics} · Gear: {gear},牌组：{cards} · 遗物：{relics} · 装备：{gear}
 RESULT_BACK_TO_MENU,Back to Menu,返回主菜单
-RESULT_BACK_TO_BASE,Back to Base,返回基地
+RESULT_BACK_TO_BASE,Back to Ship,返回飞船
 RULES_TITLE,How to Play,玩法说明
 RULES_ENERGY,"Energy: you get 3 energy each turn. Playing a card costs energy; leftover energy is lost when the turn ends.","能量:每回合获得 3 点能量。打出卡牌消耗能量,回合结束时未用完的能量清零。"
 RULES_CARDS,"Cards: drag an ATTACK card onto an enemy to target it. Drag SKILL / ABILITY cards upward into the play zone.","卡牌:把攻击牌拖到敌人身上指定目标;把技能/能力牌向上拖入出牌区。"
@@ -83,7 +83,7 @@ RULES_CRIT,"Crit: your attacks have a crit chance from Luck (and Bill's Crit Cli
 RULES_TOOLS,"Tools: one-use gadgets on the top-bar shelf. Click a tool, confirm it, then choose an enemy when needed. Tools cost no energy and scale with Intelligence. You start with 1 tool slot.","工具:顶栏上的一次性装置。点击工具并确认；若需敌方目标，再点选敌人。工具不消耗能量，并受智力加成。初始有 1 个工具槽。"
 RULES_EQUIPMENT,"Equipment: gear in 5 slots (head/chest/weapon/hands/accessory) that boosts your attributes. Matching 3 or 5 pieces activates a set bonus. Swap gear between battles, never in combat.","装备:5 个槽位(头/胸/武器/手/饰品)的装备可提升属性。同套装穿戴 3 件或 5 件会激活套装效果。只能在战斗之间更换。"
 RULES_RELICS,"Relics: passive items that last the whole run — they bend rules or trigger on events. Found from elites, shops and bosses; they work automatically.","遗物:贯穿整局的被动物品——改变规则或在事件时触发。来自精英、商店和 Boss,自动生效。"
-RULES_BASE,"Home Base: spend Scrap to unlock and upgrade the Forge, Clinic, Market and Outpost. Services inside each building may cost Caps or Scrap.","基地:使用废料解锁并升级铁匠铺、义体诊所、黑市和前哨站。建筑内的具体服务会消耗瓶盖或废料。"
+RULES_BASE,"Company Ship: spend Scrap to unlock and upgrade the Workshop, Medical Bay and Company Shop. Take bounties on the bridge job board; buy permanent upgrades with Caps in the rooms.","飞船:使用废料解锁并升级改装台、医疗舱和小卖部。舰桥任务板可接悬赏,永久升级在各房间用瓶盖购买。"
 RULES_CLOSE,Close,关闭
 TIP_1,"Welcome! Spend energy (top-left) to play cards from your hand.","欢迎!消耗能量(左上角)打出手牌。"
 TIP_2,"Drag an ATTACK card onto an enemy to hit it. Drag SKILL cards upward to play them.","把攻击牌拖到敌人身上攻击;把技能牌向上拖出来打出。"
@@ -98,7 +98,7 @@ PAUSE_ABANDON,Abandon Run,放弃本局
 PAUSE_QUIT,Quit Game,退出游戏
 PAUSE_BACK,Back,返回
 PAUSE_CONFIRM_TITLE,Are you sure?,确定吗?
-PAUSE_ABANDON_CONFIRM,"Give up this run and return to base? You lose everything not in a safe cell.","放弃本局、回到基地?安全格以外的东西都会丢失。"
+PAUSE_ABANDON_CONFIRM,"Give up this run and return to the ship? You lose everything not in a safe cell.","放弃本局、回到飞船?安全格以外的东西都会丢失。"
 PAUSE_QUIT_CONFIRM,Quit the game to desktop?,退出游戏到桌面?
 PAUSE_CONFIRM_YES,Yes,确定
 PAUSE_CONFIRM_NO,Cancel,取消

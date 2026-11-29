@@ -14,7 +14,7 @@ UI_MARKET_RARITY_UNCOMMON,Uncommon,罕见
 UI_MARKET_RARITY_RARE,Rare,稀有
 UI_MARKET_RARITY_SET,Set,套装
 UI_MARKET_RARITY_CURSED,Cursed,诅咒
-UI_MARKET_LOCKED_HINT,"Upgrade the Market to tier {t} to unlock this.","将黑市升级至 T{t} 以解锁此功能。"
+UI_MARKET_LOCKED_HINT,"Upgrade the Company Shop to tier {t} to unlock this.","将小卖部升级至 T{t} 以解锁此功能。"
 UI_MARKET_REFRESH_NOTE,"Reroll the stocked tools and equipment. Price rises each use this visit.","重新刷新工具与装备库存。每次刷新价格递增(仅本次到访)。"
 UI_MARKET_REFRESH_BTN,"Refresh ({n} Caps)","刷新({n} 瓶盖)"
 UI_MARKET_REFRESH_VERB,Refresh,刷新

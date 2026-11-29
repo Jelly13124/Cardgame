@@ -22,6 +22,10 @@
 ## segmented sort buttons + orange auto-organize, rarity corner ribbons on
 ## filled cells, dashed-slot drag hint footer. Every lightline texture is
 ## null-guarded (silent programmatic fallback while Codex art regenerates).
+##
+## In the ship's storage room (2026-11-28) the drag hint footer gives way to the
+## two backpack upgrades that used to live in the Outpost: reinforced safe cells
+## and the expanded backpack, bought here with Caps and no building gate.
 extends "res://ui/windows/draggable_window.gd"
 
 const EQUIPMENT_ICON = preload("uid://c6mjhfe52nqj5")  # res://ui/common/equipment_icon.gd
@@ -29,11 +33,16 @@ const BACKPACK_CELL = preload("uid://dmuvktofnybnk")  # res://ui/common/backpack
 const AFFIX_POOL = preload("uid://dvbrdiqme425c")  # res://core/meta/affixes.gd
 const EQUIP_TOOLTIP = preload("uid://c6r8gr4gvx8ts")  # res://ui/common/equip_tooltip.gd
 const MODEL_ID = preload("uid://ddtqasxna3kbq")  # res://core/content/model_id.gd
+const SHIP_UPGRADE_ROW = preload("uid://bikny7rn7j0ik")  # res://ui/common/ship_upgrade_row.gd
+## The storage room's upgrades: base-upgrade id → lightline icon.
+const STORAGE_UPGRADES := [["base:blacksmith", "icon_lock"], ["base:backpack", "icon_backpack"]]
 
 const WIN_SIZE := Vector2(860, 1000)
 const GRID_COLUMNS := 5
 const STASH_PAGE_CELLS := 25
 const GRID_CELL_SIZE := Vector2(124, 124)
+## Smaller cells in the ship's storage room, so the upgrade strip fits under the grid.
+const SHIP_GRID_CELL_SIZE := Vector2(110, 110)
 const SLOT_LETTERS := {"head": "H", "chest": "C", "weapon": "W", "hands": "Hd", "accessory": "Ac"}
 const SORT_DEFAULT := 0
 const SORT_RARITY := 1
@@ -163,7 +172,18 @@ func refresh() -> void:
 	var dots := _build_page_dots(page_count)
 	if dots != null:
 		_body.add_child(dots)
-	_body.add_child(_build_drag_hint_row())
+	_body.add_child(_build_upgrade_strip() if ship_room else _build_drag_hint_row())
+
+
+## Storage room footer: the safe-cell and backpack upgrades side by side.
+func _build_upgrade_strip() -> Control:
+	var strip := HBoxContainer.new()
+	strip.name = "StorageUpgradeStrip"
+	strip.add_theme_constant_override("separation", 12)
+	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for entry in STORAGE_UPGRADES:
+		strip.add_child(SHIP_UPGRADE_ROW.new(str(entry[0]), str(entry[1])))
+	return strip
 
 
 ## (Re)build the title row + sort row into the base-class header_root — the
@@ -644,7 +664,7 @@ func _make_stash_cell(stash_index: int) -> Control:
 	var item_name := Settings.t("EQUIP_%s_NAME" % MODEL_ID.key_entry(base_id), str(data.get("name", base_id)))
 
 	var cell = BACKPACK_CELL.new()
-	cell.custom_minimum_size = GRID_CELL_SIZE
+	cell.custom_minimum_size = SHIP_GRID_CELL_SIZE if ship_room else GRID_CELL_SIZE
 	cell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var frame := Panel.new()
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -705,7 +725,7 @@ func _make_rarity_ribbon(rarity: String) -> Control:
 ## A recessed empty storage frame — still a live drop target.
 func _make_empty_cell() -> Control:
 	var cell = BACKPACK_CELL.new()
-	cell.custom_minimum_size = GRID_CELL_SIZE
+	cell.custom_minimum_size = SHIP_GRID_CELL_SIZE if ship_room else GRID_CELL_SIZE
 	var blank := Panel.new()
 	blank.set_anchors_preset(Control.PRESET_FULL_RECT)
 	blank.mouse_filter = Control.MOUSE_FILTER_IGNORE

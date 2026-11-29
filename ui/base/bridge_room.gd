@@ -1,7 +1,10 @@
 ## The ship's bridge, the base's home room (first person, no hero on screen):
-## the painting, the job board with live bounty notes (the Outpost's surface),
+## the painting, the job board with live bounty notes (always open; clicking it
+## opens the bounty shelf),
 ## the console (one big depart button and two small keys: staff file and
-## database) and two small wall screens. The board is a task-terminal screen and
+## database) and two small wall screens: the upper one shows the next stop and
+## the job count, the lower one is the command terminal that sells the starting
+## Caps upgrade (2026-11-28, from the Outpost). The board is a task-terminal screen and
 ## the screens are alive: text types in, scanlines, a rare flicker, twinkling stars
 ## and a slowly breathing glow on the depart button (2026-11-27, tech feel). Every overlay sits on a zone from
 ## ship_theme.gd, which the Codex painting leaves empty. Emits depart_pressed,
@@ -11,6 +14,10 @@ extends Control
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
 const S = preload("uid://fkx0uegvv1ot")  # res://ui/common/theme/ship_theme.gd
 const MODEL_ID = preload("uid://ddtqasxna3kbq")  # res://core/content/model_id.gd
+const MODEL_DB = preload("uid://8k42t37sefpw")  # res://core/content/model_db.gd
+## The starting-Caps upgrade sold on the command terminal (screen B).
+const COMMAND_UPGRADE_ID := "base:command_center"
+const COMMAND_BUY_SIZE := Vector2(150, 44)
 
 const CANVAS := Vector2(1920, 1080)
 const MAX_NOTES := 3
@@ -31,16 +38,11 @@ const TWINKLE_STARS := [
 const DEPART_GLOW_PERIOD := 2.4
 const SCREEN_ROW_FILL := Color("#123a34")
 const SCREEN_DIM_TEXT := Color("#7fc9bd")
-const LOCK_ICON := "res://run_system/assets/images/ui_kit_lightline/icon_lock.png"
 const KEY_ICON_DIR := "res://run_system/assets/images/home/base_hud/"
 ## Pressable console keys (2026-11-27: UI is drawn by Claude, the painting only
-## shows the console). Each key cap sits CAP_LIFT px above a dark socket, so the
-## socket reads as the key's depth; press sinks it, release springs it back.
-const CAP_DIR := "res://run_system/assets/images/ship/ui/"
-const CAP_LIFT := 9.0
-const CAP_HOVER_LIFT := 12.0
-const CAP_PRESSED_LIFT := 1.0
-const SOCKET_FILL := Color("#3f4a47")
+## shows the console). The key itself (socket, moving cap) is shared with the title
+## menu in ship_console_key.gd.
+const SHIP_KEY = preload("uid://i0u4tyxxpo2v")  # res://ui/common/ship_console_key.gd
 ## Screens and plaques drawn in code over the painting (same zones).
 const BEZEL_FILL := Color("#dfe5e3")
 const SCREEN_FILL := Color("#1d4640")
@@ -51,9 +53,11 @@ signal character_pressed
 signal gallery_pressed
 
 var _notes_box: Control
-var _boarded: Control
 var _planet_label: Label
-var _stats_label: Label
+var _command_title: Label
+var _command_dots: Label
+var _command_effect: Label
+var _command_action: Control
 var _twinkle: Control
 var _depart_glow: Panel
 var _flicker_left := 0.0
@@ -115,8 +119,6 @@ func _build() -> void:
 	_notes_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notes_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	board.add_child(_notes_box)
-	_boarded = _make_boarded()
-	board.add_child(_boarded)
 	var board_lines := _scanlines(8.0)
 	board_lines.name = "BoardScanlines"
 	board.add_child(board_lines)
@@ -162,7 +164,99 @@ func _build() -> void:
 	gallery.pressed.connect(func() -> void: gallery_pressed.emit())
 
 	_planet_label = _screen_label("ScreenPlanetLabel", S.SCREEN_A_RECT)
-	_stats_label = _screen_label("ScreenStatsLabel", S.SCREEN_B_RECT)
+	_build_command_screen()
+
+
+## Screen B, the command terminal: the starting-Caps upgrade (title, level dots,
+## the bonus now and next) and a yellow buy key with its Caps price.
+func _build_command_screen() -> void:
+	_add_screen("CommandScreen", S.SCREEN_B_RECT, 14)
+	var lines := _scanlines()
+	lines.name = "CommandScreenScanlines"
+	place(lines, S.SCREEN_B_RECT)
+	add_child(lines)
+	var col := VBoxContainer.new()
+	col.name = "CommandTerminal"
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place(col, S.SCREEN_B_RECT.grow(-6))
+	add_child(col)
+	_command_title = _label(tr("UI_SHIP_COMMAND_TITLE"), 20, S.SCREEN_TEXT, 700)
+	_command_title.name = "CommandTitle"
+	col.add_child(_command_title)
+	_command_dots = _label("", 14, S.GLOW, 700)
+	_command_dots.name = "CommandDots"
+	col.add_child(_command_dots)
+	_command_effect = _label("", 17, SCREEN_DIM_TEXT, 700)
+	_command_effect.name = "CommandEffect"
+	col.add_child(_command_effect)
+	var slot := CenterContainer.new()
+	slot.name = "CommandActionSlot"
+	slot.custom_minimum_size = Vector2(0, COMMAND_BUY_SIZE.y + 4)
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(slot)
+	_command_action = slot
+	MetaProgress.upgrades_changed.connect(_refresh_command)
+	MetaProgress.caps_changed.connect(_on_caps_changed)
+	_refresh_command()
+
+
+func _on_caps_changed(_value: int) -> void:
+	_refresh_command()
+
+
+## Repaint the command terminal from the upgrade's level and the Caps balance.
+func _refresh_command() -> void:
+	if not is_instance_valid(_command_action):
+		return
+	var def: Dictionary = MODEL_DB.data("base_upgrade", COMMAND_UPGRADE_ID)
+	var tiers: Array = def.get("tiers", [])
+	var lvl := MetaProgress.get_upgrade_level(COMMAND_UPGRADE_ID)
+	_command_dots.text = "●".repeat(lvl) + "○".repeat(maxi(tiers.size() - lvl, 0))
+	var now := _tier_gold(tiers, lvl - 1)
+	for child in _command_action.get_children():
+		_command_action.remove_child(child)
+		child.queue_free()
+	if def.is_empty() or lvl >= tiers.size():
+		_command_effect.text = "+%d" % now
+		var maxed := _label(tr("UI_HOME_UPGRADE_MAXED"), 18, SCREEN_DIM_TEXT, 700)
+		maxed.name = "CommandMaxed"
+		_command_action.add_child(maxed)
+		return
+	_command_effect.text = "+%d → +%d" % [now, _tier_gold(tiers, lvl)]
+	var buy := Button.new()
+	buy.name = "CommandBuyButton"
+	buy.focus_mode = Control.FOCUS_NONE
+	buy.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	buy.custom_minimum_size = COMMAND_BUY_SIZE
+	buy.add_theme_stylebox_override("normal", S.plaque_box(S.YELLOW))
+	buy.add_theme_stylebox_override("hover", S.plaque_box(S.YELLOW.lightened(0.25)))
+	buy.add_theme_stylebox_override("pressed", S.plaque_box(S.YELLOW.darkened(0.12)))
+	buy.add_theme_stylebox_override("disabled", S.plaque_box(Color("#b9c1bd")))
+	buy.add_theme_color_override("font_color", S.INK)
+	T.centered_currency_button_content(buy, int(tiers[lvl].get("cost", 0)), "caps", 20, 24, true, 6)
+	buy.disabled = not MetaProgress.can_purchase(COMMAND_UPGRADE_ID, def)
+	Tooltip.bind_hover(buy, "%s\n%s" % [
+		Settings.t("UPGRADE_command_center_DESC", str(def.get("description", ""))),
+		tr("UI_HOME_UPGRADE_NEXT").format({"text": Settings.t(
+			"UPGRADE_command_center_TIER%d" % (lvl + 1), str(tiers[lvl].get("effect_text", ""))
+		)}),
+	])
+	buy.mouse_entered.connect(func() -> void: AudioManager.play_sfx("ui_hover"))
+	buy.pressed.connect(func() -> void:
+		if MetaProgress.purchase_upgrade(COMMAND_UPGRADE_ID, def):
+			AudioManager.play_sfx("purchase")
+	)
+	_command_action.add_child(buy)
+
+
+## Starting Caps granted at tier index `i` (-1 = not bought yet).
+static func _tier_gold(tiers: Array, i: int) -> int:
+	if i < 0 or i >= tiers.size():
+		return 0
+	var value = tiers[i].get("effect_value", {})
+	return int(value.get("gold", 0)) if typeof(value) == TYPE_DICTIONARY else 0
 
 
 func _label(text: String, size: int, color: Color, weight: int) -> Label:
@@ -229,79 +323,12 @@ func _console_key(node_name: String, rect: Rect2, icon_id: String, text: String,
 	return key
 
 
-## A pressable console key: a dark socket, then a transparent Button over it that
-## owns input, with the cap (art + words) as a child that moves. Rest = lifted,
-## hover = a little higher, press = sunk into the socket, release = springs back.
+## A pressable console key (ship_console_key.gd) placed on its painted zone.
 func _console_button(node_name: String, rect: Rect2, cap_id: String, radius: int, tip: String) -> Button:
-	var socket := Panel.new()
-	socket.name = node_name + "Socket"
-	socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var socket_box := StyleBoxFlat.new()
-	socket_box.bg_color = SOCKET_FILL
-	socket_box.border_color = S.INK
-	socket_box.set_border_width_all(4)
-	socket_box.set_corner_radius_all(radius)
-	socket_box.set_expand_margin_all(5)
-	socket.add_theme_stylebox_override("panel", socket_box)
-	place(socket, rect)
-	add_child(socket)
-
-	var button := Button.new()
-	button.name = node_name
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var button := SHIP_KEY.build(node_name, cap_id, radius, tip)
 	place(button, rect)
-	for state in ["normal", "hover", "pressed", "disabled", "focus"]:  # bare-ok: Godot theme states
-		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	Tooltip.bind_hover(button, tip)
 	add_child(button)
-
-	var cap := Control.new()
-	cap.name = "Cap"
-	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	button.add_child(cap)
-	var art := TextureRect.new()
-	art.name = "CapArt"
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_SCALE
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var path := CAP_DIR + cap_id + ".png"
-	if ResourceLoader.exists(path):
-		art.texture = load(path)
-	cap.add_child(art)
-	cap.position.y = -CAP_LIFT
-
-	button.mouse_entered.connect(func() -> void:
-		AudioManager.play_sfx("ui_hover")
-		if not button.button_pressed:
-			_move_cap(cap, -CAP_HOVER_LIFT, 0.08, Tween.TRANS_SINE)
-	)
-	button.mouse_exited.connect(func() -> void: _move_cap(cap, -CAP_LIFT, 0.12, Tween.TRANS_SINE))
-	button.button_down.connect(func() -> void:
-		_move_cap(cap, -CAP_PRESSED_LIFT, 0.05, Tween.TRANS_QUAD)
-		cap.modulate = Color(0.9, 0.9, 0.9)
-	)
-	button.button_up.connect(func() -> void:
-		cap.modulate = Color.WHITE
-		var lift := CAP_HOVER_LIFT if button.is_hovered() else CAP_LIFT
-		_move_cap(cap, -lift, 0.22, Tween.TRANS_BACK)
-	)
-	button.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
 	return button
-
-
-## One tween per cap: a new move replaces the running one, so the cap always ends
-## exactly at its target height.
-func _move_cap(cap: Control, y: float, seconds: float, trans: Tween.TransitionType) -> void:
-	var running = cap.get_meta("cap_tween", null)
-	if running is Tween and running.is_valid():
-		running.kill()
-	var tween := cap.create_tween().set_ignore_time_scale(true)
-	tween.tween_property(cap, "position:y", y, seconds).set_trans(trans).set_ease(Tween.EASE_OUT)
-	cap.set_meta("cap_tween", tween)
 
 
 ## A dark glowing screen in a light bezel, drawn over its painted zone.
@@ -397,7 +424,7 @@ func _process(delta: float) -> void:
 func _flicker() -> void:
 	if Settings.reduce_flash:
 		return
-	var label: Label = _planet_label if _rng.randf() < 0.5 else _stats_label
+	var label: Label = _planet_label if _rng.randf() < 0.5 else _command_title
 	if not is_instance_valid(label):
 		return
 	var tween := label.create_tween()
@@ -414,45 +441,9 @@ func _draw_twinkle() -> void:
 		_twinkle.draw_circle(pos, 2.0 + 2.0 * k, Color(1.0, 0.97, 0.88, 0.25 + 0.6 * k))
 
 
-## While the Outpost is locked the board screen is dark and says it is offline;
-## clicking it still opens the repair panel (the base scene decides).
-func _make_boarded() -> Control:
-	var panel := PanelContainer.new()
-	panel.name = "JobBoardBoarded"
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	panel.offset_left = 8
-	panel.offset_top = 8
-	panel.offset_right = -8
-	panel.offset_bottom = -8
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := S.screen_box()
-	box.bg_color = Color("#1b2725")
-	panel.add_theme_stylebox_override("panel", box)
-	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 14)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(col)
-	var lock := TextureRect.new()
-	lock.custom_minimum_size = Vector2(0, 76)
-	lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lock.modulate = SCREEN_DIM_TEXT
-	if ResourceLoader.exists(LOCK_ICON):
-		lock.texture = load(LOCK_ICON)
-	col.add_child(lock)
-	var text := _label(tr("UI_SHIP_BOARD_BOARDED"), 26, SCREEN_DIM_TEXT, 700)
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(text)
-	return panel
-
 func refresh() -> void:
 	if not is_instance_valid(_notes_box):
 		return
-	var outpost_open := MetaProgress.get_building_tier("outpost") >= 1
-	_boarded.visible = not outpost_open
-	_notes_box.visible = outpost_open
 	for child in _notes_box.get_children():
 		child.queue_free()
 	var notes: Array = []
@@ -540,14 +531,8 @@ func _make_note(index: int, title: String, progress: int, target: int) -> Contro
 
 func _refresh_screens() -> void:
 	var level := RunManager.pending_ascension if RunManager.pending_ascension >= 0 else 0
-	_type_text(_planet_label, "%s\n%s\n%s A%d" % [
-		tr("UI_SHIP_SCREEN_TARGET"), tr("UI_PLANET_RUST_TOWN"), tr("UI_PLANET_CONTRACT"), level
+	# The job count moved up here when screen B became the command terminal.
+	_type_text(_planet_label, "%s\n%s\n%s A%d\n%s" % [
+		tr("UI_SHIP_SCREEN_TARGET"), tr("UI_PLANET_RUST_TOWN"), tr("UI_PLANET_CONTRACT"), level,
+		tr("UI_SHIP_SCREEN_RUNS").format({"n": MetaProgress.run_history.size()}),
 	])
-	var best_act := 0
-	for entry in MetaProgress.run_history:
-		if typeof(entry) == TYPE_DICTIONARY:
-			best_act = maxi(best_act, int(entry.get("act", 1)))
-	var lines := [tr("UI_SHIP_SCREEN_RUNS").format({"n": MetaProgress.run_history.size()})]
-	if best_act > 0:
-		lines.append(tr("UI_SHIP_SCREEN_BEST").format({"act": best_act}))
-	_type_text(_stats_label, "\n".join(lines))

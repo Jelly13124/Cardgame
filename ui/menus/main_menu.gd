@@ -7,6 +7,8 @@
 extends Control
 
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
+const S = preload("uid://fkx0uegvv1ot")  # res://ui/common/theme/ship_theme.gd
+const SHIP_KEY = preload("uid://i0u4tyxxpo2v")  # res://ui/common/ship_console_key.gd
 const SETTINGS_PANEL = preload("uid://ledls51ku43w")  # res://ui/menus/settings_panel.gd
 const SAVE_IO = preload("uid://seo0j510xyq1")  # res://core/save/save_io.gd
 
@@ -16,16 +18,36 @@ const RULES_PANEL_PATH := "uid://35njcmwpab3t"  # res://ui/menus/rules_panel.gd
 const START_BG_TEXTURE_PATH := "res://run_system/assets/images/ui/start_screen/bottlecap_hunter_start_background_1920.png"
 const START_TITLE_TEXTURE_PATH := "res://run_system/assets/images/ui/start_screen/title_bottlecap_hunter.png"
 const START_DIVIDER_TEXTURE_PATH := "res://run_system/assets/images/ui/start_screen/divider_bottlecap.png"
-const START_LANGUAGE_BUTTON_PATH := "res://run_system/assets/images/ui/start_screen/icon_button_language.png"
+## Corner buttons (2026-11-28): yellow ship plaques like the ship top bar's gear.
+const START_LANGUAGE_ICON_PATH := "res://run_system/assets/images/ui_kit_lightline/icon_globe.png"
+const START_SETTINGS_ICON_PATH := "res://run_system/assets/images/ui_kit_lightline/icon_gear.png"
+const CORNER_BUTTON_SIZE := 76.0
+const CORNER_ICON_SIZE := 46.0
 ## Text on the cream shared kit panels (panel_textured / panel_hard_9slice).
 const PANEL_INK := T.PANEL_INK
 const PANEL_INK_SOFT := T.PANEL_INK_SOFT
+## Menu entries are ship console keys (owner, 2026-11-28): New Game is the yellow
+## key, the others mint. Caps come from tools/svg_icons/ship_kit.py at this size.
 const START_MENU_BUTTON_SIZE := Vector2(380, 80)
-const START_SETTINGS_BUTTON_PATH := "res://run_system/assets/images/ui/start_screen/icon_button_settings.png"
+## Room between stacked keys: a hovered cap lifts 12 px above its socket.
+const START_MENU_KEY_GAP := 24.0
+const MENU_KEY_RADIUS := 22
+## The cap's darker front band (ship_kit.py); words sit on the face above it.
+const MENU_KEY_FRONT := 12.0
 
 var _settings_layer: CanvasLayer = null
 ## The currently-open slot picker / saves manager (one at a time). ESC closes it.
 var _modal_layer: CanvasLayer = null
+
+
+## Ship skin (2026-11-28): the title screen is the company ship's bridge, so the
+## shared kit (save strip, slot picker, settings) uses the ship look while it is up.
+func _enter_tree() -> void:
+	T.kit_skin = "ship"
+
+
+func _exit_tree() -> void:
+	T.kit_skin = ""
 
 
 func _ready() -> void:
@@ -72,22 +94,33 @@ func _build_start_screen_concept() -> void:
 		_place_control(title, Rect2(120, 68, 1020, 130))
 	_place_image(START_DIVIDER_TEXTURE_PATH, Rect2(150, 326, 610, 92))
 
-	_place_control(_start_icon_button(START_LANGUAGE_BUTTON_PATH, _on_toggle_language), Rect2(1678, 28, 92, 92))
-	_place_control(_start_icon_button(START_SETTINGS_BUTTON_PATH, _on_settings), Rect2(1782, 28, 92, 92))
+	var corner := Vector2(CORNER_BUTTON_SIZE, CORNER_BUTTON_SIZE)
+	_place_control(
+		_start_corner_button("LanguageButton", START_LANGUAGE_ICON_PATH, _on_toggle_language),
+		Rect2(Vector2(1726, 28), corner)
+	)
+	_place_control(
+		_start_corner_button("SettingsButton", START_SETTINGS_ICON_PATH, _on_settings),
+		Rect2(Vector2(1820, 28), corner)
+	)
 
-	# Plate buttons: Start is the rust primary plate, the rest are cream plates.
-	var button_x := 246.0
-	var button_y := 430.0
-	var button_size := START_MENU_BUTTON_SIZE
-	var button_step := button_size.y + 16.0
-	var new_game := _start_menu_button(tr("MENU_NEW_GAME"), _on_new_game, "primary")
-	_place_control(new_game, Rect2(button_x, button_y, button_size.x, button_size.y))
-
-	var cont := _start_menu_button(tr("MENU_CONTINUE"), _on_continue)
-	cont.disabled = MetaProgress.most_recent_slot() == 0
-	_place_control(cont, Rect2(button_x, button_y + button_step, button_size.x, button_size.y))
-	_place_control(_start_menu_button(tr("MENU_SETTINGS"), _on_settings), Rect2(button_x, button_y + button_step * 2.0, button_size.x, button_size.y))
-	_place_control(_start_menu_button(tr("MENU_QUIT"), _on_quit), Rect2(button_x, button_y + button_step * 3.0, button_size.x, button_size.y))
+	# Console keys: New Game is the yellow key, the rest are mint keys.
+	var entries := [
+		["MenuNewGame", tr("MENU_NEW_GAME"), _on_new_game, true],
+		["MenuContinue", tr("MENU_CONTINUE"), _on_continue, false],
+		["MenuSettings", tr("MENU_SETTINGS"), _on_settings, false],
+		["MenuQuit", tr("MENU_QUIT"), _on_quit, false],
+	]
+	var key_pos := Vector2(246.0, 430.0)
+	for entry in entries:
+		var key := _start_menu_key(entry[0], entry[1], entry[2], entry[3])
+		_place_control(key, Rect2(key_pos, START_MENU_BUTTON_SIZE))
+		key_pos.y += START_MENU_BUTTON_SIZE.y + START_MENU_KEY_GAP
+	# Continue without a save: the grey key with its light off, sunk, soft words.
+	if MetaProgress.most_recent_slot() == 0:
+		var cont := get_node("MenuContinue") as Button
+		SHIP_KEY.set_disabled(cont, true, "console_menu_off")
+		(cont.get_node("Cap/KeyLabel") as Label).add_theme_color_override("font_color", Color(S.INK, 0.5))
 
 	_place_control(_start_save_info_button(), Rect2(44, 948, 380, 88))
 
@@ -121,49 +154,54 @@ func _load_texture(path: String) -> Texture2D:
 	return null
 
 
-func _start_menu_button(text: String, handler: Callable, role: String = "secondary") -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = START_MENU_BUTTON_SIZE
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_override("font", T.display_font(700))
-	button.add_theme_font_size_override("font_size", 32)
-	T.apply_action_button(button, role, Vector4(20, 10, 20, 12))
-	button.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
-	button.pressed.connect(handler)
-	return button
+## A title-menu entry: a ship console key with its word on the cap.
+func _start_menu_key(node_name: String, text: String, handler: Callable, primary: bool = false) -> Button:
+	var key := SHIP_KEY.build(
+		node_name, "console_menu_primary" if primary else "console_menu", MENU_KEY_RADIUS
+	)
+	var label := Label.new()
+	label.name = "KeyLabel"
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("font", T.display_font(700))
+	label.add_theme_font_size_override("font_size", 32)
+	label.add_theme_color_override("font_color", S.INK)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.offset_bottom = -MENU_KEY_FRONT  # centre on the face, above the front band
+	key.get_node("Cap").add_child(label)
+	key.pressed.connect(handler)
+	return key
 
 
-func _start_icon_button(texture_path: String, handler: Callable) -> Button:
+## Language / settings in the top-right corner: a yellow ship plaque with an icon,
+## the same button as the ship top bar's gear.
+func _start_corner_button(node_name: String, icon_path: String, handler: Callable) -> Button:
 	var button := Button.new()
+	button.name = node_name
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
-	button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	var hover := S.plaque_box(S.YELLOW.lightened(0.25))
+	button.add_theme_stylebox_override("normal", S.plaque_box(S.YELLOW))
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", hover)
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	button.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
-	button.pressed.connect(handler)
+	var center := CenterContainer.new()
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	button.add_child(center)
 	var icon := TextureRect.new()
-	icon.texture = _load_texture(texture_path)
-	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.name = "Icon"
+	icon.texture = _load_texture(icon_path)
+	icon.custom_minimum_size = Vector2(CORNER_ICON_SIZE, CORNER_ICON_SIZE)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(icon)
-	button.mouse_entered.connect(
-		func() -> void:
-			if not is_instance_valid(button) or button.disabled:
-				return
-			AudioManager.play_sfx("ui_hover")
-			icon.self_modulate = T.SKIN_HOVER_TINT
-	)
-	button.mouse_exited.connect(
-		func() -> void:
-			if is_instance_valid(button):
-				icon.self_modulate = Color.WHITE
-	)
+	center.add_child(icon)
+	button.mouse_entered.connect(func() -> void: AudioManager.play_sfx("ui_hover"))
+	button.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
+	button.pressed.connect(handler)
 	return button
 
 

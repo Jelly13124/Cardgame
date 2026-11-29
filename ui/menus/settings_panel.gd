@@ -126,7 +126,8 @@ static func add_key_controls(box: VBoxContainer) -> void:
 	box.add_child(reset)
 
 
-## A rust section title with a thin ink rule under it.
+## A section title (rust on paper, deep teal under the ship skin) with a thin ink
+## rule under it.
 static func section_header(key: String) -> Control:
 	var wrap := VBoxContainer.new()
 	wrap.add_theme_constant_override("separation", 4)
@@ -136,7 +137,7 @@ static func section_header(key: String) -> Control:
 	var title := Label.new()
 	title.text = TranslationServer.translate(key)
 	T.style_display(title, 22, 700)
-	title.add_theme_color_override("font_color", T.PANEL_HEADER)
+	title.add_theme_color_override("font_color", T.panel_header())
 	wrap.add_child(title)
 	var rule := ColorRect.new()
 	rule.color = Color(T.PANEL_INK, 0.35)

@@ -22,7 +22,7 @@ func _run() -> void:
 	var original_bounty_shelf_date: String = MetaProgress.bounty_shelf_date
 	Settings.language = "zh"
 	seed(20260714)
-	for building_id in ["forge", "clinic", "market", "outpost"]:
+	for building_id in ["forge", "clinic", "market"]:
 		# Main-page captures validate the complete accepted concepts, not a wall of
 		# tier locks. Upgrade-popover placement gets its own T1 capture below.
 		MetaProgress.buildings[building_id] = 3
@@ -61,7 +61,7 @@ func _run() -> void:
 	await _capture_viewport("res://tmp/home-base-icon-only-bounty.png")
 	print("[capture] overview saved")
 
-	for building_id in ["outpost", "clinic", "market"]:
+	for building_id in ["job_board", "clinic", "market"]:
 		home.call("_open_building_screen", building_id)
 		await _wait_frames(8)
 		var building_overlay := home.get_node_or_null("BuildingOverlay")
@@ -85,7 +85,7 @@ func _run() -> void:
 
 	# Separate captures prove every shared popup remains an overlay and never
 	# becomes a replacement page or changes the service-column layout.
-	for building_id in ["outpost", "clinic", "market"]:
+	for building_id in ["clinic", "market"]:
 		MetaProgress.buildings[building_id] = 1
 		home.call("_open_building_screen", building_id)
 		await _wait_frames(6)

@@ -26,17 +26,16 @@ UI_HOME_PERK_CYBER_CHARM,Charm Augment (+CHARM),魅力强化（+魅力）
 UI_HOME_PERK_LEVEL,Lv {cur}/{max},等级 {cur}/{max}
 UI_HOME_PERK_COST,Cost: {n} Caps,花费：{n} 瓶盖
 UI_HOME_PERK_MAX,MAX,满级
-UI_HOME_BLACKSMITH_TITLE,Blacksmith,铁匠铺
+UI_HOME_BLACKSMITH_TITLE,Workshop,改装台
 UI_HOME_BLACKSMITH_SCRAP,⚙ SCRAP: {n},⚙ 废料：{n}
 UI_HOME_BLACKSMITH_EMPTY,Stash is empty — extract gear from a run to dismantle or reforge it here.,仓库空空 —— 撤离带回装备后，方可在此拆解或重铸。
 UI_HOME_BLACKSMITH_DISMANTLE,Dismantle (+{n}),拆解（+{n}）
 UI_HOME_BLACKSMITH_REFORGE,Reforge ({n} Scrap),重铸（{n} 废料）
 UI_HOME_SCRAP,Scrap: {n},废料：{n}
 UI_HOME_BUILDINGS,BUILDINGS,建筑
-UI_BUILD_FORGE_NAME,Forge,铁匠铺
-UI_BUILD_CLINIC_NAME,Clinic,义体诊所
-UI_BUILD_MARKET_NAME,Market,黑市
-UI_BUILD_OUTPOST_NAME,Outpost,前哨站
+UI_BUILD_FORGE_NAME,Workshop,改装台
+UI_BUILD_CLINIC_NAME,Medical Bay,医疗舱
+UI_BUILD_MARKET_NAME,Company Shop,小卖部
 UI_BUILD_UNLOCK,Unlock — {n} Scrap,解锁 —— {n} 废料
 UI_BUILD_UPGRADE,Upgrade T{n} — {c} Scrap,升级 T{n} —— {c} 废料
 UI_BUILD_MAX,Max tier,已满级
@@ -48,34 +47,27 @@ UI_BUILD_PREVIEW_HEAD,Once unlocked:,解锁后可以：
 UI_BUILD_ACTION_UPGRADE_HEAD,Upgrade to Tier {n},升级到 T{n}
 UI_BUILD_UPGRADE_GENERIC,Raise this facility's tier to unlock more functions.,提升该设施等级，解锁更多功能。
 UI_BUILD_MAX_DESC,This facility is fully upgraded.,该设施已完全升级。
-UI_BUILD_FORGE_FLAVOUR,Salvage and reforge gear at the anvil.,在铁砧前拆解、重铸装备。
-UI_BUILD_FORGE_UNLOCK_DESC,Unlock the Forge to dismantle and craft equipment.,解锁铁匠铺，拆解并打造装备。
+UI_BUILD_FORGE_FLAVOUR,Salvage and reforge gear at the printer.,在打印机前拆解、重铸装备。
+UI_BUILD_FORGE_UNLOCK_DESC,Unlock the Workshop to dismantle and craft equipment.,解锁改装台，拆解并打造装备。
 UI_BUILD_FORGE_PREVIEW,"• Dismantle gear into scrap
 • Craft & reforge equipment
 • Higher tiers: reroll affixes, remove curses","• 拆解装备换取废料
 • 打造与重铸装备
 • 更高等级：重铸词缀、移除诅咒"
-UI_BUILD_CLINIC_FLAVOUR,Cybernetic clinic — permanent attribute perks.,义体诊所——永久属性强化。
-UI_BUILD_CLINIC_UNLOCK_DESC,Unlock the Clinic for permanent attribute & max-HP upgrades.,解锁义体诊所，获得永久属性与生命上限强化。
+UI_BUILD_CLINIC_FLAVOUR,Medical bay — permanent attribute perks.,医疗舱——永久属性强化。
+UI_BUILD_CLINIC_UNLOCK_DESC,Unlock the Medical Bay for permanent attribute & max-HP upgrades.,解锁医疗舱，获得永久属性与生命上限强化。
 UI_BUILD_CLINIC_PREVIEW,"• Buy attribute perks (STR/CON/INT/LCK/CHA)
 • Raise max HP
 • Higher tiers: bigger caps","• 购买属性强化（力/体/智/幸/魅）
 • 提升生命上限
 • 更高等级：更高强化上限"
-UI_BUILD_MARKET_FLAVOUR,Black market — buy tools and gear with Caps.,黑市——用瓶盖购买工具与装备。
-UI_BUILD_MARKET_UNLOCK_DESC,Unlock the Market to buy tools with Caps.,解锁黑市，用瓶盖购买工具。
+UI_BUILD_MARKET_FLAVOUR,Company shop — buy tools and gear with Caps.,小卖部——用瓶盖购买工具与装备。
+UI_BUILD_MARKET_UNLOCK_DESC,Unlock the Company Shop to buy tools with Caps.,解锁小卖部，用瓶盖购买工具。
 UI_BUILD_MARKET_PREVIEW,"• Buy tools with Caps
 • Higher tiers: equipment shop
 • Highest tier: refresh the stock","• 用瓶盖购买工具
 • 更高等级：装备商店
 • 最高等级：刷新库存"
-UI_BUILD_OUTPOST_FLAVOUR,"Forward outpost — prep Caps, discounts, difficulty, deck.",前哨站——准备资金、折扣、难度与卡组。
-UI_BUILD_OUTPOST_UNLOCK_DESC,Unlock the Outpost for run-prep upgrades & difficulty.,解锁前哨站，获得开局准备强化与难度选择。
-UI_BUILD_OUTPOST_PREVIEW,"• Starting Caps, discount, backpack & tool slots
-• Reward rerolls & difficulty (Ascension)
-• Higher tiers: safe cells, deck editor","• 起始瓶盖、折扣、背包与工具栏位
-• 奖励刷新与难度（飞升）
-• 更高等级：安全格、卡组编辑"
 UI_HOME_DAILY_TASKS,DAILY TASKS,每日任务
 UI_HOME_DAILY_REFRESH,Refresh: {time},刷新：{time}
 UI_HOME_DAILY_ATTACK_CARDS,Play {n} attack cards,使用{n}张攻击牌
@@ -101,7 +93,6 @@ UI_SHIP_REPAIR_BUTTON,Repair ({cost} Scrap),维修（{cost} 废料）
 UI_SHIP_REPAIR_SHORT,{n} Scrap short,还差 {n} 废料
 UI_SHIP_BOARD_TITLE,Bounties,悬赏任务
 UI_SHIP_BOARD_EMPTY,No bounties. Click the board to take one.,暂无悬赏，点任务板承接
-UI_SHIP_BOARD_BOARDED,Job board offline,任务板未启用
 UI_SHIP_BOARD_HINT,Job board: take bounties,任务板：承接悬赏
 UI_SHIP_DEPART,DEPART,出发
 UI_SHIP_DEPART_HINT,Choose a planet,选择星球
@@ -110,7 +101,7 @@ UI_SHIP_KEY_GALLERY,Database,数据库
 UI_SHIP_KEY_GALLERY_HINT,Card gallery,卡牌图鉴
 UI_SHIP_SCREEN_TARGET,Next stop,下一站
 UI_SHIP_SCREEN_RUNS,{n} jobs,出勤 {n} 次
-UI_SHIP_SCREEN_BEST,Best: Act {act},最佳：第 {act} 幕
+UI_SHIP_COMMAND_TITLE,Starting Caps,起始瓶盖
 UI_PLANET_TITLE,Choose a Planet,选择星球
 UI_PLANET_RUST_TOWN,Rust Town,锈土镇
 UI_PLANET_RUST_TOWN_DESC,First job: a western wasteland colony. Clear it to its boss.,第一份工作：西部废土殖民地。一路打到首领。

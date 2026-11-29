@@ -207,7 +207,7 @@ All loot lives in a single **20-cell backpack** where **Gold, Scrap, and equipme
 - **Equipment** — one item per cell.
 
 ### Death, safe cells, the base backpack, and permanent storage
-- **Death forfeits the entire run backpack AND equipped gear — EXCEPT "safe cells."** The first N cells are safe (base 2, +1 per Outpost safe-cells upgrade level); safe-cell equipment returns to the owned base backpack and safe-cell Scrap banks automatically.
+- **Death forfeits the entire run backpack AND equipped gear — EXCEPT "safe cells."** The first N cells are safe (base 2, +1 per reinforced-safe-cells upgrade level, bought in the ship's storage room); safe-cell equipment returns to the owned base backpack and safe-cell Scrap banks automatically.
 - **Extract / final victory** banks currencies only. Carried equipment returns to the owned base backpack (`RunManager.pending_loadout`) and worn equipment returns to the owned base slots (`pending_equipped`).
 - The permanent stash (`MetaProgress.stash`) is storage only. It changes only through an explicit player drag between StashWindow and the base backpack/slots; settlement, Market purchases, Forge crafting, and bounty equipment do not auto-store gear.
 
@@ -241,7 +241,7 @@ progress only — no reward seals or refresh countdown; see "Bounty System" belo
 (stash), Character (hero headshot) and Gallery (card codex — see "Card Gallery" below).
 **Two** meta-currencies fund the base:
 **Scrap** (Forge services + **building unlocks/tier-ups**) and **Caps** (Clinic / Market services +
-Outpost permanent upgrades). See `meta_progress.gd` `BUILDING_DEFS`
+the permanent upgrades sold in the ship rooms). See `meta_progress.gd` `BUILDING_DEFS`
 + `building_cost_currency()`.
 
 **Windowed UI (2026-07-02/03 refactor).** The base uses Diablo-style **draggable,
@@ -254,7 +254,7 @@ storage — gear must be dragged stash→backpack to be carried/equipped (equip 
 stash payloads), backpack→stash to store; at base the backpack grid IS the next-run carry
 list (`pending_loadout`). Clicking the **Forge** opens the **ForgeWindow** (craft /
 dismantle / reforge / curse as 4 tabs) beside the character window — cross-window drag.
-ESC closes the topmost window. Clinic / Market / Outpost still open fullscreen pages. The
+ESC closes the topmost window. Clinic / Market and the job board still open fullscreen pages. The
 former Warehouse building was **removed** (loadout → CharacterWindow+StashWindow; resource
 conversion → Market T3; stash cap flat 25).
 
@@ -269,8 +269,8 @@ Forge uses the same popover but keeps its distinct workbench header composition.
 |---|---|
 | **Forge (锻造)** | Draggable 4-tab window (lightline icon-tabs): dismantle → Scrap incl. **bulk dismantle by rarity** (confirm dialog; set/cursed gear excluded); craft / reforge / curse (tier-gated, Scrap) |
 | **Clinic (诊所)** | Caps-bought permanent attribute perks + a Max-HP perk (tier raises the cap) |
-| **Market (黑市)** | Caps tool shop + stock refresh (T1); Caps equipment shop (T2); resource conversion **Caps↔Scrap** bidirectional (T3). All non-curse, non-basic cards are draftable by default — no card-unlock system. _(The daily bounty shelf moved to the Outpost 2026-07-07.)_ |
-| **Outpost (前哨站)** | **Bounty center** (T1, see "Bounty System"): daily shelf, taking is **FREE**, max 3 held; **safe cells** (T2); Caps **permanent upgrades** (T3): starting gold / backpack size / reward-reroll tokens / tool slots. _(The starter-deck editor and in-run shop-discount upgrade were **removed** 2026-07-07; the difficulty selector lives above the home-screen START button, not in any building.)_ |
+| **Market (小卖部)** | Caps tool shop + stock refresh (T1); Caps equipment shop (T2); resource conversion **Caps↔Scrap** bidirectional (T3). All non-curse, non-basic cards are draftable by default — no card-unlock system. _(The daily bounty shelf moved to the Outpost 2026-07-07.)_ |
+| **Outpost (retired 2026-11-28)** | No longer a building. Bounties: the bridge **job board** (任务板) is always open, daily shelf, taking is **FREE**, max 3 held. Its Caps **permanent upgrades** moved into the ship rooms with no building gate: safe cells + backpack size in **storage**, starting Caps on the bridge **command terminal**, reward-reroll tokens in the **company shop**, tool slots in the **workshop**. Profile schema v4 refunds the Scrap spent on it (70 / 170 / 350 by tier). _(The starter-deck editor and in-run shop-discount upgrade were **removed** 2026-07-07; the difficulty selector lives on planet select.)_ |
 
 ### Rules
 - **Building unlocks and tier-ups both cost Scrap** (`building_cost_currency()`).
@@ -283,21 +283,21 @@ Forge uses the same popover but keeps its distinct workbench header composition.
 
 ## Bounty System (悬赏契约)
 
-Contracts are taken for free at the **Outpost**. Held contracts show on the
+Contracts are taken for free at the bridge **job board**. Held contracts show on the
 home-base **bounty board** (bottom-left) with live progress. Contract data:
 `content/bounties/{bounty_id}.json` (validated by `validate_bounty` in
 `data_validator.gd` — the schema is `id / title / objective{type,count} / reward /
 tier [, price]`; `price` is a legacy optional field, **ignored at runtime**). Catalog
 page: `docs/catalog_html/bounties.html`.
 
-### Daily outpost shelf (T1 `bounties`)
-- Every local-date change rerolls a **3-contract shelf** at the Outpost — **all free to
+### Daily job-board shelf
+- Every local-date change rerolls a **3-contract shelf** on the job board — **all free to
   take** (no Caps price, no once-per-day free-claim cap). The roll is seeded with the
   date, so re-entering on the same day keeps the same shelf; already-held ids are excluded.
-- The shelf refresh runs on base entry AND outpost entry (`refresh_bounty_shelf_if_stale`).
+- The shelf refresh runs on base entry AND job-board entry (`refresh_bounty_shelf_if_stale`).
 
 ### Holding & settling
-- **Max 3 held** contracts (board full ⇒ the outpost's take buttons grey out). Held contracts **never
+- **Max 3 held** contracts (board full ⇒ the job board's take buttons grey out). Held contracts **never
   expire** — they stay on the board until completed (the daily reroll never touches them).
 - Progress ticks **only while a run is active** (RunManager's typed run events gate on
   `is_run_active`); base/menu activity never counts.
@@ -534,10 +534,10 @@ Function reference: `docs/building-screens-functions.md`.
 - ✅ **Forge window rebuilt to concept**: 4 icon-tabs + vertical **bulk dismantle by rarity**
   (all/common/uncommon/rare with confirm dialog; **set + cursed gear excluded**).
   Every Forge action consumes or mutates the owned base backpack; the Forge never reads the stash.
-- ✅ **Outpost**: daily bounty shelf,
-  taking is **FREE** (`price` now optional/ignored in `validate_bounty`); safe cells (T2);
-  Caps permanent upgrades (T3): starting gold / backpack / reward-reroll tokens / tool
-  slots. The difficulty selector stays above the home START button.
+- ✅ **Job board** (the retired Outpost, 2026-11-28): daily bounty shelf,
+  taking is **FREE** (`price` now optional/ignored in `validate_bounty`). The Caps
+  permanent upgrades (starting Caps / backpack / reward-reroll tokens / tool slots / safe
+  cells) are sold in the ship rooms with no building gate.
 - ✅ **Market**: tools T1 / equipment T2 / Caps↔Scrap conversion T3.
 - ✅ **Clinic**: reskinned to concept (lightline cards/rows; logic unchanged).
 
@@ -545,7 +545,7 @@ Function reference: `docs/building-screens-functions.md`.
 - ✅ **Meta currencies**: `MetaProgress` persists only Caps and Scrap.
 - ✅ **Two-currency mapping**: building **unlocks and tier-ups cost Scrap**
   (`unlock_building`/`upgrade_building`; `building_cost_currency(id)` always returns
-  `"scrap"` for building actions), while Outpost permanent upgrades cost Caps.
+  `"scrap"` for building actions), while the permanent upgrades in the ship rooms cost Caps.
 - ✅ **In-run Scrap**: battle drops + `total_run_scrap()` +
   `add_scrap_to_backpack()` bank to `MetaProgress.scrap` on extract/victory (same risk/reward,
   backpack cell kind `"scrap"`).
@@ -584,8 +584,8 @@ Function reference: `docs/building-screens-functions.md`.
 
 ### ✅ Phase 4 — Base Building & Meta-Progression
 - ✅ Caps and Scrap persist through `MetaProgress` in the active save slot.
-- ✅ Four tiered buildings provide Forge, Clinic, Market, and Outpost services.
-- ✅ Building unlocks and tier-ups spend Scrap; Clinic, Market, and Outpost permanent upgrades spend Caps.
+- ✅ Three tiered buildings provide Forge, Clinic and Market services; the job board and the room upgrades need no building.
+- ✅ Building unlocks and tier-ups spend Scrap; Clinic and Market services and the room permanent upgrades spend Caps.
 - ✅ Death routes to home base and preserves only safe-cell contents from the run backpack.
 - ✅ Hero JSON schema + dynamic loader: content/characters/*.json (cowboy_bill); `ui/battle/player_view.gd` reads sprite/tint/stats from RunManager.current_hero_data
 - ✅ Hero selection and loadout management live in the CharacterWindow.
@@ -631,7 +631,7 @@ Function reference: `docs/building-screens-functions.md`.
 - ✅ **Forge (铁匠铺) bench**: the backpack-only workbench includes a vertical
   bulk-dismantle list. Drag gear from CharacterWindow,
   then Dismantle/Reforge/Curse it in place; Craft adds the result to the base backpack.
-- ✅ **Tools**: `tool_slots()` has **1 base slot** plus Outpost Tool Rack and relic bonuses. Tools are
+- ✅ **Tools**: `tool_slots()` has **1 base slot** plus the workshop's Tool Rack and relic bonuses. Tools are
   **held in the backpack** (`{"kind":"tool"}` cells) and **equipped** into a slot from the
   character panel (`ui/windows/character_window.gd`: 工具槽 row + click-to-equip). New relic **Tool Belt**
   (`tool_belt`, +1 tool slot — `tool_slots` passive relic effect).
@@ -672,7 +672,8 @@ Function reference: `docs/building-screens-functions.md`.
 
 ### ✅ Phase 13 — Bounty system + card gallery
 - ✅ **Bounty contracts** (see "Bounty System" section): 10 JSON contracts in
-  `content/bounties/` + `validate_bounty` schema; daily date-seeded free Outpost
+  `content/bounties/` + `validate_bounty` schema; daily date-seeded free job-board
+
   shelf; max-3 bounty board on the home base; 6 in-run bounty events (attack plays, gold
   into backpack, kills, elites/boss, extraction, campfire upgrades); instant settle with
   Caps, Scrap, or equipment rewards.

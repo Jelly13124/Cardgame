@@ -1,4 +1,4 @@
-## Market (黑市) building screen, re-skinned to the 2026-07-07 "lightline"
+## Market (小卖部, the company shop) building screen, re-skinned to the 2026-07-07 "lightline"
 ## concept — the exact five-tool layout approved on 2026-07-14:
 ##   工具货架 (T1 tool_shop)        — 5 full-height product cards, large icon,
 ##                                    centered name + compact olive Caps plaque.
@@ -17,8 +17,9 @@
 ## cost, conversion math/handlers, and tier gating via
 ## `_locked_section` are all the pre-reskin code paths.
 ##
-## The bounty shelf moved to the OUTPOST in the 2026-07-07 redesign; the Market
-## no longer has a bounty section. The base card-unlock/card-shop system was
+## The bounty shelf lives on the bridge job board; the Market has no bounty
+## section. Since 2026-11-28 the clerk's column also sells the reward reroll
+## upgrade (it was the Outpost's), with no tier gate. The base card-unlock/card-shop system was
 ## removed (Phase A refactor) — the Market doesn't sell cards.
 ##
 ## Shared panel artwork comes from the common theme; item art retains spacers /
@@ -36,6 +37,9 @@ const EQUIP_TOOLTIP := preload("uid://c6r8gr4gvx8ts")  # res://ui/common/equip_t
 ## other resolutions without changing the internal proportions.
 const CONTENT_MIN_HEIGHT := 869.0
 const MERCHANT_SCENE_WIDTH := 456.0
+const SHIP_UPGRADE_ROW = preload("uid://bikny7rn7j0ik")  # res://ui/common/ship_upgrade_row.gd
+## Reward reroll tokens, a permanent upgrade sold at the shop (was the Outpost's).
+const REROLL_UPGRADE_ID := "base:reroll_tokens"
 const TOOL_SECTION_HEIGHT := 329.0
 const EQUIP_SECTION_HEIGHT := 367.0
 const CONVERT_SECTION_HEIGHT := 169.0
@@ -120,12 +124,21 @@ func _populate(container: VBoxContainer) -> void:
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	container.add_child(columns)
 
+	# Left column: the clerk's spot, with the reward-reroll upgrade at its foot
+	# (2026-11-28: the company shop sells it now that the Outpost is gone).
+	var merchant_column := VBoxContainer.new()
+	merchant_column.name = "MarketMerchantColumn"
+	merchant_column.custom_minimum_size = Vector2(MERCHANT_SCENE_WIDTH, CONTENT_MIN_HEIGHT)
+	merchant_column.size_flags_horizontal = Control.SIZE_FILL
+	merchant_column.add_theme_constant_override("separation", 12)
+	merchant_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	columns.add_child(merchant_column)
 	var merchant_space := Control.new()
 	merchant_space.name = "MarketMerchantSceneSpacer"
-	merchant_space.custom_minimum_size = Vector2(MERCHANT_SCENE_WIDTH, CONTENT_MIN_HEIGHT)
-	merchant_space.size_flags_horizontal = Control.SIZE_FILL
+	merchant_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	merchant_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	columns.add_child(merchant_space)
+	merchant_column.add_child(merchant_space)
+	merchant_column.add_child(SHIP_UPGRADE_ROW.new(REROLL_UPGRADE_ID, "icon_refresh"))
 
 	var services := VBoxContainer.new()
 	services.name = "MarketServiceColumn"

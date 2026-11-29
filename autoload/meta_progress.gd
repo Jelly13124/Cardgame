@@ -3,7 +3,7 @@
 ## The profile shape lives in core/meta/profile_state.gd and is serialized by
 ## core/save/profile_save.gd.
 ##   - caps: current spendable Caps currency (the "money" currency — market/clinic
-##     services, outpost permanent upgrades, run banking)
+##     services, permanent upgrades, run banking)
 ##   - scrap: current spendable Scrap currency (the "salvage" currency — earned by
 ##     dismantling equipment at the forge + battle drops; spent on reforging and
 ##     every building unlock/tier-up). The old third "Core" currency was removed 2026-07-07;
@@ -130,10 +130,10 @@ signal buildings_changed
 ## granted + removed from active_bounties). UI shows the completion toast.
 signal bounty_completed(bounty_id: String)
 ## Emitted whenever bounty state changes (shelf reroll, take, progress,
-## settle) so the bounty board / outpost shelf rebuild.
+## settle) so the bridge job board and its bounty shelf rebuild.
 signal bounties_changed
 
-## "Money" currency. Spent at market/clinic and on outpost permanent
+## "Money" currency. Spent at market/clinic and on the permanent
 ## upgrades; earned via run banking (extract/victory) + contract rewards.
 ## The profile's persisted state (core/meta/profile_state.gd); the fields below
 ## forward to it.
@@ -202,7 +202,7 @@ var stash: Array:
 		return profile.stash
 	set(v):
 		profile.stash = v
-## Buildings refactor (4 clickable base buildings). building_id → tier int
+## Buildings refactor (3 base buildings with tiers). building_id → tier int
 ## (0=locked, 1=unlocked, 2, 3). Persisted; back-compat default {}. Stale ids
 ## from old saves (e.g. the removed warehouse) are kept but harmless — no live
 ## code looks their tier up anymore.
@@ -219,7 +219,7 @@ var active_bounties: Array:
 		return profile.active_bounties
 	set(v):
 		profile.active_bounties = v
-## Today's outpost bounty shelf: bounty ids on offer (BOUNTY_SHELF_SIZE per day,
+## Today's bounty shelf on the job board: bounty ids on offer (BOUNTY_SHELF_SIZE per day,
 ## every contract is FREE to take). Rerolled when the local date changes
 ## (deterministic per date — same day, same shelf).
 var bounty_shelf: Array:
@@ -269,7 +269,7 @@ const CYBER_HP_PERK := "cyber_hp"
 const CYBER_HP_PER_LEVEL := 5
 ## Clinic perk level cap once the clinic reaches T3 (high_cap).
 const HIGH_PERK_CAP := 5
-## --- Buildings refactor: single source of truth for the 4 base buildings ---
+## --- Buildings refactor: single source of truth for the 3 base buildings ---
 ## Each entry: unlock_cost (SCRAP to go locked→T1), tier_costs ([T2 cost, T3 cost]
 ## in CAPS), functions (function key → minimum tier that gates it). Numbers are
 ## [tunable] — unchanged from the pre-Core-removal values; the currency SEMANTICS
@@ -293,19 +293,9 @@ const BUILDING_DEFS := {
 		"tier_costs": [140, 240],
 		"functions": {"tool_shop": 1, "equip_shop": 2, "resource_convert": 3},
 	},
-	# 2026-07-07 redesign: bounties moved here from the market (taking is FREE);
-	# deck_editor + discount removed; difficulty lives on the home START cluster.
-	"outpost":
-	{
-		"unlock_cost": 70,
-		"tier_costs": [100, 180],
-		"functions":
-		{
-			"bounties": 1,
-			"safe_cells": 2,
-			"permanent_upgrades": 3,
-		},
-	},
+	# The Outpost building is gone (2026-11-28): bounties are free on the bridge
+	# job board and its permanent upgrades are bought in the ship rooms with no
+	# building gate. profile_save.gd v3→v4 refunds the Scrap spent on it.
 }
 ## Building tier bounds. Tier 0 = locked, MAX_BUILDING_TIER = fully upgraded.
 const MAX_BUILDING_TIER := 3
@@ -330,9 +320,9 @@ const PROFILE_STATE = preload("uid://1lid0vwtvi7n")  # res://core/meta/profile_s
 const MODEL_DB = preload("uid://8k42t37sefpw")  # res://core/content/model_db.gd
 const PROFILE_SAVE = preload("uid://cox1wehu1m6on")  # res://core/save/profile_save.gd
 const CONTENT_ID_MIGRATION = preload("uid://27jpcb0ubw68")  # res://core/save/content_id_migration.gd
-## Max held contracts; the outpost shelf refuses takes beyond this.
+## Max held contracts; the bounty shelf refuses takes beyond this.
 const MAX_ACTIVE_BOUNTIES := 3
-## Contracts on the outpost shelf per day (all free to take).
+## Contracts on the bounty shelf per day (all free to take).
 const BOUNTY_SHELF_SIZE := 3
 
 
@@ -518,7 +508,7 @@ func is_building_unlocked(id: String) -> bool:
 
 
 ## Every building unlock and tier-up spends Scrap. Caps remain the service and
-## permanent-upgrade currency inside buildings such as the Outpost.
+## permanent-upgrade currency in the ship rooms.
 func building_cost_currency(_id: String) -> String:
 	return "scrap"
 
@@ -843,7 +833,7 @@ func can_purchase(id: String, definition: Dictionary) -> bool:
 	return caps >= int(tiers[lvl].get("cost", 999999))
 
 
-## Buy the next tier of a base upgrade (outpost permanent upgrades). Spends CAPS
+## Buy the next tier of a base upgrade (permanent upgrades). Spends CAPS
 ## (was Core before the Core-removal refactor). Cost numbers unchanged [tunable].
 func purchase_upgrade(id: String, definition: Dictionary) -> bool:
 	if not can_purchase(id, definition):
@@ -899,7 +889,7 @@ func _bounty_pool_ids() -> Array:
 	return Array(MODEL_DB.ids("bounty"))
 
 
-## Reroll the outpost shelf when the LOCAL date differs from the stored one
+## Reroll the bounty shelf when the LOCAL date differs from the stored one
 ## (spec §2.2: real-time daily refresh; held contracts are never touched).
 ## Deterministic per date — the roll RNG is seeded with hash(date string), so
 ## re-entering on the same day keeps the same shelf. Ids already held are

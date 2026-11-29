@@ -4,11 +4,14 @@ extends Node
 ## only the repair panel, repairing opens the room, Esc returns to the bridge,
 ## fast tab clicks leave no half-open room, bounty notes show progress, and the
 ## base draws its panels with the ship kit only while it is on screen.
+## 2026-11-28 (Outpost retired): the job board is always open, the bridge's
+## command terminal sells starting Caps, and storage sells the safe-cell and
+## backpack upgrades, all with no building gate.
 
 const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/test_save_root.gd
 const HOME_BASE = preload("uid://c6bvuu6kbx0pq")  # res://ui/base/home_base_scene.tscn
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
-const BRIDGE_ROOM = preload("uid://dxtsb1vqvcikv")  # res://ui/base/bridge_room.gd
+const SHIP_KEY = preload("uid://i0u4tyxxpo2v")  # res://ui/common/ship_console_key.gd
 const S = preload("uid://fkx0uegvv1ot")  # res://ui/common/theme/ship_theme.gd
 
 var failures: PackedStringArray = []
@@ -50,11 +53,13 @@ func _press_escape() -> void:
 
 
 func _run() -> void:
-	for key in ["buildings", "scrap", "caps", "active_bounties", "bounty_shelf", "bounty_shelf_date"]:
+	for key in ["buildings", "scrap", "caps", "upgrades", "active_bounties", "bounty_shelf", "bounty_shelf_date"]:
 		var value = MetaProgress.get(key)
 		_saved[key] = value.duplicate(true) if value is Dictionary or value is Array else value
 	RunManager.is_run_active = false
-	MetaProgress.buildings = {"outpost": 1}
+	MetaProgress.buildings = {}
+	MetaProgress.upgrades = {}
+	MetaProgress.caps = 0
 	MetaProgress.scrap = 0
 	MetaProgress.bounty_shelf_date = Time.get_date_string_from_system()
 	MetaProgress.active_bounties = [{"id": "base:elite_purge", "progress": 1}]
@@ -79,14 +84,14 @@ func _run() -> void:
 	# Pressable keys (2026-11-27): the cap sinks on press and springs back exactly.
 	var depart_key := home.find_child("DepartHotspot", true, false) as Button
 	var cap := depart_key.get_node_or_null("Cap") as Control if depart_key != null else null
-	_expect(cap != null and is_equal_approx(cap.position.y, -BRIDGE_ROOM.CAP_LIFT), "the depart key rests lifted")
+	_expect(cap != null and is_equal_approx(cap.position.y, -SHIP_KEY.CAP_LIFT), "the depart key rests lifted")
 	if cap != null:
 		depart_key.button_down.emit()
 		await get_tree().create_timer(0.1).timeout
-		_expect(cap.position.y > -BRIDGE_ROOM.CAP_LIFT + 4.0, "pressing sinks the depart key")
+		_expect(cap.position.y > -SHIP_KEY.CAP_LIFT + 4.0, "pressing sinks the depart key")
 		depart_key.button_up.emit()
 		await get_tree().create_timer(0.4).timeout
-		_expect(is_equal_approx(cap.position.y, -BRIDGE_ROOM.CAP_LIFT) and cap.modulate == Color.WHITE,
+		_expect(is_equal_approx(cap.position.y, -SHIP_KEY.CAP_LIFT) and cap.modulate == Color.WHITE,
 			"releasing springs the key back to rest")
 	# Console (2026-11-27): one depart button plus two keys; no bottom-right buttons.
 	_expect(home.find_child("CharacterKey", true, false) is Button, "the console has the staff-file key")
@@ -105,6 +110,22 @@ func _run() -> void:
 		var progress := notes[0].find_child("NoteProgress", true, false) as Label
 		var target := int(MetaProgress.get_bounty_data("base:elite_purge").get("objective", {}).get("count", 1))
 		_expect(progress != null and progress.text == "1/%d" % target, "the note shows live progress")
+
+	# Command terminal (screen B): starting Caps, bought with Caps, no gate.
+	var command_buy := home.find_child("CommandBuyButton", true, false) as Button
+	_expect(command_buy != null and command_buy.disabled, "the command terminal sells starting Caps, greyed when broke")
+	MetaProgress.caps = 500
+	MetaProgress.emit_signal("caps_changed", MetaProgress.caps)
+	await _frames(2)
+	command_buy = home.find_child("CommandBuyButton", true, false) as Button
+	_expect(command_buy != null and not command_buy.disabled, "enough Caps lights the buy key")
+	if command_buy != null:
+		command_buy.pressed.emit()
+		await _frames(2)
+	_expect(MetaProgress.get_upgrade_level("base:command_center") == 1 and MetaProgress.caps == 450,
+		"buying on the terminal raises starting Caps one level for 50 Caps")
+	var effect := home.find_child("CommandEffect", true, false) as Label
+	_expect(effect != null and effect.text == "+50 → +120", "the terminal shows the bonus now and next: %s" % (effect.text if effect else "-"))
 
 	# Locked room -> repair panel only.
 	home.call("select_room", "medical")
@@ -157,6 +178,10 @@ func _run() -> void:
 	var wl := home.get_node_or_null("WindowLayer")
 	_expect(wl != null and wl.get_node_or_null("ForgeWindow") == null, "a fast switch leaves no forge window")
 	_expect(wl != null and wl.get_node_or_null("StashWindow") != null, "storage opens the stash window")
+	var strip := wl.find_child("StorageUpgradeStrip", true, false) if wl != null else null
+	_expect(strip != null and strip.find_child("UpgradeRow_blacksmith", false, false) != null
+		and strip.find_child("UpgradeRow_backpack", false, false) != null,
+		"storage sells the safe-cell and backpack upgrades")
 	if wl != null:
 		var bottom := home.get_viewport().get_visible_rect().size.y
 		for window_name in ["StashWindow", "CharacterWindow"]:
@@ -169,17 +194,23 @@ func _run() -> void:
 	_expect(home.get_node_or_null("WindowLayer") == null, "the bridge has no room windows left")
 	_expect(home.find_child("BridgeRoom", true, false).visible, "the bridge is visible again")
 
-	# Locked outpost: the board offers the repair panel.
-	MetaProgress.buildings.erase("outpost")
-	MetaProgress.emit_signal("buildings_changed")
-	await _frames(2)
-	var boarded := home.find_child("JobBoardBoarded", true, false) as Control
-	_expect(boarded != null and boarded.visible, "a locked outpost shows the board offline")
+	# The job board is always open (no Outpost to repair): it opens the bounty
+	# shelf over the bridge, with no building upgrade button, and Esc closes it.
+	_expect(home.find_child("JobBoardBoarded", true, false) == null, "the job board is never offline")
 	(home.find_child("JobBoard", true, false) as Button).pressed.emit()
-	await _frames(2)
-	_expect(home.get_node_or_null("BoardRepairLayer") != null, "clicking the offline board offers repair")
+	await _frames(3)
+	var board_overlay := home.get_node_or_null("BuildingOverlay")
+	_expect(board_overlay != null and board_overlay.find_child("JobBoardBountyPanel", true, false) != null,
+		"clicking the board opens the bounty shelf with nothing to repair")
+	if board_overlay != null:
+		var board_upgrade := board_overlay.find_child("BuildingUpgradeButton", true, false) as Control
+		_expect(board_upgrade != null and not board_upgrade.visible, "the job board has no building upgrade")
+		var title := board_overlay.find_child("BuildingTopBarTitle", true, false) as Label
+		_expect(title != null and title.text == tr("UI_SHIP_BOARD_TITLE"), "the board screen is titled Bounties")
 	await _press_escape()
-	_expect(home.get_node_or_null("BoardRepairLayer") == null, "Esc closes the board repair panel")
+	await _frames(2)
+	_expect(home.get_node_or_null("BuildingOverlay") == null and home.get("current_room") == "bridge",
+		"Esc closes the bounty shelf and stays on the bridge")
 
 	_expect(T.kit_skin == "ship", "the base sets the ship kit skin")
 	home.queue_free()

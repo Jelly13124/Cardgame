@@ -325,8 +325,9 @@ func _test_accepted_building_surfaces(home: Node) -> void:
 	var npc_hooks := {
 		"clinic": "ClinicCyberDoctorArt",
 	}
-	for building_id in ["clinic", "market", "outpost"]:
-		MetaProgress.buildings[building_id] = 3
+	for building_id in ["clinic", "market", "job_board"]:
+		if MetaProgress.BUILDING_DEFS.has(building_id):
+			MetaProgress.buildings[building_id] = 3
 		MetaProgress.emit_signal("buildings_changed")
 		home.call("_open_building_screen", building_id)
 		await _frames(5)
@@ -352,6 +353,9 @@ func _test_accepted_building_surfaces(home: Node) -> void:
 				overlay.find_child("MarketMerchantSceneSpacer", true, false) is Control,
 				"market reserves the concept's left merchant scene inside the baked background"
 			)
+			var reroll_row := overlay.find_child("UpgradeRow_reroll_tokens", true, false)
+			_expect(reroll_row != null and reroll_row.get_parent().name == "MarketMerchantColumn",
+				"the shop sells reward reroll tokens at the foot of the clerk's column")
 			_expect(
 				overlay.find_child("MarketMutantVendorArt", true, false) == null,
 				"market does not layer a second merchant over the baked merchant-and-counter background"
@@ -428,7 +432,9 @@ func _test_accepted_building_surfaces(home: Node) -> void:
 					and _uses_shared_skin(conversion_row.get_theme_stylebox("panel")),
 					"each market conversion row uses the shared exchange-row texture"
 				)
-			var price_buttons := _concept_price_buttons(overlay)
+			# Shelf offers only: the reroll upgrade row under the clerk has its own
+			# icon-first Caps button (ship_upgrade_row.gd).
+			var price_buttons := _concept_price_buttons(overlay.find_child("MarketServiceColumn", true, false))
 			_expect(
 				price_buttons.size() == 10,
 				"market renders one compact concept price plaque for every real offer"
@@ -477,16 +483,15 @@ func _test_accepted_building_surfaces(home: Node) -> void:
 					"market equipment exit hides only its own tooltip"
 				)
 		else:
+			# The bridge job board (the retired Outpost's bounty shelf): bounties only.
+			_expect(overlay.find_child("JobBoardBountyPanel", true, false) != null, "the job board shows the bounty shelf")
+			for gone in ["OutpostPermanentPanel", "OutpostSafePanel"]:
+				_expect(overlay.find_child(gone, true, false) == null, "the job board no longer carries %s" % gone)
 			_expect(
-				overlay.find_child("OutpostRobotCommanderArt", true, false) == null,
-				"outpost deliberately keeps the service layout NPC-free"
+				overlay.find_children("JobBoardPoster_*", "PanelContainer", true, false).size() == 3,
+				"the job board renders the three free bounty posters in one row"
 			)
-			for hook in ["OutpostPermanentPanel", "OutpostBountyPanel", "OutpostSafePanel"]:
-				_expect(overlay.find_child(hook, true, false) != null, "outpost exposes %s" % hook)
-			_expect(
-				overlay.find_children("OutpostBountyPoster_*", "PanelContainer", true, false).size() == 3,
-				"outpost renders the three free bounty posters in one row"
-			)
+
 		if is_instance_valid(overlay):
 			overlay.queue_free()
 		await _frames(2)

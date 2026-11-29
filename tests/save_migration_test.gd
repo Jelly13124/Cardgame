@@ -41,6 +41,7 @@ func _run() -> void:
 	_test_run_v3()
 	_test_meta_v1()
 	_test_meta_v2()
+	_test_meta_v3_outpost_refund()
 	_test_backup_once()
 	await _test_load_run_end_to_end()
 	_test_no_read_time_conversion()
@@ -124,7 +125,7 @@ func _test_run_v3() -> void:
 
 func _test_meta_v1() -> void:
 	var meta := PROFILE_SAVE.migrate(_fixture(META_V1))
-	_expect(int(meta["schema_version"]) == 3 and not meta.has("content_v"), "profile reaches schema v3")
+	_expect(int(meta["schema_version"]) == PROFILE_SAVE.CURRENT and not meta.has("content_v"), "profile reaches the current schema")
 	_expect(meta["upgrades"] == {"base:backpack": 2.0, "base:blacksmith": 1.0}, "upgrade keys migrated, removed upgrade erased: %s" % [meta["upgrades"]])
 	_expect(int(meta["caps"]) == 170, "the removed upgrade's Caps are refunded (120 + 50): %s" % meta["caps"])
 	_expect(meta["stash"].size() == 2 and meta["stash"].all(_is_instance), "every stash entry is an instance")
@@ -136,7 +137,8 @@ func _test_meta_v1() -> void:
 	_expect(meta["cards_seen"] == {"base:reload": true, "base:hemorrhage": true}, "codex migrated")
 	_expect(meta["run_history"][0]["hero_id"] == "base:cowboy_bill", "history hero migrated")
 	_expect(int(meta["buildings"].get("blacksmith", 0)) == 1, "building ids are not content and stay as they are")  # bare-ok: v1 legacy id
-	_expect(int(meta["buildings"].get("outpost", 0)) == 2, "the legacy blacksmith upgrade seeds the Outpost at tier 2")
+	_expect(not meta["buildings"].has("outpost"), "the legacy blacksmith upgrade no longer seeds the retired Outpost")
+	_expect(int(meta["scrap"]) == int(_fixture(META_V1)["scrap"]), "no Outpost refund for a save that never built it")
 	_expect(PROFILE_SAVE.migrate(meta) == meta, "migrating a current profile is the identity")
 
 
@@ -156,6 +158,25 @@ func _test_meta_v2() -> void:
 	_expect(FileAccess.file_exists(probe + ".v2.bak"), "the backup is named after the source version")
 	_expect(meta["stash"].all(_is_instance), "every stash entry is an instance")
 	_expect(int(meta["caps"]) == int(raw["caps"]), "no refund without removed upgrades")
+
+
+## v3 → v4 (2026-11-28): the Outpost building is retired. The Scrap spent on it
+## comes back by tier (70 / 170 / 350) and the upgrades bought there stay.
+func _test_meta_v3_outpost_refund() -> void:
+	for tier in [1, 2, 3]:
+		var raw := {
+			"schema_version": 3, "scrap": 5, "caps": 40,
+			"buildings": {"outpost": tier, "forge": 2},
+			"upgrades": {"base:blacksmith": 2, "base:backpack": 1},
+		}
+		var meta := PROFILE_SAVE.migrate(raw)
+		var want: int = 5 + [0, 70, 170, 350][tier]
+		_expect(not meta["buildings"].has("outpost"), "the Outpost is gone at tier %d" % tier)
+		_expect(int(meta["buildings"]["forge"]) == 2, "other buildings keep their tier")
+		_expect(int(meta["scrap"]) == want, "Outpost T%d refunds %d Scrap: %s" % [tier, want - 5, meta["scrap"]])
+		_expect(int(meta["caps"]) == 40 and meta["upgrades"] == raw["upgrades"], "Caps and bought upgrades are kept")
+	var plain := PROFILE_SAVE.migrate({"schema_version": 3, "scrap": 9, "buildings": {"clinic": 1}})
+	_expect(int(plain["scrap"]) == 9 and plain["buildings"] == {"clinic": 1}, "a save without an Outpost is untouched")
 
 
 func _test_backup_once() -> void:

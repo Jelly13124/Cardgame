@@ -7,8 +7,8 @@ UI_FORGE_EMPTY,"Stash is empty — extract gear from a run to dismantle, reforge
 UI_FORGE_DISMANTLE_VERB,Dismantle,拆解
 UI_FORGE_REFORGE_VERB,Reforge,重铸
 UI_FORGE_CURSE_VERB,Curse,诅咒
-UI_FORGE_CRAFT_VERB,Craft,锻造
-UI_FORGE_CRAFT_TITLE,Craft Equipment,锻造装备
+UI_FORGE_CRAFT_VERB,Craft,打造
+UI_FORGE_CRAFT_TITLE,Craft Equipment,打造装备
 UI_FORGE_SLOT,Slot,部位
 UI_FORGE_RARITY,Rarity,品质
 UI_FORGE_SLOT_HEAD,Head,头部
@@ -21,9 +21,9 @@ UI_FORGE_RARITY_UNCOMMON,Uncommon,罕见
 UI_FORGE_RARITY_RARE,Rare,稀有
 UI_FORGE_RARITY_SET,Set,套装
 UI_FORGE_RARITY_CURSED,Cursed,诅咒
-UI_FORGE_CRAFT_LOCKED,Craft unlocks at Forge T2.,锻造在铁匠铺 T2 解锁。
-UI_FORGE_REFORGE_LOCKED,Reforge unlocks at Forge T2.,重铸在铁匠铺 T2 解锁。
-UI_FORGE_CURSE_LOCKED,Curse unlocks at Forge T3.,诅咒在铁匠铺 T3 解锁。
+UI_FORGE_CRAFT_LOCKED,Craft unlocks at Workshop T2.,打造在改装台 T2 解锁。
+UI_FORGE_REFORGE_LOCKED,Reforge unlocks at Workshop T2.,重铸在改装台 T2 解锁。
+UI_FORGE_CURSE_LOCKED,Curse unlocks at Workshop T3.,诅咒在改装台 T3 解锁。
 UI_FORGE_WORKBENCH_HINT,Drag a stash item onto the bench (or click it) to work on it.,把仓库里的装备拖到上方台子上（或点一下），即可加工。
 UI_FORGE_STASH_TITLE,Stash ({n}),仓库（{n}）
 UI_FORGE_SELECTED_TITLE,Selected Item,已选装备

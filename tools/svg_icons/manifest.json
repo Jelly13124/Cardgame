@@ -31,6 +31,14 @@
    "trim"
   ]
  ],
+ "globe": [
+  [
+   "res://run_system/assets/images/ui_kit_lightline/icon_globe.png",
+   134,
+   135,
+   "trim"
+  ]
+ ],
  "deck": [
   [
    "res://run_system/assets/images/ui_kit_lightline/iconb_deck_stack.png",
@@ -284,6 +292,27 @@
    "res://run_system/assets/images/ship/ui/console_key.png",
    220,
    170
+  ]
+ ],
+ "shipkit_console_menu_primary": [
+  [
+   "res://run_system/assets/images/ship/ui/console_menu_primary.png",
+   380,
+   80
+  ]
+ ],
+ "shipkit_console_menu": [
+  [
+   "res://run_system/assets/images/ship/ui/console_menu.png",
+   380,
+   80
+  ]
+ ],
+ "shipkit_console_menu_off": [
+  [
+   "res://run_system/assets/images/ship/ui/console_menu_off.png",
+   380,
+   80
   ]
  ]
 }

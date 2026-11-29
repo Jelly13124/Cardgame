@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hjrcx2yotefc"
-path="res://.godot/imported/outpost_bg.png-adec6b7c47a3ef7c99b3a410b67eff6c.ctex"
+uid="uid://dikfn5cg8j81u"
+path="res://.godot/imported/console_menu_off.png-01859530d4f4b3f9cce472456e16b7bc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://run_system/assets/images/buildings/outpost_bg.png"
-dest_files=["res://.godot/imported/outpost_bg.png-adec6b7c47a3ef7c99b3a410b67eff6c.ctex"]
+source_file="res://run_system/assets/images/ship/ui/console_menu_off.png"
+dest_files=["res://.godot/imported/console_menu_off.png-01859530d4f4b3f9cce472456e16b7bc.ctex"]
 
 [params]
 

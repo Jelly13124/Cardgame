@@ -702,6 +702,8 @@ MANIFEST = {
     "scrap": [["res://run_system/assets/images/home/currency/scrap.png", 128, 128, "trim"]],
     "core": [["res://run_system/assets/images/home/currency/core.png", 128, 128, "trim"]],
     "gear": [[LL + "icon_gear.png", 134, 135, "trim"]],
+    # plain globe for the ship-style language button on the title screen (2026-11-28)
+    "globe": [[LL + "icon_globe.png", 134, 135, "trim"]],
     "deck": [[LL + "iconb_deck_stack.png", 336, 352, "trim"]],
     "clock": [[LL + "iconb_clock.png", 307, 330, "trim"]],
     "cards_fan": [[LL + "iconb_cards_fan.png", 363, 346, "trim"]],

@@ -76,14 +76,16 @@ What the demo changes:
 
 1. **Names stay for now.** The game keeps the title "瓶盖猎人" and the Caps currency until
    the owner picks a new name; currency and title change together.
-2. **Title screen:** layout and the plate buttons stay; the background becomes the ship's
+2. **Title screen:** the layout stays (2026-11-28: the menu entries became ship console
+   keys, see `docs/conventions/ui-code.md`); the background becomes the ship's
    bridge (a distant or idle view of the same bridge as the base).
 3. **Base = the ship, five rooms.** A room-tab navigation in the base top bar, in this
    order: `Medical bay · Company shop · [Bridge] · Workshop · Storage`.
    - Switching rooms slides the view left or right according to that order (claude's call).
    - No doors are drawn and rooms are not walked through; the tabs are the only way to move.
    - Building mapping: Clinic → Medical bay, Market → Company shop, Forge → Workshop,
-     the stash window → Storage room, Outpost → the job board on the bridge.
+     the stash window → Storage room, Outpost → the job board on the bridge. The Outpost
+     building was retired on 2026-11-28; see "Outpost retired" below.
    - A locked room's tab shows a padlock. It can still be clicked: the room is dark and
      broken, and the only panel is "repair this room (costs Scrap)". Repairing is the old
      building unlock.
@@ -124,8 +126,16 @@ What the demo changes:
   are replaced by the room paintings.
 - **Repair = unlock, upgrades unchanged.** One shared "repair this room" panel replaces the
   per-screen unlock rows; tier upgrades stay where they are inside each room. Storage is
-  never locked. The job board on the bridge is the Outpost: while the Outpost is locked
-  the board is shown boarded-up and clicking it offers the repair panel.
+  never locked.
+- **Outpost retired (owner, 2026-11-28).** It had no room of its own, so it is gone as a
+  building. The bridge job board is always open and shows only the daily bounty shelf.
+  Its upgrades moved into the rooms they belong to, bought with Caps and gated by no
+  building tier: Storage sells reinforced safe cells and the expanded backpack, the
+  bridge's lower wall screen is the command terminal for starting Caps, the company shop
+  sells reward reroll tokens and the workshop sells the tool rack. Saves at schema v3 or
+  older get the Scrap spent on the Outpost back (70 / 170 / 350 by tier,
+  `core/save/profile_save.gd` v3→v4); upgrades already bought are kept.
+
 - **Bounty progress lives on the bridge only:** held bounties appear as notes pinned on the
   job board, each with its live progress; the old bottom-left bounty panel goes away.
 - **Depart:** the big console button (no lever since 2026-11-27). It opens planet select;

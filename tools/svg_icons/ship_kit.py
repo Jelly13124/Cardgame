@@ -88,29 +88,34 @@ def build():
 # nine-slice; the game moves them down on press and writes on them.
 CONSOLE_DIR = "res://run_system/assets/images/ship/ui/"
 CONSOLE_SPECS = {
-    # name: (w, h, radius, face, shade)
-    "console_depart": (540, 210, 40, "#f2cf45", "#c9a12b"),
-    "console_key": (220, 170, 30, "#8fd9a8", "#5fae80"),
+    # name: (w, h, radius, face, shade, front band, highlight y, highlight width)
+    "console_depart": (540, 210, 40, "#f2cf45", "#c9a12b", 16, 12, 7),
+    "console_key": (220, 170, 30, "#8fd9a8", "#5fae80", 16, 12, 7),
+    # Title-screen menu keys (owner, 2026-11-28: the title menu uses the ship look):
+    # New Game is the yellow key, the other entries are mint keys.
+    "console_menu_primary": (380, 80, 22, "#f2cf45", "#c9a12b", 12, 10, 5),
+    "console_menu": (380, 80, 22, "#8fd9a8", "#5fae80", 12, 10, 5),
+    # an unavailable entry (Continue without a save): the key with its light off
+    "console_menu_off": (380, 80, 22, "#b9c1bd", "#8e9592", 12, 10, 5),
 }
 
 
-def _cap(w, h, r, face, shade):
+def _cap(w, h, r, face, shade, front, hi_y, hi_w):
     """A key cap: ink body, a darker front band (the cap's thickness) and the
     face on top, plus one soft highlight stroke along the top-left."""
     b = 5
-    front = 16
     return (
         _rrect(1, 1, w - 2, h - 2, r, INK)
         + _rrect(b, b, w - 2 * b, h - 2 * b, r - b, shade)
         + _rrect(b, b, w - 2 * b, h - 2 * b - front, r - b, face)
-        + f'<path d="M{r + 6},{b + 12} H{w * 0.45:.0f}" stroke="#ffffff" stroke-opacity="0.45" '
-          f'stroke-width="7" stroke-linecap="round" fill="none"/>'
+        + f'<path d="M{r + 6},{b + hi_y} H{w * 0.45:.0f}" stroke="#ffffff" stroke-opacity="0.45" '
+          f'stroke-width="{hi_w}" stroke-linecap="round" fill="none"/>'
     )
 
 
 def build_console():
-    for name, (w, h, r, face, shade) in CONSOLE_SPECS.items():
-        _svg(name, w, h, _cap(w, h, r, face, shade))
+    for name, spec in CONSOLE_SPECS.items():
+        _svg(name, spec[0], spec[1], _cap(*spec))
 
 
 def manifest():

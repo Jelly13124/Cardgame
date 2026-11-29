@@ -14,10 +14,10 @@ UI_CLINIC_PERK_MAX,MAX,满级
 UI_CLINIC_BUY,Buy,购买
 UI_CLINIC_COMING,Coming,即将到来
 UI_CLINIC_HP_PERK,Max-HP Augment (+{hp} HP),生命强化（+{hp} 生命）
-UI_CLINIC_LOCKED_ATTR,"Unlock the Clinic (T1) to install attribute augments.",解锁义体诊所（T1）以安装属性强化。
-UI_CLINIC_LOCKED_HP,"Upgrade the Clinic to T2 to unlock the Max-HP augment.",升级义体诊所至 T2 以解锁生命强化。
-UI_CLINIC_CAP_BASE,"Augment level cap is {cap}. Upgrade the Clinic to T3 to raise it to {high}.","强化等级上限为 {cap}。升级义体诊所至 T3 可提升至 {high}。"
-UI_CLINIC_CAP_HIGH,Augment level cap raised to {cap} (Clinic T3).,强化等级上限已提升至 {cap}（义体诊所 T3）。
+UI_CLINIC_LOCKED_ATTR,"Unlock the Medical Bay (T1) to install attribute augments.",解锁医疗舱（T1）以安装属性强化。
+UI_CLINIC_LOCKED_HP,"Upgrade the Medical Bay to T2 to unlock the Max-HP augment.",升级医疗舱至 T2 以解锁生命强化。
+UI_CLINIC_CAP_BASE,"Augment level cap is {cap}. Upgrade the Medical Bay to T3 to raise it to {high}.","强化等级上限为 {cap}。升级医疗舱至 T3 可提升至 {high}。"
+UI_CLINIC_CAP_HIGH,Augment level cap raised to {cap} (Medical Bay T3).,强化等级上限已提升至 {cap}（医疗舱 T3）。
 UI_CLINIC_VITALS_TITLE,Max HP,生命上限
 UI_CLINIC_CAP_T3_UNLOCK,Unlocks at T3,T3 解锁
 UI_CLINIC_CAP_UNLOCKED,Unlocked,已解锁

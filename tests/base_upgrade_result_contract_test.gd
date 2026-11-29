@@ -12,7 +12,8 @@ const BRIDGE_ROOM_PATH := "res://ui/base/bridge_room.gd"  # path-ok: reads sourc
 const BUILDING_SCREEN_BASE_PATH := "res://ui/base/building_screen_base.gd"  # path-ok: reads source text
 const CLINIC_SCREEN_PATH := "res://ui/base/clinic_screen.gd"  # path-ok: reads source text
 const MARKET_SCREEN_PATH := "res://ui/base/market_screen.gd"  # path-ok: reads source text
-const OUTPOST_SCREEN_PATH := "res://ui/base/outpost_screen.gd"  # path-ok: reads source text
+const JOB_BOARD_SCREEN_PATH := "res://ui/base/job_board_screen.gd"  # path-ok: reads source text
+const SHIP_UPGRADE_ROW_PATH := "res://ui/common/ship_upgrade_row.gd"  # path-ok: reads source text
 const WASTELAND_THEME_PATH := "res://ui/common/theme/wasteland_theme.gd"  # path-ok: reads source text
 const BUILDING_UPGRADE_POPOVER_PATH := (
 	"res://ui/base/building_upgrade_popover.gd"  # path-ok: reads source text
@@ -42,7 +43,6 @@ const BUILDING_STAGE_ART_PATHS := [
 const BUILDING_INTERIOR_PATHS := [
 	"res://run_system/assets/images/buildings/clinic_bg.png",
 	"res://run_system/assets/images/ui/market/market_interior_bg.png",
-	"res://run_system/assets/images/buildings/outpost_bg.png",
 ]
 const MARKET_COMPONENT_SIZES := {
 	"res://run_system/assets/images/ui/kit/panel_hard_9slice.png": Vector2i(96, 96),
@@ -54,7 +54,6 @@ const BUILDING_BADGE_PATHS := [
 	"res://run_system/assets/images/home/base_hud/badge_forge.png",
 	"res://run_system/assets/images/home/base_hud/badge_clinic.png",
 	"res://run_system/assets/images/home/base_hud/badge_market.png",
-	"res://run_system/assets/images/home/base_hud/badge_outpost.png",
 ]
 
 var failures: PackedStringArray = []
@@ -237,7 +236,7 @@ func _test_defeat_returns_to_base() -> void:
 		"result route selects home base only for defeat"
 	)
 	_expect(source.contains("SceneTransition.change_to(destination)"), "result action uses its selected route")
-	_expect(copy.contains("RESULT_BACK_TO_BASE,Back to Base,返回基地"), "Back to Base is translated")
+	_expect(copy.contains("RESULT_BACK_TO_BASE,Back to Ship,返回飞船"), "Back to Ship is translated (the base is the company ship)")
 
 
 func _test_building_upgrades_spend_scrap() -> void:
@@ -335,7 +334,8 @@ func _test_concept_purchase_buttons() -> void:
 	var theme_source := FileAccess.get_file_as_string(WASTELAND_THEME_PATH)
 	var clinic_source := FileAccess.get_file_as_string(CLINIC_SCREEN_PATH)
 	var market_source := FileAccess.get_file_as_string(MARKET_SCREEN_PATH)
-	var outpost_source := FileAccess.get_file_as_string(OUTPOST_SCREEN_PATH)
+	var board_source := FileAccess.get_file_as_string(JOB_BOARD_SCREEN_PATH)
+	var upgrade_row_source := FileAccess.get_file_as_string(SHIP_UPGRADE_ROW_PATH)
 
 	_expect(
 		theme_source.contains("static func centered_currency_button_content(")
@@ -392,17 +392,21 @@ func _test_concept_purchase_buttons() -> void:
 		"market refresh stays a short icon/text control with its cost in the tooltip"
 	)
 	_expect(
-		outpost_source.contains("Vector2(134, 57)")
-		and outpost_source.contains("Vector2(157, 63)")
-		and outpost_source.contains("Vector2(199, 65)")
-		and outpost_source.count('T.apply_concept_price_button(') >= 3,
-		"outpost preserves distinct permanent, safe-cell, and bounty CTA geometry"
+		board_source.contains("Vector2(199, 65)")
+		and board_source.contains('T.apply_concept_price_button(btn, "orange")'),
+		"the job board keeps its bounty take-button geometry"
 	)
 	_expect(
-		not outpost_source.contains("npc_robot_commander")
-		and not outpost_source.contains("_build_npc_art_stage("),
-		"outpost keeps the accepted NPC-free service composition"
+		upgrade_row_source.contains('T.apply_concept_price_button(buy, "orange")')
+		and upgrade_row_source.contains("T.centered_currency_button_content("),
+		"the ship upgrade rows use the shared Caps price button"
 	)
+	_expect(
+		not board_source.contains("npc_robot_commander")
+		and not board_source.contains("_build_npc_art_stage("),
+		"the job board keeps the NPC-free service composition"
+	)
+
 	var popover := BUILDING_UPGRADE_POPOVER.new()
 	for primary in [false, true]:
 		var action := Button.new()
@@ -438,7 +442,7 @@ func _test_home_icon_only_and_bounty_contract() -> void:
 		"BountyBoardPanel",
 	]:
 		_expect(not source.contains(removed), "home overview removes obsolete element: %s" % removed)
-	for marker in ['note.name = "BountyNote"', 'count.name = "NoteProgress"', 'name = "JobBoardBoarded"']:
+	for marker in ['note.name = "BountyNote"', 'count.name = "NoteProgress"', 'buy.name = "CommandBuyButton"']:
 		_expect(bridge.contains(marker), "the bridge job board exposes: %s" % marker)
 	for text in [source, bridge]:
 		_expect(not text.contains("BountyRefreshCountdown"), "bounty board hides the refresh countdown")
@@ -463,13 +467,16 @@ func _float_assignment(source: String, key: String) -> float:
 
 func _test_main_menu_uses_shared_buttons() -> void:
 	var menu := MAIN_MENU.new()
-	var action := menu.call("_start_menu_button", "New game", func() -> void: pass) as Button
-	_expect(action != null, "main menu constructs a native action button")
+	# Owner, 2026-11-28: the menu entries are ship console keys (shared with the bridge).
+	var action := menu.call("_start_menu_key", "MenuTest", "New game", func() -> void: pass) as Button
+	_expect(action != null, "main menu constructs a native key button")
 	if action != null:
-		var visuals := action.get_node_or_null("ActionVisuals") as Control
-		_expect(visuals != null and visuals.get("role") == "secondary",
-			"main menu actions default to the shared cream plate role")
-		_expect(action.text == "New game", "main menu preserves live text above its feedback")
+		var art := action.get_node_or_null("Cap/CapArt") as TextureRect
+		_expect(art != null and art.texture != null
+			and art.texture.resource_path.ends_with("/console_menu.png"),
+			"main menu entries default to the mint console key")
+		var label := action.get_node_or_null("Cap/KeyLabel") as Label
+		_expect(label != null and label.text == "New game", "the entry's word rides on the key cap")
 		action.free()
 	var save_strip := menu.call("_start_save_info_button") as Button
 	_expect(save_strip != null, "save strip remains a native action button")

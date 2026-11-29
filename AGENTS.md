@@ -104,8 +104,10 @@ the short operational gate for agents.
 - Text on cream paper panels and on secondary buttons uses the ink tokens
   (`T.PANEL_INK`, `PANEL_INK_SOFT`, `PANEL_HEADER`), never the gold or cream text that
   is meant for dark surfaces.
-- The main menu uses plate buttons (New Game is the rust primary plate, the others are
-  cream secondary plates). Settings is the shared two-column `ui/menus/settings_panel.gd`
+- The main menu uses ship console keys (owner, 2026-11-28): New Game is the yellow key,
+  the others are mint keys, built by `ui/common/ship_console_key.gd` like the bridge
+  console; the corner buttons are yellow ship plaques, and the title screen turns the
+  ship kit skin on. Settings is the shared two-column `ui/menus/settings_panel.gd`
   (`build_columns`), used by the main-menu overlay and the pause panel.
 - Small UI icons (top bar, intents, currency, glyphs) are SVG source in
   `tools/svg_icons/gen.py`. Change the script and re-render them; never hand-edit

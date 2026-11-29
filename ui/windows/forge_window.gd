@@ -5,9 +5,9 @@
 ## Three consistent tabs: Dismantle, Craft, and Reforge. Curse is the tier-3
 ## secondary action inside Reforge instead of occupying a fourth tab. Tabs share
 ## identical geometry and differ only through normal/hover/selected color.
-## The body is two columns: LEFT = blacksmith NPC portrait placeholder
-## (ForgeNpcPortrait) + anvil illustration (ForgeAnvilArt) — Codex art drops into
-## those named nodes later; RIGHT = per-tab content.
+## The body is two columns: LEFT = the workshop picture (ForgeNpcPortrait; the
+## company 3D printer from 2026-11-28) over the tool rack upgrade row; RIGHT =
+## per-tab content.
 ##
 ## DISMANTLE: the workbench accepts only a base CharacterWindow backpack payload
 ## (`src == "carry"`). Single and bulk actions operate on RunManager.pending_loadout;
@@ -32,6 +32,9 @@ const BUILDING_UPGRADE_POPOVER = preload(
 	"uid://c12ycj00td76a"  # res://ui/base/building_upgrade_popover.gd
 )
 const MODEL_ID = preload("uid://ddtqasxna3kbq")  # res://core/content/model_id.gd
+const SHIP_UPGRADE_ROW = preload("uid://bikny7rn7j0ik")  # res://ui/common/ship_upgrade_row.gd
+## The tool rack, a permanent upgrade sold at the workshop (was the Outpost's).
+const TOOL_RACK_UPGRADE_ID := "base:tool_slots"
 
 const FORGE_BADGE_PATH := "res://run_system/assets/images/home/base_hud/badge_forge.png"
 const FORGE_WORKBENCH_PATH := (
@@ -474,25 +477,32 @@ func _forge_tab_style(state: String, selected: bool, unlocked: bool) -> StyleBox
 	return style
 
 
-# --- left column (NPC portrait + anvil illustration; shared by all tabs) -------
+# --- left column (workshop picture + tool rack; shared by all tabs) ------------
 
 
 func _build_left_column() -> Control:
+	var column := VBoxContainer.new()
+	column.name = "ForgeLeftColumn"
+	column.custom_minimum_size = Vector2(220, 0)
+	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 10)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var stage := CenterContainer.new()
 	stage.name = "ForgeNpcStage"
-	stage.custom_minimum_size = Vector2(220, 390)
+	stage.custom_minimum_size = Vector2(220, 330)
 	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(stage)
 
-	# The accepted concept uses one coherent blacksmith-at-anvil silhouette, not
-	# the former portrait card stacked above a second anvil card. Keep the legacy
-	# ForgeNpcPortrait node name so visual/runtime probes retain a stable hook.
+	# One coherent picture (the company 3D printer since 2026-11-28), not a
+	# portrait card stacked over a second card. Keep the legacy ForgeNpcPortrait
+	# node name so visual/runtime probes retain a stable hook.
 	var workbench_tex := _load_tex_or_null(FORGE_WORKBENCH_PATH)
 	if workbench_tex != null:
 		var workbench := TextureRect.new()
 		workbench.name = "ForgeNpcPortrait"
 		workbench.texture = workbench_tex
-		workbench.custom_minimum_size = Vector2(210, 390)
+		workbench.custom_minimum_size = Vector2(210, 330)
 		workbench.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		workbench.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		workbench.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -502,10 +512,12 @@ func _build_left_column() -> Control:
 	else:
 		var fallback := CenterContainer.new()
 		fallback.name = "ForgeNpcPortrait"
-		fallback.custom_minimum_size = Vector2(210, 390)
+		fallback.custom_minimum_size = Vector2(210, 330)
 		fallback.add_child(_ll_icon("icon_anvil", 104))
 		stage.add_child(fallback)
-	return stage
+	# The workshop fits the extra tool rack (2026-11-28: it was the Outpost's).
+	column.add_child(SHIP_UPGRADE_ROW.new(TOOL_RACK_UPGRADE_ID, "icon_wrench", "", true))
+	return column
 
 
 ## A Texture2D from an exact path, or null (warn-free placeholder rule).

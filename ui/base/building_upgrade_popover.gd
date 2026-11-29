@@ -18,13 +18,11 @@ const _TIER_UNLOCKS_ZH := {
 	"forge": {1: "拆解装备", 2: "打造与重铸", 3: "追咒"},
 	"clinic": {1: "永久属性强化", 2: "生命上限", 3: "强化上限提升至 5"},
 	"market": {1: "工具货架", 2: "装备货架", 3: "资源兑换"},
-	"outpost": {1: "悬赏", 2: "安全格", 3: "永久升级"},
 }
 const _TIER_UNLOCKS_EN := {
 	"forge": {1: "Dismantling", 2: "Crafting and reforging", 3: "Curse work"},
 	"clinic": {1: "Permanent attributes", 2: "Maximum health", 3: "Enhancement cap: 5"},
 	"market": {1: "Tool shelf", 2: "Equipment shelf", 3: "Resource exchange"},
-	"outpost": {1: "Bounties", 2: "Safe cells", 3: "Permanent upgrades"},
 }
 
 var building_id := ""

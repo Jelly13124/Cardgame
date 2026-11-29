@@ -21,7 +21,7 @@ const BUILDING_ACCENTS := {
 	"forge": Color(0.92, 0.55, 0.32),
 	"clinic": Color(0.46, 0.86, 0.78),
 	"market": Color(0.95, 0.82, 0.40),
-	"outpost": Color(0.62, 0.78, 0.96),
+	"job_board": Color(0.62, 0.78, 0.96),
 }
 ## Old forge backdrop, used only when the workshop painting is missing.
 const FORGE_BACKDROP_PATH := "res://run_system/assets/images/buildings/forge_bg.png"
@@ -38,7 +38,7 @@ const BUILDING_OVERLAY_LAYER := 100
 const SHIP_BAR_LAYER := 135
 const ROOM_SLIDE_TIME := 0.28
 ## Layers a room may own; leaving the room slides these out and frees them.
-const ROOM_LAYER_NAMES := ["BuildingOverlay", "LockedRoomLayer", "WindowLayer", "BoardRepairLayer"]
+const ROOM_LAYER_NAMES := ["BuildingOverlay", "LockedRoomLayer", "WindowLayer"]
 
 ## The room on screen ("bridge" at boot and after every run).
 var current_room := "bridge"
@@ -64,7 +64,7 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	AudioManager.play_music("home")
-	# Roll today's bounty shelf on base entry (not just when the Outpost opens).
+	# Roll today's bounty shelf on base entry (not just when the job board opens).
 	MetaProgress.refresh_bounty_shelf_if_stale()
 	_build()
 	MetaProgress.bounty_completed.connect(_on_bounty_completed)
@@ -86,12 +86,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if get_node_or_null("BuildingOverlay") != null:
 		return  # the building screen's own _unhandled_input handles ESC first
-	var board_repair := get_node_or_null("BoardRepairLayer")
-	if board_repair != null:
-		get_viewport().set_input_as_handled()
-		AudioManager.play_sfx("ui_back")
-		board_repair.queue_free()
-		return
 	var gallery_layer := get_node_or_null("CardGalleryLayer")
 	if gallery_layer != null:
 		get_viewport().set_input_as_handled()
@@ -114,7 +108,6 @@ func _overlay_blocking() -> bool:
 		or get_node_or_null("BuildingOverlay") != null
 		or get_node_or_null("RulesLayer") != null
 		or get_node_or_null("CardGalleryLayer") != null
-		or get_node_or_null("BoardRepairLayer") != null
 		or get_node_or_null(PLANET_SELECT.LAYER_NAME) != null
 	)
 
@@ -300,33 +293,10 @@ func _make_repair_center(room_id: String, building_id: String, on_repaired: Call
 	return center
 
 
-## Job board click: the Outpost screen over the bridge, or the repair panel
-## while the Outpost is locked.
+## Job board click: the bounty shelf over the bridge. The board is always open
+## (2026-11-28: the Outpost building that used to gate it is gone).
 func _on_board_pressed() -> void:
-	if MetaProgress.get_building_tier("outpost") >= 1:
-		_open_building_screen("outpost")
-		return
-	if get_node_or_null("BoardRepairLayer") != null:
-		return
-	var layer := CanvasLayer.new()
-	layer.name = "BoardRepairLayer"
-	layer.layer = 140
-	add_child(layer)
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.gui_input.connect(
-		func(ev: InputEvent) -> void:
-			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-				AudioManager.play_sfx("ui_back")
-				layer.queue_free()
-	)
-	layer.add_child(dim)
-	var on_repaired := func() -> void:
-		layer.queue_free()
-		_bridge.refresh()
-		_open_building_screen("outpost")
-	layer.add_child(_make_repair_center("", "outpost", on_repaired))
+	_open_building_screen("job_board")
 
 
 func _open_planet_select() -> void:
@@ -342,7 +312,7 @@ func _on_bounty_completed(bounty_id: String) -> void:
 
 ## Open a building's screen as a full-rect overlay (BuildingOverlay) in ship
 ## mode, under the ship bar. Closing it (Esc) returns a room to the bridge; the
-## Outpost opens over the bridge and closing it only removes it. A locked
+## job board opens over the bridge and closing it only removes it. A locked
 ## building opens its own unlock row here; select_room shows the shared repair
 ## panel instead, so that route is only used by tests.
 func _open_building_screen(building_id: String) -> void:
@@ -363,7 +333,7 @@ func _open_building_screen(building_id: String) -> void:
 	screen.accent = BUILDING_ACCENTS.get(building_id, Color(0.86, 0.78, 0.52))
 	screen.ship_mode = true
 	screen.room_id = room_id
-	screen.room_background_path = ("%s%s.png" % [S.ROOM_ART_DIR, room_id]) if room_id != "" else ""
+	screen.room_background_path = "%s%s.png" % [S.ROOM_ART_DIR, room_id if room_id != "" else "bridge"]
 	screen.room_title = (
 		tr("UI_SHIP_ROOM_%s" % room_id.to_upper()) if room_id != "" else tr("UI_SHIP_BOARD_TITLE")
 	)

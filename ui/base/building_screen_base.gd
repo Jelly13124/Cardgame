@@ -178,6 +178,8 @@ func _build_top_bar() -> Control:
 	_upgrade_button.expand_icon = true
 	T.apply_action_button(_upgrade_button, "primary")
 	_upgrade_button.pressed.connect(_toggle_upgrade_popover)
+	# A screen without a building (the bridge job board) has no tiers to buy.
+	_upgrade_button.visible = has_building()
 	left.add_child(_upgrade_button)
 
 	_caps_host = HBoxContainer.new()
@@ -372,11 +374,17 @@ func _move_currency_icon_first(row: HBoxContainer) -> void:
 			return
 
 
+## True when this screen belongs to a tiered building (MetaProgress.BUILDING_DEFS).
+## The bridge job board is a plain screen: always open, nothing to upgrade.
+func has_building() -> bool:
+	return MetaProgress.BUILDING_DEFS.has(building_id)
+
+
 func _refresh() -> void:
 	_rebuild_caps_row()
 	var tier := MetaProgress.get_building_tier(building_id)
 	if is_instance_valid(_services_scroll):
-		_services_scroll.visible = tier > 0
+		_services_scroll.visible = tier > 0 or not has_building()
 	if is_instance_valid(_upgrade_button):
 		var maxed := tier >= MetaProgress.MAX_BUILDING_TIER
 		_upgrade_button.disabled = maxed

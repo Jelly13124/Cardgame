@@ -6,8 +6,10 @@
 
 > **2026-11-26 说明:** 基地已改为公司飞船的五个房间(界面见 `docs/PROJECT_STRUCTURE.md` 的 Boot Scene 一条)。建筑与房间的对应:诊所 Clinic → 医疗舱,黑市 Market → 小卖部,铁匠铺 Forge → 改装台,前哨站 Outpost → 舰桥上的任务板,仓库 stash → 仓库房间。各楼的功能、货币和 tier 不变,下文仍然有效;变化的只有入口:锁定的房间只显示共用的「维修」面板(花废料解锁),房间里页面的标题换成房间名。难度和种子已移到出发后的星球选择页。设定见 `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`。
 
-> **状态:当前运行时契约。** 四栋建筑使用当前 lightline/UI07 组件；
-> 悬赏位于前哨站且
+> **2026-11-28 说明:前哨站已撤销。** 它在飞船上没有自己的房间,所以不再是一栋建筑。舰桥任务板一开始就能用,只显示每日悬赏货架(`ui/base/job_board_screen.gd`)。它的永久升级搬进各房间,用瓶盖购买,没有建筑等级门槛:仓库卖加固安全格和扩容背包,舰桥右下的指挥中心屏卖起始瓶盖,小卖部卖刷新令牌,改装台卖工具架(共用的 `ui/common/ship_upgrade_row.gd`)。老存档按前哨站等级退还废料(70 / 170 / 350)。下文第 4 节是撤销前的设计,仅作记录。
+
+> **状态:当前运行时契约。** 三栋建筑使用当前 lightline/UI07 组件；
+> 悬赏位于舰桥任务板且
 > 免费承接；牌组编辑、商店折扣和旧独立升级页均已移除。
 
 ## 通用框架(四栋共通)
@@ -131,7 +133,9 @@ Caps 永久升级做成多行进度条卡片(名称 + 等级圆点 + 紧凑橙�
 
 - 全屏壳与顶部栏:`ui/base/building_screen_base.gd`。
 - 共用废料升级弹窗:`ui/base/building_upgrade_popover.gd`。
-- 三个全屏服务页:`clinic_screen.gd`、`market_screen.gd`、`outpost_screen.gd`。
+- 两个全屏服务页:`clinic_screen.gd`、`market_screen.gd`;舰桥任务板的悬赏页:`job_board_screen.gd`。
+- 房间里的永久升级条:`ui/common/ship_upgrade_row.gd`。
+
 - 铁匠铺窗口:`ui/windows/forge_window.gd`。
 - 当前美术规则以 `docs/project-rules.md §1`、`docs/art-style-reference.md` 和 UI07
   运行时组件为准；`docs/art/previews/` 只保存评审记录,不是实现规范。

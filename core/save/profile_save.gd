@@ -2,16 +2,18 @@ extends RefCounted
 
 ## The profile save's schema (STS2 ProfileSave / ProgressState): its version
 ## and the chain that brings an older profile to it. v1 bare content ids · v2
-## namespaced ids · v3 current: equipment always instances, building tiers
-## seeded from the legacy facility/upgrade state, removed upgrades refunded,
-## retired fields gone.
+## namespaced ids · v3 equipment always instances, building tiers seeded from
+## the legacy facility state, removed upgrades refunded, retired fields gone ·
+## v4 current: the Outpost building is gone (2026-11-28; its bounties live on
+## the bridge job board and its upgrades in the ship rooms), and the Scrap spent
+## on it is refunded.
 
 const MIGRATION_CHAIN = preload("uid://bmeya57dgtty2")  # res://core/save/migration_chain.gd
 const CONTENT_ID_MIGRATION = preload("uid://27jpcb0ubw68")  # res://core/save/content_id_migration.gd
 const LEGACY_EQUIPMENT = preload("uid://bpsstam8gekpw")  # res://core/save/legacy_equipment.gd
 const MODEL_DB = preload("uid://8k42t37sefpw")  # res://core/content/model_db.gd
 
-const CURRENT := 3
+const CURRENT := 4
 const EQUIPMENT_SLOTS := ["head", "chest", "weapon", "hands", "accessory"]
 ## Upgrades removed from the game, refunded in Caps by level (cost per level).
 const REMOVED_UPGRADE_REFUND_COSTS := {
@@ -19,10 +21,13 @@ const REMOVED_UPGRADE_REFUND_COSTS := {
 	"starter_boost": [50, 110, 180],
 	"scrap_workshop": [50, 110, 180],
 }
+## The retired Outpost building, refunded in Scrap by the tier it reached
+## (unlock 70, then T2 100 and T3 180).
+const OUTPOST_REFUND_BY_TIER := [0, 70, 170, 350]
 
 
 static func chain() -> RefCounted:
-	return MIGRATION_CHAIN.make("profile", 1, CURRENT).add(1, _v1_to_v2).add(2, _v2_to_v3)
+	return MIGRATION_CHAIN.make("profile", 1, CURRENT).add(1, _v1_to_v2).add(2, _v2_to_v3).add(3, _v3_to_v4)
 
 
 static func version_of(data: Dictionary) -> int:
@@ -151,8 +156,6 @@ static func _v2_to_v3(d: Dictionary) -> Dictionary:
 	var upgrades = d.get("upgrades", {})
 	if typeof(upgrades) != TYPE_DICTIONARY:
 		upgrades = {}
-	if int(upgrades.get("base:blacksmith", 0)) > 0:
-		buildings["outpost"] = maxi(int(buildings.get("outpost", 0)), 2)
 	d["buildings"] = buildings
 	# Removed upgrades: refund their Caps and erase them.
 	var refund := 0
@@ -167,4 +170,17 @@ static func _v2_to_v3(d: Dictionary) -> Dictionary:
 	d["caps"] = int(d.get("caps", 0)) + refund
 	d.erase("starter_deck_override")
 	d.erase("bounty_free_claimed")
+	return d
+
+
+## v3 → v4: the Outpost building is retired. Its tiers come back as Scrap; the
+## upgrades bought there (safe cells, backpack, …) are kept.
+static func _v3_to_v4(d: Dictionary) -> Dictionary:
+	var buildings = d.get("buildings", {})
+	if typeof(buildings) != TYPE_DICTIONARY or not buildings.has("outpost"):
+		return d
+	var tier := clampi(int(buildings["outpost"]), 0, OUTPOST_REFUND_BY_TIER.size() - 1)
+	buildings.erase("outpost")
+	d["buildings"] = buildings
+	d["scrap"] = int(d.get("scrap", 0)) + int(OUTPOST_REFUND_BY_TIER[tier])
 	return d

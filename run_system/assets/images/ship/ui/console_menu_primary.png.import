@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bi24n6idecjdu"
-path="res://.godot/imported/badge_outpost.png-73efc1a6c44b40ae4927daa7dfafdbf2.ctex"
+uid="uid://faru7ky7676j"
+path="res://.godot/imported/console_menu_primary.png-495a87bf542e8e6531aeb0d99f6ce26c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://run_system/assets/images/home/base_hud/badge_outpost.png"
-dest_files=["res://.godot/imported/badge_outpost.png-73efc1a6c44b40ae4927daa7dfafdbf2.ctex"]
+source_file="res://run_system/assets/images/ship/ui/console_menu_primary.png"
+dest_files=["res://.godot/imported/console_menu_primary.png-495a87bf542e8e6531aeb0d99f6ce26c.ctex"]
 
 [params]
 
