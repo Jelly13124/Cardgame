@@ -4,7 +4,7 @@
   "decay": "none",
   "color": "#8cc7f2",
   "label": "CR",
-  "description": "Whenever you Reload, gain 3 Block. Persistent.",
+  "description": "Whenever you play Quick Charge, gain 3 Block. Persistent.",
   "vars": {
     "block": 3
   },

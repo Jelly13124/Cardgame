@@ -1,0 +1,11 @@
+{
+  "id": "capacitor_coil_static",
+  "title": "Static Coil",
+  "description": "When you Overload, each enemy keeps half of its Short Circuit (rounded down). At the start of each combat, apply 4 Short Circuit to ALL enemies.",
+  "icon": "res://run_system/assets/images/relics/capacitor_coil_static.png",
+  "rarity": "unique",
+  "effects": [
+    { "trigger": "on_overload", "type": "retain_short_circuit", "percent": 50 },
+    { "trigger": "player_turn_start", "round": 1, "type": "apply_status_all", "status": "short_circuit", "amount": 4 }
+  ]
+}

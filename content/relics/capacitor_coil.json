@@ -1,0 +1,10 @@
+{
+  "id": "capacitor_coil",
+  "title": "Capacitor Coil",
+  "description": "When you Overload, each enemy keeps half of its Short Circuit (rounded down).",
+  "icon": "res://run_system/assets/images/relics/capacitor_coil.png",
+  "rarity": "unique",
+  "effects": [
+    { "trigger": "on_overload", "type": "retain_short_circuit", "percent": 50 }
+  ]
+}

@@ -10,6 +10,7 @@ extends RefCounted
 ## Weak/Vulnerable, Intangible, Block, on-hit reactions — is the shared hit
 ## chain, so the targeting preview and the hit cannot disagree.
 
+const HOOK_VALUE = preload("uid://npewr2krgrm6")  # res://core/combat/hook_value.gd
 const VALUE_PROPS = preload("uid://cccfcqt180t4x")  # res://core/combat/value_props.gd
 const COMBAT_SOURCE = preload("uid://jgs131055xrk")  # res://core/combat/combat_source.gd
 const VALUE_CALC = preload("uid://tynklfj3vjf5")  # res://core/combat/value_calc.gd
@@ -60,6 +61,7 @@ static func register_into(registry) -> void:
 	registry.register("draw_cards", _draw_cards, COMBAT, {"target": "self", "upgrade": {"amount": 1}, "describe": _describe_draw})
 	registry.register("gain_attack_allowance", _gain_attack_allowance, COMBAT, {"target": "self"})
 	registry.register("restore_attack_allowance", _restore_attack_allowance, COMBAT, {"target": "self", "describe": _describe_restore_attack})
+	registry.register("quick_charge_signal", _quick_charge_signal, COMBAT, {"target": "self", "describe": _describe_none})
 	registry.register("apply_stun", _apply_stun, COMBAT, {"target": "enemy", "glossary": ["stun"], "describe": _describe_apply_stun})
 	registry.register("apply_stun_all", _apply_stun_all, COMBAT, {"target": "all", "glossary": ["stun"], "describe": _describe_apply_stun_all})
 	registry.register("flip_polarity", _flip_polarity, COMBAT, {"target": "self"})
@@ -220,6 +222,10 @@ static func _describe_lose_hp(e: Dictionary, _v: Dictionary) -> PackedStringArra
 	return [_t("UI_BATTLE_DESC_LOSE_HP").format({"n": int(e.get("amount", 0))})]
 
 
+static func _describe_none(_e: Dictionary, _v: Dictionary) -> PackedStringArray:
+	return []
+
+
 static func _describe_restore_attack(_e: Dictionary, _v: Dictionary) -> PackedStringArray:
 	return [_t("UI_BATTLE_DESC_RESTORE_ATTACK")]
 
@@ -336,10 +342,12 @@ static func _damage_effect(ctx, effect: Dictionary) -> void:
 	var tags := {"heavy": bool(effect.get("heavy", false))}
 	if type == "deal_damage_all":
 		tags["vfx"] = "blast"
-	await services.combat_commands.damage(
+	var charge := _loaded_bonus(ctx)
+	var results: Array = await services.combat_commands.damage(
 		ctx.source, targets, damage_base(ctx, effect), damage_props(ctx.source, effect), ctx.play,
-		_loaded_bonus(ctx), tags
+		charge, tags
 	)
+	_charge_short_circuit(ctx, results, charge)
 	if type == "deal_damage_all":
 		if ctx.pace:
 			ctx.services.presenter.sfx("attack_slash")
@@ -353,6 +361,18 @@ static func _loaded_bonus(ctx) -> int:
 	if ctx.play == null or ctx.source == null or ctx.source.card_type() != "attack":
 		return 0
 	return ctx.play.take_loaded(ctx.actor)
+
+
+## Charge: the hit that spends it also puts that much Short Circuit on every
+## enemy it damaged and left alive. A preview play changes nothing.
+static func _charge_short_circuit(ctx, results: Array, charge: int) -> void:
+	if charge <= 0 or ctx.play == null or ctx.play.preview:
+		return
+	for result in results:
+		var target: Object = result.target
+		if result.amount <= 0 or not ctx.services.combat_commands.is_alive(target):
+			continue
+		ctx.services.combat_commands.apply_status(ctx.source, target, "short_circuit", charge, "charge")
 
 
 # ─── Block, attributes, resources ─────────────────────────────────────────────
@@ -442,6 +462,12 @@ static func _gain_attack_allowance(ctx, effect: Dictionary) -> void:
 static func _restore_attack_allowance(ctx, _effect: Dictionary) -> void:
 	if ctx.services.has_method("restore_attack_allowance"):
 		ctx.services.restore_attack_allowance()
+
+
+## Quick Charge: Covering Charge listeners fire; the attack allowance is untouched.
+static func _quick_charge_signal(ctx, _effect: Dictionary) -> void:
+	if ctx.services.has_method("signal_quick_charge"):
+		await ctx.services.signal_quick_charge()
 
 
 static func _lose_gold(ctx, effect: Dictionary) -> void:
@@ -602,6 +628,7 @@ static func _overload(ctx, effect: Dictionary) -> void:
 	var overloaded_any := false
 	var critical_any := false
 	var total_hp_damage := 0
+	var overload_multiplier := -1.0  # asked once per Overload, on its first charged enemy
 	for enemy in _alive_enemies(services):
 		if services.get("is_game_over"):
 			break
@@ -609,7 +636,11 @@ static func _overload(ctx, effect: Dictionary) -> void:
 		if consumed <= 0:
 			continue
 		overloaded_any = true
-		var discharged := consumed * charge_multiplier
+		if overload_multiplier < 0.0:
+			overload_multiplier = float(services.combat_hooks.compute(
+				"modify_overload_multiplier", HOOK_VALUE.make(1.0, {"round": services.state.current_round})
+			))
+		var discharged := floori(float(consumed * charge_multiplier) * overload_multiplier)
 		var results: Array = await services.combat_commands.damage(
 			ctx.source, [enemy], discharged, 0, ctx.play, 0,
 			{"overload": true, "heavy": discharged >= 12, "feedback_source": "status", "status": "short_circuit"}
@@ -617,6 +648,11 @@ static func _overload(ctx, effect: Dictionary) -> void:
 		for result in results:
 			total_hp_damage += result.hp_lost
 			critical_any = critical_any or result.critical
+		# Capacitor Coil: part of the discharged charge stays on the enemy. Plain
+		# add_status, so Surge Servo's bonus does not apply to kept stacks.
+		var kept := int(services.combat_hooks.compute("modify_overload_retained", HOOK_VALUE.make(0, {"stacks": consumed})))
+		if kept > 0 and services.combat_commands.is_alive(enemy):
+			enemy.add_status("short_circuit", kept)
 	if overloaded_any:
 		services.presenter.sfx(
 			"crit" if critical_any else "attack_hit", -1.5 if critical_any else -2.0, 1.12, 0.03

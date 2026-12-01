@@ -36,9 +36,10 @@ func _expect(condition: bool, message: String) -> void:
 
 func _run() -> void:
 	_test_loaded_resource()
+	await _test_charge_applies_short_circuit()
 	_test_starter_curve()
 	_test_weak_rule()
-	_test_reload_package()
+	await _test_reload_package()
 	_test_strength_finishers()
 	_test_crit_loop_data()
 	_test_upgrade_power_bounds()
@@ -62,6 +63,53 @@ func _test_loaded_resource() -> void:
 	_expect(player.get_status_stacks("loaded") == 0, "firing removes all Loaded")
 	_expect(play.take_loaded(player) == 0, "Replay cannot spend the same Loaded twice")
 	player.free()
+
+
+class FakeCard:
+	extends RefCounted
+	var card_info := {"type": "attack"}
+
+
+func _charge_hit(battle, effect_type: String, targets: Array, play) -> void:
+	var source = COMBAT_SOURCE.make("card", "player", battle.player, FakeCard.new())
+	play.dealer = battle.player
+	await battle.execute_effect({"type": effect_type, "amount": 5}, targets[0], source, play)
+
+
+func _test_charge_applies_short_circuit() -> void:
+	var battle = FAKE_BATTLE.new()
+	add_child(battle)
+	battle.setup()
+	var enemy = battle.add_enemy()
+	battle.player.add_status("loaded", 3)
+	await _charge_hit(battle, "deal_damage", [enemy], CARD_PLAY.new())
+	_expect(enemy.get_status_stacks("short_circuit") == 3, "Charge puts its stacks on the enemy hit as Short Circuit")
+	_expect(battle.player.get_status_stacks("loaded") == 0, "a Charge hit spends all Charge")
+	var a = battle.add_enemy()
+	var b = battle.add_enemy()
+	battle.player.add_status("loaded", 3)
+	await _charge_hit(battle, "deal_damage_all", [a], CARD_PLAY.new())
+	_expect(
+		a.get_status_stacks("short_circuit") == 3 and b.get_status_stacks("short_circuit") == 3,
+		"an all-enemy Charge hit shocks every enemy it damaged"
+	)
+	var armored = battle.add_enemy()
+	armored.add_block(50)
+	battle.player.add_status("loaded", 3)
+	await _charge_hit(battle, "deal_damage", [armored], CARD_PLAY.new())
+	_expect(armored.get_status_stacks("short_circuit") == 3, "Charge still shocks when Block absorbs the hit")
+	var weak_enemy = battle.add_enemy(3)
+	battle.player.add_status("loaded", 3)
+	await _charge_hit(battle, "deal_damage", [weak_enemy], CARD_PLAY.new())
+	_expect(weak_enemy.get_status_stacks("short_circuit") == 0, "a target killed by the hit gets no Short Circuit")
+	var preview_enemy = battle.add_enemy()
+	battle.player.add_status("loaded", 3)
+	var preview_play = CARD_PLAY.new()
+	preview_play.preview = true
+	await _charge_hit(battle, "deal_damage", [preview_enemy], preview_play)
+	_expect(battle.player.get_status_stacks("loaded") == 3, "a preview keeps Charge")
+	_expect(preview_enemy.get_status_stacks("short_circuit") == 0, "a preview applies no Short Circuit")
+	battle.free()
 
 
 func _test_starter_curve() -> void:
@@ -108,12 +156,34 @@ func _test_reload_package() -> void:
 	var reload := _load_card("base:reload")
 	_expect(_effect_value(reload, "apply_status_self", "stacks") == 2, "Reload grants 2 Loaded")
 	_expect(_has_effect(reload, "draw_cards"), "Reload cycles one card")
-	_expect(_has_effect(reload, "restore_attack_allowance"), "Reload still refreshes clip ammo")
+	_expect(_has_effect(reload, "quick_charge_signal"), "Quick Charge signals the reload hook")
+	_expect(not _has_effect(reload, "restore_attack_allowance"), "Quick Charge no longer refreshes the attack allowance")
 	_expect(_has_effect(reload, "exhaust_self"), "Reload remains temporary")
+	_expect(str(reload.get("title", "")) == "Quick Charge", "base:reload is titled Quick Charge")
+	_expect(str(_load_card("base:load_up").get("title", "")) == "Spare Cells", "base:load_up is titled Spare Cells")
+	_expect(str(_load_card("base:covering_reload").get("title", "")) == "Covering Charge", "base:covering_reload is titled Covering Charge")
+	var old_locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("zh")
+	_expect(TranslationServer.translate("UI_COMBAT_STATUS_LOADED") == "充能", "zh Loaded status reads 充能")
+	TranslationServer.set_locale(old_locale)
 	var quickdraw := _load_card("base:chain_link")
 	_expect(str(quickdraw.get("title", "")) == "Quickdraw", "Chain Link is now Quickdraw")
 	_expect(_effect_value(quickdraw, "deal_damage", "amount") == 4, "Quickdraw deals 4 base damage")
 	_expect(_has_effect(quickdraw, "draw_cards"), "Quickdraw keeps the gun cycle moving")
+	await _test_quick_charge_covering()
+
+
+func _test_quick_charge_covering() -> void:
+	var battle = FAKE_BATTLE.new()
+	add_child(battle)
+	battle.setup()
+	battle.add_enemy()
+	battle.player.add_status("covering_reload", 1)
+	var before: int = int(battle.player.block)
+	var source = COMBAT_SOURCE.make("card", "player", battle.player, FakeCard.new())
+	await battle.execute_effect({"type": "quick_charge_signal"}, null, source, CARD_PLAY.new())
+	_expect(int(battle.player.block) - before == 3, "Quick Charge with Covering Reload gains 3 Block (got %d)" % (int(battle.player.block) - before))
+	battle.free()
 
 
 func _test_strength_finishers() -> void:
@@ -134,8 +204,8 @@ func _test_crit_loop_data() -> void:
 	var hot_streak := _load_card("base:hot_streak")
 	_expect(_has_effect(hot_streak, "apply_status_self"), "Hot Streak remains a combat power")
 	_expect(
-		str(hot_streak.get("description", "")).contains("2 Loaded"),
-		"Hot Streak feeds Crits back into Loaded"
+		str(hot_streak.get("description", "")).contains("2 Charge"),
+		"Hot Streak feeds Crits back into Charge"
 	)
 	var all_in := _load_card("base:all_in")
 	_expect(
@@ -143,7 +213,7 @@ func _test_crit_loop_data() -> void:
 		"All In no longer deletes non-Crit damage"
 	)
 	_expect(
-		str(all_in.get("description", "")).contains("2 Loaded"),
+		str(all_in.get("description", "")).contains("2 Charge"),
 		"All In turns non-Crits into setup"
 	)
 

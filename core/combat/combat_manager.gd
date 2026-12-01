@@ -633,6 +633,17 @@ func _available_attacks() -> int:
 	return available
 
 
+## Quick Charge: plays the reload sfx and fires the Reload listeners
+## (Covering Charge). New relics set no attack limit; a legacy save holding
+## double_fire_clip gets its attack allowance back so it cannot get stuck.
+func signal_quick_charge() -> void:
+	presenter.sfx("reload")  # bare-ok: sfx key
+	await combat_hooks.react("after_reload", null)
+	if state.attack_limit_per_turn > 0:
+		state.attacks_left_this_turn = maxi(state.attacks_left_this_turn, state.attack_limit_per_turn)
+		_update_attack_allowance()
+
+
 ## The allowance shows as the player's "bullet" status.
 func _update_attack_allowance() -> void:
 	var p = state.player

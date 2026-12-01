@@ -4,7 +4,7 @@
   "decay": "none",
   "color": "#ff7340",
   "label": "AI",
-  "description": "Crits deal double damage. Non-Crit attacks deal normal damage and grant 2 Loaded. Persistent.",
+  "description": "Crits deal double damage. Non-Crit attacks deal normal damage and grant 2 Charge. Persistent.",
   "vars": {
     "crit_mult": 2.0,
     "loaded": 2

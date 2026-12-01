@@ -1,6 +1,6 @@
 {
   "id": "crit_clip",
-  "title": "Crit Clip",
+  "title": "Crit Lens",
   "description": "Bill's attack cards have a luck-scaled chance to deal 1.5x damage.",
   "icon": "res://run_system/assets/images/relics/crit_clip.png",
   "rarity": "unique",

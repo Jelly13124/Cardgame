@@ -38,7 +38,7 @@ func _run() -> void:
 	_expect(errors.is_empty(), "content loads without errors: %s" % "; ".join(errors))
 	_expect(MODEL_DB.ids("card").size() == 45, "45 cards")
 	_expect(MODEL_DB.ids("monster").size() == 20, "20 monsters")
-	_expect(MODEL_DB.ids("relic").size() == 30, "30 relics")
+	_expect(MODEL_DB.ids("relic").size() == 33, "33 relics")
 	_expect(MODEL_DB.ids("event").size() == 12, "12 events")
 	_expect(MODEL_DB.ids("tool").size() == 11, "11 tools")
 	_expect(MODEL_DB.has("event", "base:adrenaline_shot") and MODEL_DB.has("tool", "base:adrenaline_shot"),
@@ -71,6 +71,9 @@ func _check_pools() -> void:
 		for relic_id in pool.data.get("relics", []):
 			pooled_relics[str(relic_id)] = true
 	for relic_id in MODEL_DB.ids("relic"):
+		# Retired from every pool (2026-11-30) but kept so old saves still load.
+		if relic_id.begins_with("base:double_fire_clip"):  # bare-ok: retired relic ids
+			continue
 		_expect(pooled_relics.has(relic_id), "relic %s belongs to a pool" % relic_id)
 
 

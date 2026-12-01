@@ -89,6 +89,12 @@ func after_turn_start(side: String, round_number: int) -> void:
 				mark_used(pair)
 				var stacks := int(effect.get("amount", effect.get("stacks", 1)))
 				await run_effect({"type": "apply_status_self", "status": str(effect.get("status", "")), "stacks": stacks})
+			"apply_status_all":
+				mark_used(pair)
+				await run_effect({
+					"type": "apply_status_all", "status": str(effect.get("status", "")),
+					"stacks": int(effect.get("amount", effect.get("stacks", 1))),
+				})
 			"set_polarity_alternating":
 				# Alternates the active polarity each player turn (round 1=Yin,
 				# 2=Yang, 3=Yin…). Fires every turn — not once_per_combat.
@@ -170,6 +176,28 @@ func modify_status_stacks(calc) -> void:
 			calc.value += int(pair[1].get("amount", 0))
 			if not calc.preview:
 				calc.on_commit(activate)
+
+
+## Capacitor Coil: Short Circuit an enemy keeps after an Overload (percent of
+## what was discharged, rounded down); the highest percent wins.
+func modify_overload_retained(m) -> void:
+	for pair in effects_for("on_overload"):
+		if str(pair[1].get("type", "")) == "retain_short_circuit":
+			var kept := floori(float(int(m.fields.get("stacks", 0)) * int(pair[1].get("percent", 0))) / 100.0)
+			m.value = maxi(int(m.value), kept)
+
+
+## Surge Coil: the first Overload each round deals extra (150 = x1.5). Spent
+## once per round.
+func modify_overload_multiplier(m) -> void:
+	var round_number := int(m.fields.get("round", 0))
+	for pair in effects_for("on_overload"):
+		if str(pair[1].get("type", "")) != "first_overload_mult":
+			continue
+		if int(counters.get("overload_mult_round", -1)) == round_number:
+			continue
+		counters["overload_mult_round"] = round_number
+		m.value = maxf(float(m.value), float(int(pair[1].get("amount", 100))) / 100.0)
 
 
 ## Extra full-card replays for attack cards (double-fire clip +1).
