@@ -65,12 +65,10 @@ const LUNGE_SECONDS := 0.06
 const BREATH_STRETCH := 0.014
 const BREATH_PERIOD_RANGE := Vector2(2.5, 3.3)
 const MAX_ANIMATION_FRAMES := 16
-## The shared 88 px cell displays the transparent 128 px intent art. Each
-## attack tier's painted footprint and the space beside its hilt are authored.
 const INTENT_BADGE_WIDTH := 200.0
 const INTENT_BADGE_HEIGHT := 112.0
-const INTENT_CELL_ICON_SIZE := 88.0
-const INTENT_VALUE_SIZE := 26
+const ATTACK_BLOCK_CELL_SIZE := Vector2(88, INTENT_BADGE_HEIGHT)
+const COMPACT_INTENT_CELL_SIZE := Vector2(52, 72)
 const INTENT_BOB_PERIOD := 2.0
 ## STS2's 10px envelope is peak-to-peak; the local offset is therefore 5px.
 const INTENT_BOB_AMPLITUDE := 5.0
@@ -566,7 +564,9 @@ func _intent_entries(action: Dictionary) -> Array[Dictionary]:
 func _add_intent_cell(entry: Dictionary, index: int) -> Control:
 	var cell := Control.new()
 	cell.name = "Intent%s" % entry["kind"]
-	cell.custom_minimum_size = Vector2(INTENT_CELL_ICON_SIZE, INTENT_BADGE_HEIGHT)
+	var is_attack_or_block: bool = entry["kind"] in ["Attack", "Block"]
+	cell.custom_minimum_size = ATTACK_BLOCK_CELL_SIZE if is_attack_or_block else COMPACT_INTENT_CELL_SIZE
+	cell.size_flags_vertical = Control.SIZE_SHRINK_END
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cell.modulate.a = 0.0
 	cell.set_meta("fade_elapsed", 0.0)
@@ -582,7 +582,7 @@ func _add_intent_cell(entry: Dictionary, index: int) -> Control:
 	cell.add_child(floating)
 	var icon := TextureRect.new()
 	icon.name = "Icon"
-	icon.size = Vector2.ONE * INTENT_CELL_ICON_SIZE
+	icon.size = Vector2.ONE * cell.custom_minimum_size.x
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -591,15 +591,23 @@ func _add_intent_cell(entry: Dictionary, index: int) -> Control:
 
 	var label := Label.new()
 	label.name = "IntentValue"
-	label.position = Vector2(-16.0, INTENT_CELL_ICON_SIZE - 18.0)
-	if entry["kind"] == "Attack":
-		label.position += Vector2(-19.0, -17.0)  # Damage sits to the lower left of the hilt.
-	label.size = Vector2(INTENT_CELL_ICON_SIZE + 32.0, 36.0)
+	if is_attack_or_block:
+		# Damage sits left of the hilt. Block is centered below the shield.
+		label.position = Vector2(-35, 53) if entry["kind"] == "Attack" else Vector2(-16, 70)
+		label.size = Vector2(120, 36)
+		label.add_theme_font_override("font", T.combat_font(700))
+		label.add_theme_font_size_override("font_size", 26)
+		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
+		label.add_theme_color_override("font_color", Color("#FFF6E2"))
+	else:
+		label.position = Vector2(-12, 42)
+		label.size = Vector2(76, 28)
+		label.add_theme_font_size_override("font_size", 22)
+		label.add_theme_color_override("font_outline_color", T.COMBAT_TRACK_BG)
+		label.add_theme_color_override("font_color", Color.WHITE)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# STS2 intent value: Kreon bold 22, cream, outline 12 (2026-11-29).
-	label.add_theme_font_override("font", T.combat_font(700))
-	T.game_text(label, INTENT_VALUE_SIZE, T.GAME_TEXT, Color(0, 0, 0, 0.5), 12, false)
+	label.add_theme_constant_override("outline_size", 12)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	floating.add_child(label)
 
