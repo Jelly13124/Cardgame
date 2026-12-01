@@ -71,7 +71,7 @@ func _test_runtime_uses_one_compact_scale_and_baseline() -> void:
 	if sprite == null:
 		RunManager.current_hero_data = saved_data
 		return
-	_expect(sprite.scale.x < 0.75 and sprite.scale.y < 0.75, "hero is not enlarged from the 384px source")
+	_expect(sprite.scale.x < 0.9 and sprite.scale.y < 0.9, "hero is not enlarged from the 384px source")
 	_expect(is_equal_approx(sprite.scale.x, sprite.scale.y), "hero keeps uniform display scale")
 	_expect(sprite.modulate.a >= 0.99, "idle/attack runtime tint stays fully opaque")
 	var bounds := _opaque_rect(_load_frame("idle", 0))
@@ -91,11 +91,12 @@ func _test_runtime_keeps_combat_anchors_together() -> void:
 	var constants: Dictionary = (player.get_script() as Script).get_script_constant_map()
 	var target_height := float(constants.get("TARGET_DISPLAY_HEIGHT", 0.0))
 	var muzzle: Vector2 = constants.get("MUZZLE_NATIVE_POSITION", Vector2.ZERO)
-	_expect(target_height >= 248.0 and target_height <= 264.0, "combat hero display height stays compact")
+	# Owner, 2026-11-29: creatures show 1.3x the old compact 256 px (STS2 proportions).
+	_expect(target_height >= 325.0 and target_height <= 340.0, "combat hero display height is 1.3x the old compact size")
 	_expect(muzzle.x >= 320.0 and muzzle.x <= 350.0, "muzzle anchor follows the high-resolution barrel")
 	_expect(muzzle.y >= 205.0 and muzzle.y <= 230.0, "muzzle anchor follows the firing pose")
 	var hit: Vector2 = player.call("get_hit_global_position")
-	_expect(hit.y < -108.0 and hit.y > -120.0, "hit feedback follows the compact torso")
+	_expect(hit.y < -140.0 and hit.y > -153.0, "hit feedback follows the torso")
 	player.free()
 
 

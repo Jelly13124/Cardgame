@@ -278,7 +278,19 @@ func _test_block_break_requires_positive_to_zero() -> void:
 	_expect(hud.get_node("BlockBadge").visible, "positive Block shows the approved compact shield")
 	hud.update_stats(80, 100, 0)
 	_expect(not hud.get_node("BlockBadge").visible, "zero Block hides the compact shield")
-	_expect(split == null or not split.visible, "zero Block does not show the rejected split shield")
+	_expect(hud.get_node_or_null("BlockBreak") == null, "natural Block expiration is quiet")
+	hud.update_stats(80, 100, 3)
+	hud.update_stats(80, 100, 2)
+	hud.play_block_impact(false, false)
+	_expect(hud.get_node_or_null("BlockBreak") == null, "remaining shield answers a hit without breaking")
+	hud.update_stats(80, 100, 0)
+	hud.play_block_impact(true, false)
+	split = hud.get_node_or_null("BlockBreak") as Control
+	_expect(split != null and split.visible and split.get_node("BlockLabel").text == "0",
+		"a hit that consumes the last Block shows the depleted shield briefly")
+	hud.update_stats(80, 100, 4)
+	_expect(hud.get_node_or_null("BlockBreak") == null and hud.get_node("BlockBadge").visible,
+		"new Block interrupts the departing badge")
 	hud.free()
 
 
@@ -314,6 +326,13 @@ func _test_status_stack_counts_and_replacement() -> void:
 	if holder.get_child_count() == 1:
 		var count := holder.get_child(0).get_node_or_null("StackCount") as Label
 		_expect(count != null and count.text == "3", "replacement status shows its current count")
+	var weak := holder.get_child(0)
+	var first_pulse: Tween = weak.pulse
+	STATUS_BADGES.rebuild(holder, {"burn": 2, "weak": 3})
+	_expect(holder.get_child(0) == weak and weak.pulse == first_pulse, "unrelated updates keep the same slot and pulse")
+	STATUS_BADGES.rebuild(holder, {"weak": 4})
+	_expect(holder.get_child(0) == weak and weak.pulse != first_pulse and weak.get_node("StackCount").text == "4",
+		"reapplying Weak updates and pulses the existing badge")
 	holder.free()
 
 

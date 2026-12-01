@@ -59,8 +59,8 @@ var _enemy_spawned := false
 var _summon_cursor: int = 0
 ## End Turn was pressed and its action has not finished the turn yet.
 var _ending_turn := false
-## The play under resolution (it routes normally even if it wins the fight).
-var _resolving: RefCounted = null
+## Accepted plays hold their paid cost and hand slot until the target check.
+var _reserved_costs: Dictionary[RefCounted, int] = {}
 
 var player:
 	get:
@@ -315,13 +315,11 @@ func _end_combat(outcome: String) -> void:
 		return
 	state.outcome = outcome
 	action_queue.clear_pending()
-	var waiting: Array = state.piles.play.cards.filter(func(c): return c != _resolving)
-	for card in waiting:
-		card.in_play = false
-		state.piles.move(card, "discard")
+	# A card can also be moving into position, before its effects commit.
+	for card in _reserved_costs.keys():
+		_cancel_queued_play(card)
 	if outcome == "victory":
 		combat_hooks.react("after_combat_victory")
-	presenter.cards_dropped(waiting)
 	presenter.combat_ended(outcome)
 	combat_ended.emit(outcome)
 
@@ -345,7 +343,7 @@ func can_play_card(card: RefCounted) -> bool:
 		return false
 	if card.is_unplayable():
 		return false
-	return card.type() != "attack" or state.attack_limit_per_turn <= 0 or state.attacks_left_this_turn > 0
+	return card.type() != "attack" or state.attack_limit_per_turn <= 0 or _available_attacks() > 0
 
 
 func can_afford(card: RefCounted) -> bool:
@@ -353,9 +351,8 @@ func can_afford(card: RefCounted) -> bool:
 
 
 ## Plays `card` at `target` (an enemy creature for targeted cards, else null).
-## Checks and costs happen now; the effects resolve through the action queue,
-## after every play made before. Returns false (and the card goes back to the
-## hand) when the play is refused.
+## Reserve the cost now so rapid inputs cannot overspend. The queued action
+## commits the play only once its chosen enemy is still a legal target.
 func play_card(card: RefCounted, target: Object) -> bool:
 	if is_game_over or card == null or card.in_play:
 		return false
@@ -363,26 +360,25 @@ func play_card(card: RefCounted, target: Object) -> bool:
 		return _refuse(card, "")
 	if card.is_unplayable():
 		return _refuse(card, "UI_BATTLE_CURSE_UNPLAYABLE", Color(0.72, 0.5, 0.85))
-	if card.requires_enemy_target():
-		if target == null or not combat_commands.is_alive(target):
-			return _refuse(card, "UI_BATTLE_MUST_TARGET_ENEMY", Color(0.8, 0.4, 0.4))
+	if not _has_play_target(card, target):
+		return _refuse(card, "UI_BATTLE_MUST_TARGET_ENEMY", Color(0.8, 0.4, 0.4))
 	if not can_afford(card):
 		presenter.energy_denied()
 		return _refuse(card, "UI_BATTLE_NOT_ENOUGH_ENERGY", Color(1, 0.2, 0.2))
-	if card.type() == "attack" and state.attack_limit_per_turn > 0:
-		if state.attacks_left_this_turn <= 0:
-			return _refuse(card, "UI_BATTLE_NO_ATTACKS_LEFT", Color(0.85, 0.55, 0.3))
-		state.attacks_left_this_turn -= 1
+	var limited_attack: bool = card.type() == "attack" and state.attack_limit_per_turn > 0
+	if limited_attack and _available_attacks() <= 0:
+		return _refuse(card, "UI_BATTLE_NO_ATTACKS_LEFT", Color(0.85, 0.55, 0.3))
+	card.in_play = true
+	_reserved_costs[card] = card.cost()
+	state.piles.move(card, "play")
+	if limited_attack:
 		_update_attack_allowance()
-	state.player.pay_energy(card.cost())
+	state.player.pay_energy(_reserved_costs[card])
+	# Acknowledge the input as the card leaves the hand, before its later muzzle/hit sounds.
 	var type: String = card.type()
 	presenter.sfx("card_play_" + type if type in ["attack", "skill", "power"] else "card_play")
-	card.in_play = true
-	state.piles.move(card, "play")
-	card_played.emit(card)
-	combat_hooks.react("after_card_played", card.card_info)
 	presenter.card_play_started(card)
-	action_queue.enqueue("play_card", _resolve_played_card.bind(card, target))
+	action_queue.enqueue("play_card", _resolve_played_card.bind(card, target), _cancel_queued_play.bind(card))
 	return true
 
 
@@ -397,20 +393,20 @@ func _refuse(card: RefCounted, key: String, color := Color.WHITE) -> bool:
 ## Queued half of a play: the card moves to the play position, resolves, then
 ## goes to the discard or exhaust pile.
 func _resolve_played_card(card: RefCounted, target: Object) -> void:
-	if is_game_over:
-		return  # dropped with the other waiting plays
-	_resolving = card
-	await presenter.card_resolving(card)
-	if is_game_over:
-		# The fight ended while the card slid to the play position: drop it too.
-		_resolving = null
-		card.in_play = false
-		state.piles.move(card, "discard")
-		await presenter.cards_dropped([card])
+	if not _has_play_target(card, target):
+		_cancel_queued_play(card)
 		return
-	var safe_target: Object = target if combat_commands.is_alive(target) else null
-	await resolve_card_effect(card, safe_target)
-	_resolving = null
+	await presenter.card_resolving(card)
+	if is_game_over or not _has_play_target(card, target):
+		_cancel_queued_play(card)
+		return
+	_reserved_costs.erase(card)
+	var type: String = card.type()
+	if type == "attack" and state.attack_limit_per_turn > 0:
+		state.attacks_left_this_turn -= 1  # its round was already reserved on the HUD
+	card_played.emit(card)
+	await combat_hooks.react("after_card_played", card.card_info)
+	await resolve_card_effect(card, _live(target))
 	card.in_play = false
 	# The card's flight to its pile is not waited for: the next play may start
 	# while it flies (the view puts it where the piles say once it lands).
@@ -422,6 +418,24 @@ func _resolve_played_card(card: RefCounted, target: Object) -> void:
 	else:
 		state.piles.move(card, "discard")
 		presenter.card_finished(card, "discard")
+	presenter.refresh()
+
+
+func _has_play_target(card: RefCounted, target: Object) -> bool:
+	return not card.requires_enemy_target() or (state.enemies.has(target) and combat_commands.is_alive(target))
+
+
+func _cancel_queued_play(card: RefCounted) -> void:
+	if not _reserved_costs.has(card):
+		return
+	var cost := _reserved_costs[card]
+	_reserved_costs.erase(card)
+	card.in_play = false
+	state.piles.move(card, "hand")
+	if card.type() == "attack" and state.attack_limit_per_turn > 0:
+		_update_attack_allowance()
+	state.player.gain_energy(cost)
+	presenter.card_play_cancelled(card)
 	presenter.refresh()
 
 
@@ -452,7 +466,7 @@ func resolve_card_effect(card: RefCounted, target: Object) -> void:
 
 func _resolve_card_once(card: RefCounted, effects: Array, type: String, target: Object, source, play) -> void:
 	if type == "attack" and target != null:
-		await presenter.card_windup(state.player, target)
+		await presenter.card_windup(state.player, target, card)
 	for effect in effects:
 		if combat_over():
 			return
@@ -473,7 +487,7 @@ func _resolve_card_once(card: RefCounted, effects: Array, type: String, target: 
 func _replay_count(card: RefCounted, type: String) -> int:
 	var n: int = int(card.card_info.get("replay", 0))
 	if type == "attack":
-		n += int(combat_hooks.compute("modify_attack_replays", HOOK_VALUE.make(0)))
+		n += int(combat_hooks.compute("modify_attack_replays", HOOK_VALUE.make(0, {"playing": true})))
 	return n
 
 
@@ -492,7 +506,12 @@ func execute_effect(effect: Dictionary, target: Object, source, play = null) -> 
 	if is_game_over:
 		return
 	var actor: Object = source.dealer if source and source.dealer else state.player
-	var ctx = EFFECT_CONTEXT.make("combat", source, actor, _live(target), self, play)
+	var recipient := _live(target)
+	# A committed hit may kill the target of the card's remaining debuffs or replay.
+	# Those effects expire quietly; self and area effects still resolve.
+	if play != null and recipient == null and effect_registry.targets_enemy(str(effect.get("type", ""))):
+		return
+	var ctx = EFFECT_CONTEXT.make("combat", source, actor, recipient, self, play)
 	await effect_registry.execute(ctx, effect)
 
 
@@ -535,7 +554,7 @@ func use_tool(tool_id: String, effects: Array, target: Object, needs_target: boo
 func draw_cards(count: int) -> void:
 	if count <= 0 or is_game_over:
 		return
-	var events: Array = state.piles.draw_cards(count)
+	var events: Array = state.piles.draw_cards(count, _reserved_costs.size())
 	presenter.refresh()
 	await presenter.cards_drawn(events)
 
@@ -543,7 +562,7 @@ func draw_cards(count: int) -> void:
 ## A new card straight into the hand (Load Up's Reloads, discover, relics).
 ## A full hand takes no more: returns null.
 func add_card_to_hand(card_id: String) -> RefCounted:
-	if state.piles.hand.size() >= state.piles.HAND_LIMIT:
+	if state.piles.hand.size() + _reserved_costs.size() >= state.piles.HAND_LIMIT:
 		show_notification("HAND FULL", Color(1, 0.4, 0.4))
 		return null
 	var card = make_card(card_id)
@@ -605,12 +624,23 @@ func restore_attack_allowance() -> void:
 	_update_attack_allowance()
 
 
+## Pending shots hold rounds until they commit or return to hand.
+func _available_attacks() -> int:
+	var available: int = state.attacks_left_this_turn
+	for card in _reserved_costs:
+		if card.type() == "attack":
+			available -= 1
+	return available
+
+
 ## The allowance shows as the player's "bullet" status.
 func _update_attack_allowance() -> void:
 	var p = state.player
 	p.status_system.remove_status("bullet", p)
-	if state.attack_limit_per_turn > 0 and state.attacks_left_this_turn > 0:
-		p.status_system.add_status("bullet", state.attacks_left_this_turn, p)
+	if state.attack_limit_per_turn > 0:
+		var available := _available_attacks()
+		if available > 0:
+			p.status_system.add_status("bullet", available, p)
 
 
 # ─── Services for effects and listeners ───────────────────────────────────────

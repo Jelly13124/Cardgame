@@ -273,6 +273,12 @@ func _test_hit_spark_layers() -> void:
 ## damage_number_flight: pops in red at 2.5x, launches up, falls, turns cream,
 ## frees itself (STS2 vfx_damage_num).
 func _test_damage_number_flight() -> void:
+	var ordinary = DAMAGE_NUMBER.spawn(self, Vector2(500, 500), 3)
+	_expect(ordinary.position.y >= 500.0 and ordinary.scale.x < 1.25 and ordinary.velocity == Vector2.ZERO,
+		"a basic shot pops at the torso without launching into the enemy intent")
+	_expect(ordinary.get_node("Label").get_theme_font_size("font_size") <= 44,
+		"basic damage stays smaller than a heavy hit")
+	ordinary.get_parent().queue_free()
 	var number = DAMAGE_NUMBER.spawn(self, Vector2(500, 500), 17, 1.2)
 	_expect(number != null, "a damage number spawns")
 	if number == null:

@@ -12,6 +12,7 @@ const KIND_BLOCKED := "blocked"
 
 const GRAVITY := Vector2(0.0, 2000.0)
 const SPAWN_OFFSET := Vector2(0.0, -100.0)
+const ORDINARY_HIT_OFFSET := Vector2(24.0, 12.0)
 const DAMAGE_RED := Color(0.97, 0.16684, 0.0776, 1.0)
 const HEAL_GREEN := Color(0.137093, 0.97, 0.0776, 1.0)
 const BLOCKED_BLUE := Color("21C0FF")
@@ -34,6 +35,8 @@ var velocity := Vector2.ZERO
 ## A damage number: red, then cream. `emphasis` scales the font (heavy and
 ## lethal hits read larger).
 static func spawn(scene_root: Node, world_pos: Vector2, amount: int, emphasis := 1.0) -> Node2D:
+	if emphasis <= 1.0:
+		return _spawn_ordinary(scene_root, world_pos, amount)
 	var number := _make(scene_root, world_pos + SPAWN_OFFSET, str(amount), DAMAGE_RED, emphasis)
 	if number == null:
 		return null
@@ -51,6 +54,25 @@ static func spawn(scene_root: Node, world_pos: Vector2, amount: int, emphasis :=
 	return number
 
 
+## Small hits stay beside the contact point, below the enemy's intent. A short
+## rise and hold leaves the next card's hit room to read.
+static func _spawn_ordinary(scene_root: Node, world_pos: Vector2, amount: int) -> Node2D:
+	var number := _make(scene_root, world_pos + ORDINARY_HIT_OFFSET, str(amount), DAMAGE_RED, 0.68)
+	if number == null:
+		return null
+	var label: Label = number.get_node("Label")
+	label.add_theme_constant_override("outline_size", 7)
+	label.add_theme_constant_override("shadow_outline_size", 3)
+	number.scale = Vector2.ONE * 1.18
+	var tween := number.create_tween().set_parallel()
+	tween.tween_property(number, "position:y", number.position.y - 24, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(number, "scale", Vector2.ONE, 0.17)
+	tween.tween_property(label, "modulate", CREAM, 0.30)
+	tween.tween_property(number, "modulate:a", 0.0, 0.20).set_delay(0.43)
+	tween.chain().tween_callback(number.get_parent().queue_free)
+	return number
+
+
 ## A heal number: green, settles from its pop and fades after a second.
 static func spawn_heal(scene_root: Node, world_pos: Vector2, amount: int) -> Node2D:
 	var number := _make(scene_root, world_pos + SPAWN_OFFSET, str(amount), HEAL_GREEN, 1.0)
@@ -64,17 +86,16 @@ static func spawn_heal(scene_root: Node, world_pos: Vector2, amount: int) -> Nod
 	return number
 
 
-## BLOCKED: blue turning white, rising 250 px while shrinking to 0.6.
+## A completely absorbed hit rises a short distance from the shield contact.
 static func spawn_blocked(scene_root: Node, world_pos: Vector2) -> Node2D:
-	var number := _make(scene_root, world_pos + SPAWN_OFFSET, TranslationServer.translate("UI_COMBAT_BLOCKED"), BLOCKED_BLUE, 0.75)
+	var number := _make(scene_root, world_pos + ORDINARY_HIT_OFFSET, TranslationServer.translate("UI_COMBAT_BLOCKED"), BLOCKED_BLUE, 0.63)
 	if number == null:
 		return null
 	var label: Label = number.get_node("Label")
 	var tween: Tween = number.create_tween().set_parallel(true)
-	tween.tween_property(number, "scale", Vector2.ONE * 0.6, 2.0).from(Vector2.ONE).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(number, "position:y", number.position.y - 250.0, 2.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(label, "modulate", Color.WHITE, 2.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.tween_property(number, "modulate:a", 0.0, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_property(number, "position:y", number.position.y - 24.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "modulate", Color.WHITE, 0.4)
+	tween.tween_property(number, "modulate:a", 0.0, 0.20).set_delay(0.43)
 	tween.chain().tween_callback(number.get_parent().queue_free)
 	return number
 

@@ -365,10 +365,11 @@ func _test_concept_purchase_buttons() -> void:
 	)
 	_expect(
 		market_source.contains('name = "MarketMerchantSceneSpacer"')
+		and market_source.contains("npc_shop_clerk.png")
 		and not market_source.contains("MarketMutantVendorArt")
 		and not market_source.contains("MARKET_VENDOR_COUNTER_PATH")
 		and not market_source.contains("market_vendor_counter_grenade.png"),
-		"market bakes its merchant and counter into the background without a duplicate NPC layer"
+		"market stands the sales robot in its merchant column, with no old vendor layer"
 	)
 	var set_bases_on_shelf: Array = []
 	for slot_entries in MARKET.equipment_by_slot().values():

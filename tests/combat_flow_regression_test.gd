@@ -166,7 +166,9 @@ func _wait_until(condition: Callable, seconds: float) -> bool:
 
 ## A card still flying to the discard pile when a draw reshuffles must not be
 ## grabbed mid-flight (it jumped between the piles); its landing puts it in the
-## pile the rules now hold it in.
+## pile the rules now hold it in. The draw takes every reshuffled card, so the
+## flying one is always drawn: a draw of one hit it only when the shuffle put it
+## on top, and the check failed about one run in five (2026-11-29).
 func test_reshuffle_leaves_a_flying_card_alone() -> void:
 	var battle = await _battle()
 	var piles = battle.combat.state.piles
@@ -181,9 +183,12 @@ func test_reshuffle_leaves_a_flying_card_alone() -> void:
 	var flying = piles.discard.cards[0]
 	var flying_node = view.node_of(flying)
 	battle.discard_pile.remove_card(flying_node)  # mid-flight: in no container
-	await battle.combat.draw_cards(1)
+	await battle.combat.draw_cards(piles.size("discard"))
+	_expect(piles.where(flying) == "hand", "the reshuffled flying card was drawn")
 	_expect(not battle.deck.has_card(flying_node) and not battle.hand.has_card(flying_node),
 		"the reshuffle left the flying card's node alone")
+	view.land(flying, flying_node)
+	_expect(battle.hand.has_card(flying_node), "the flying card lands in the hand the rules hold it in")
 	for card in piles.draw.cards:
 		if card != flying:
 			_expect(battle.deck.has_card(view.node_of(card)), "the other reshuffled cards sit in the draw pile")

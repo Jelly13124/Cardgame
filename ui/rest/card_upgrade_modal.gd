@@ -48,6 +48,8 @@ var _back_button: Button
 var _confirm_button: Button
 var _cancel_button: Button
 var _view_upgrades: CheckBox
+## Reward inspection supplies a model before mounting and has only a Back action.
+var offer_to_inspect: Dictionary = {}
 
 
 func _ready() -> void:
@@ -58,7 +60,15 @@ func _ready() -> void:
 	_card_factory = CARD_FACTORY_SCENE.instantiate()
 	add_child(_card_factory)
 	_card_factory.card_size = CARD_SIZE
-	_build()
+	if offer_to_inspect.is_empty():
+		_build()
+	else:
+		_build_preview_layer()
+		_rebuild_preview()
+		_preview_layer.visible = true
+		var stage: Control = _preview_layer.get_node("PreviewStage")
+		stage.scale = Vector2.ONE * 1.3
+		_cancel_button.grab_focus()
 
 
 func _fit_to_viewport() -> void:
@@ -291,7 +301,8 @@ func _build_preview_layer() -> void:
 	stage.offset_bottom = stage.offset_top
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_preview_layer.add_child(stage)
-	_add_arrows(stage)
+	if offer_to_inspect.is_empty() or CARD_UPGRADE.is_upgradeable(offer_to_inspect):
+		_add_arrows(stage)
 
 	_cancel_button = _action_button("PreviewCancelButton", tr("UI_UPGRADE_MODAL_CANCEL"), "secondary")
 	_cancel_button.anchor_top = 1.0
@@ -300,8 +311,17 @@ func _build_preview_layer() -> void:
 	_cancel_button.offset_top = -92.0
 	_cancel_button.offset_right = 220.0
 	_cancel_button.offset_bottom = -32.0
-	_cancel_button.pressed.connect(_close_preview)
 	_preview_layer.add_child(_cancel_button)
+	if not offer_to_inspect.is_empty():
+		_cancel_button.text = tr("UI_UPGRADE_MODAL_BACK")
+		_cancel_button.focus_mode = Control.FOCUS_ALL
+		for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+			_cancel_button.set_focus_neighbor(side, NodePath("."))
+		_cancel_button.focus_next = NodePath(".")
+		_cancel_button.focus_previous = NodePath(".")
+		_cancel_button.pressed.connect(_cancel)
+		return
+	_cancel_button.pressed.connect(_close_preview)
 
 	_confirm_button = _action_button("ConfirmButton", tr("UI_UPGRADE_MODAL_CONFIRM"), "primary")
 	_confirm_button.anchor_left = 1.0
@@ -369,9 +389,12 @@ func _rebuild_preview() -> void:
 		if old.name.begins_with("UpgradePreviewFrame"):
 			stage.remove_child(old)
 			old.queue_free()
-	for upgraded_side in [false, true]:
-		var frame := _make_preview_card(upgraded_side)
-		frame.position = Vector2(PREVIEW_HALF_GAP if upgraded_side else -PREVIEW_HALF_GAP, 0) - PREVIEW_FRAME_SIZE * 0.5
+	var compare := offer_to_inspect.is_empty() or CARD_UPGRADE.is_upgradeable(offer_to_inspect)
+	var card_id := str(_selected_entry.get("card_id", offer_to_inspect.get("id", "")))
+	for upgraded_side in ([false, true] if compare else [false]):
+		var frame := _make_preview_card(card_id, upgraded_side)
+		var x := (PREVIEW_HALF_GAP if upgraded_side else -PREVIEW_HALF_GAP) if compare else 0.0
+		frame.position = Vector2(x, 0) - PREVIEW_FRAME_SIZE * 0.5
 		frame.pivot_offset = PREVIEW_FRAME_SIZE * 0.5
 		stage.add_child(frame)
 		if upgraded_side:
@@ -382,7 +405,7 @@ func _rebuild_preview() -> void:
 
 ## One side of the comparison: just the card at preview scale. STS2 builds these
 ## with scaleOnHover off and no frame, so nothing reacts to the mouse here.
-func _make_preview_card(upgrade_preview: bool) -> Control:
+func _make_preview_card(card_id: String, upgrade_preview: bool) -> Control:
 	var holder := Control.new()
 	holder.name = "UpgradePreviewFrameUpgraded" if upgrade_preview else "UpgradePreviewFrameBase"
 	holder.custom_minimum_size = PREVIEW_FRAME_SIZE
@@ -391,7 +414,7 @@ func _make_preview_card(upgrade_preview: bool) -> Control:
 	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var card: Variant = _create_card(str(_selected_entry.get("card_id", "")), upgrade_preview)
+	var card: Variant = _create_card(card_id, upgrade_preview)
 	if card:
 		card.can_be_interacted_with = false
 		card.suppress_playable_glow = true
@@ -460,6 +483,13 @@ func _cancel() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not offer_to_inspect.is_empty():
+		var secondary: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed
+		var controller_back: bool = event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B and event.pressed
+		if secondary or controller_back or event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_cancel()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		if _preview_layer.visible:

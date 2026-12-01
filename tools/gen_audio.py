@@ -131,6 +131,37 @@ def sfx_block_gain():
     s = padd(env_perc(tri(523, 0.12), 18) * 0.6, env_perc(sine(784, 0.1), 22) * 0.4, env_perc(noise(0.05), 50) * 0.15)
     return norm(s, 0.7)
 
+def sfx_gun_fire():
+    # A short electronic snap with a descending barrel tone.
+    t = tarr(0.115)
+    phase = 2 * np.pi * np.cumsum(145 + 1200 * np.exp(-53 * t)) / SR
+    snap = np.sin(phase + 1.7 * np.sin(2 * np.pi * 2300 * t) * np.exp(-110 * t))
+    return norm(snap * np.exp(-37 * t) * np.minimum(t / 0.0015, 1), 0.78)
+
+def sfx_gun_charge():
+    # The capacitor rises to the firing pitch; a short release leaves the
+    # discharge transient exposed.
+    t = tarr(0.42)
+    phase = 2 * np.pi * np.cumsum(165 + 1070 * t) / SR
+    hum = np.sin(phase) + 0.22 * np.sin(phase * 2)
+    return norm(hum * adsr(len(t), 0.22, 0.06, 0.85, 0.035), 0.48)
+
+def sfx_block_hit():
+    # Two damped resonances of an intact shield.
+    t = tarr(0.16)
+    ring = (np.sin(2 * np.pi * 415 * t) + 0.45 * np.sin(2 * np.pi * 1105 * t))
+    return norm(ring * np.exp(-32 * t) * np.minimum(t / 0.002, 1), 0.66)
+
+def sfx_block_break():
+    # A two-part falling crack, with a lower second transient than the intact
+    # shield's ring. An overflow hit layers the existing HP thud underneath.
+    t = tarr(0.14)
+    phase = 2 * np.pi * np.cumsum(295 + 780 * np.exp(-46 * t)) / SR
+    crack = np.sin(phase + 1.8 * np.sin(phase * 1.72)) * np.exp(-34 * t)
+    crack *= np.minimum(t / 0.0015, 1)
+    tail = env_perc(tri(220, 0.13), 33)
+    return norm(padd(crack, np.concatenate([silence(0.044), tail * 0.46])), 0.78)
+
 def sfx_heal():
     n = int(SR * 0.4); f = np.interp(np.arange(n), [0, n], [440, 880])
     s = np.sin(2 * np.pi * np.cumsum(f) / SR) * adsr(n, 0.05, 0.1, 0.6, 0.2)
@@ -205,6 +236,8 @@ SFX = {
     "gold": sfx_gold, "reward": sfx_reward_chime, "level_up": sfx_level_up,
     "turn_start": sfx_turn_start, "enemy_attack": sfx_enemy_attack, "defeat": sfx_defeat,
     "victory": sfx_victory, "reload": sfx_reload, "error": sfx_error, "gem": sfx_gem,
+    "gun_fire": sfx_gun_fire, "gun_charge": sfx_gun_charge,
+    "block_hit": sfx_block_hit, "block_break": sfx_block_break,
 }
 
 # ---------- music ----------

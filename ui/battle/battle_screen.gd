@@ -38,9 +38,13 @@ var is_game_over: bool:
 		return combat != null and combat.is_game_over
 var is_targeting: bool = false
 var targeting_card: Control = null
+var navigation: RefCounted
 var targeting_arrow: Node2D = null
 var hovered_unit: Node = null
-var _dmg_preview: Label = null
+var _aim_start := Vector2.ZERO
+var _aim_dragged := false
+const AIM_DRAG_DISTANCE := 18.0
+@onready var _play_zone = $CardManager/CardPlayZone
 var _polarity_badge: Label = null  # H5: lazily-created HUD badge for yin/yang hero polarity
 var _tool_confirm: Control = null
 var _tool_resolving := false
@@ -51,7 +55,9 @@ var _pending_tool_data: Dictionary = {}
 var hand_refresh_count: int = 0
 var _ui_refresh_queued: bool = false
 
+const BATTLE_NAVIGATION = preload("uid://dkl4ucugs7crv")  # res://ui/battle/battle_navigation.gd
 const TARGETING_ARROW_SCRIPT = preload("uid://dq6nkaqdhlsp4")  # res://ui/battle/targeting_arrow.gd
+const FEEDBACK_CONTROLLER = preload("uid://po237gnjpbo0")  # res://ui/battle/combat_feedback_controller.gd
 const COMBAT_FX = preload("uid://dx2h4lk8uoasg")  # res://ui/battle/combat_fx.gd
 const MODEL_ID = preload("uid://ddtqasxna3kbq")  # res://core/content/model_id.gd
 const COMBAT_MANAGER = preload("uid://dumevejih8ygv")  # res://core/combat/combat_manager.gd
@@ -86,6 +92,10 @@ const ACT_BATTLE_BACKGROUND := {
 }
 
 
+func _apply_battle_speed(speed: float) -> void:
+	FEEDBACK_CONTROLLER.set_battle_speed(speed)
+
+
 func _exit_tree() -> void:
 	# Restore normal speed when leaving combat so the map / menus run at 1x
 	# regardless of the battle-speed setting (Engine.time_scale is global).
@@ -94,12 +104,14 @@ func _exit_tree() -> void:
 
 
 func _ready():
+	navigation = BATTLE_NAVIGATION.new(self)
 	print("BATTLE STARTING (STS Layout)")
 	MetaProgress.begin_deferred_saves()
 	AudioManager.play_music("boss" if RunManager.last_battle_node_type == "boss" else "battle")
 	_apply_act_battle_background()
 	card_manager.debug_mode = false
-	Engine.time_scale = Settings.game_speed
+	Settings.battle_speed_changed.connect(_apply_battle_speed)
+	_apply_battle_speed(Settings.game_speed)
 
 	# The hand view keeps card nodes in step with the combat piles.
 	hand_view = HAND_VIEW.new()
@@ -139,17 +151,24 @@ func _apply_act_battle_background() -> void:
 
 
 ## The stage sits back so the fighters pop (owner, 2026-11-29: the backgrounds
-## read too busy): the picture loses some saturation and value. Codex repaints
-## cleaner stages later; the veil stays as the house look.
+## read too busy): the picture loses some saturation and value, nothing else.
+## In a fragment() COLOR is already texture x modulate, so the node's modulate
+## comes through a varying; multiplying by COLOR would square the picture.
+## Codex previews its backgrounds with the same numbers
+## (docs/handoffs/2026-11-29-codex-art-fixes-prompt.md).
 const BACKDROP_VEIL_SHADER := """
 shader_type canvas_item;
 uniform float saturation = 0.7;
 uniform float value = 0.8;
+varying vec4 node_tint;
+void vertex() {
+	node_tint = COLOR;
+}
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
 	c.rgb = mix(vec3(l), c.rgb, saturation) * value;
-	COLOR = c * COLOR;
+	COLOR = c * node_tint;
 }
 """
 const BACKDROP_SATURATION := 0.82
@@ -195,11 +214,34 @@ func _maybe_show_tutorial() -> void:
 
 ## _input fires before any Control node. It owns target confirm/cancel input;
 ## unrelated keyboard events still pass through to BattleUIManager.
+func is_cancel_input(event: InputEvent) -> bool:
+	return event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_B)
+
+
+func has_battle_overlay() -> bool:
+	var windows := get_node_or_null("WindowLayer")
+	return (is_game_over or is_instance_valid(_tool_confirm)
+		or get_node_or_null("PauseLayer") != null or get_node_or_null("DiscoverModal") != null
+		or get_node_or_null("TutorialLayer") != null or (windows != null and windows.has_windows())
+		or ui_manager.pile_viewer_layer.visible or ui_manager.inspect_layer.visible)
+
+
 func _input(event: InputEvent) -> void:
+	# A confirmed tool has already dismissed its prompt. Always release an
+	# armed gesture when Cancel reaches the battle, including during onboarding.
+	if is_targeting and is_cancel_input(event):
+		_cancel_active_targeting()
+		get_viewport().set_input_as_handled()
+		return
+	if navigation == null or has_battle_overlay():
+		return
+	if navigation.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	# ESC → unified pause panel (settings / how-to / abandon / quit). Suppressed while
 	# targeting so ESC there stays free to cancel the targeting arrow.
 	if (
-		event.is_action_pressed("ui_cancel")
+		is_cancel_input(event)
 		and not is_targeting
 		and not get_node_or_null("PauseLayer")
 	):
@@ -228,27 +270,28 @@ func _input(event: InputEvent) -> void:
 
 	if not is_targeting:
 		return
-	# Escape and right-click both cancel the active card/tool targeting gesture.
-	# Keeping this at the battle root prevents a pending tool from surviving after
-	# its confirmation overlay has already closed.
-	if event.is_action_pressed("ui_cancel"):
-		_cancel_active_targeting()
-		get_viewport().set_input_as_handled()
+	if event is InputEventMouseMotion and targeting_card:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and event.position.distance_to(_aim_start) >= AIM_DRAG_DISTANCE:
+			_aim_dragged = true
 		return
-	# Other keyboard input remains available to BattleUIManager.
-	if not (event is InputEventMouseButton):
+	if not event is InputEventMouseButton:
 		return
 	if event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		_cancel_active_targeting()
-		get_viewport().set_input_as_handled()
-	elif event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+	elif event.button_index == MOUSE_BUTTON_LEFT:
 		if _is_tool_targeting():
-			_confirm_tool_targeting(_get_unit_at_position(get_viewport().get_mouse_position()))
-		elif targeting_card and is_instance_valid(targeting_card):
-			confirm_spell_targeting(targeting_card)
+			if not event.pressed:
+				return
+			_confirm_tool_targeting(_get_unit_at_position(event.position))
+		elif is_instance_valid(targeting_card):
+			if not event.pressed and not _aim_dragged and event.position.distance_to(_aim_start) < AIM_DRAG_DISTANCE:
+				return  # A click selected the card. The next click chooses its target.
+			_confirm_pointer_target(event.position)
 		else:
 			_cancel_active_targeting()
-		get_viewport().set_input_as_handled()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
 # ─── Process ──────────────────────────────────────────────────────────────────
@@ -259,7 +302,6 @@ func _process(_delta: float) -> void:
 		if hovered_unit:
 			_set_hover_effect(hovered_unit, false)
 			hovered_unit = null
-		_hide_damage_preview()
 		return
 
 	# A target that died while hovered is dropped before anything touches it.
@@ -268,7 +310,12 @@ func _process(_delta: float) -> void:
 	):
 		hovered_unit = null
 	var mouse_pos = get_viewport().get_mouse_position()
-	var unit_under_mouse = _get_unit_at_position(mouse_pos)
+	var unit_under_mouse = _aim_target_at(mouse_pos)
+	if navigation.active and targeting_card:
+		unit_under_mouse = navigation.current_target()
+		targeting_arrow.focus_target = unit_under_mouse
+	elif targeting_arrow:
+		targeting_arrow.focus_target = null
 
 	if unit_under_mouse != hovered_unit:
 		if hovered_unit:
@@ -280,53 +327,8 @@ func _process(_delta: float) -> void:
 	if targeting_arrow and targeting_arrow.has_method("set_target_valid"):
 		targeting_arrow.set_target_valid(hovered_unit != null)
 
-	# Damage preview: show the number this attack would actually deal. Prefer the
-	# hovered enemy; if exactly one enemy is on the field, show it for that enemy
-	# even before the player hovers it.
-	var preview_target: Node = hovered_unit
-	if preview_target == null:
-		preview_target = _sole_alive_enemy()
-	if preview_target and is_instance_valid(preview_target):
-		var dmg := preview_card_damage(targeting_card, preview_target)
-		if dmg >= 0:
-			_show_damage_preview(preview_target, dmg)
-		else:
-			_hide_damage_preview()
-	else:
-		_hide_damage_preview()
-
-
-## Damage `card` would deal to `target` in one resolution pass, computed by the
-## shared pipeline in preview mode (no state changes). -1 if not a damage card.
-func preview_card_damage(card: Control, target: Node) -> int:
-	if combat == null or not is_instance_valid(card) or not is_instance_valid(target):
-		return -1
-	return combat.preview_card_damage(card.instance if card.get("instance") else card, target.creature)
-
-
-func _show_damage_preview(target: Node, dmg: int) -> void:
-	if not _dmg_preview:
-		_dmg_preview = Label.new()
-		_dmg_preview.add_theme_font_size_override("font_size", 38)
-		_dmg_preview.add_theme_color_override("font_color", Color(1.0, 0.86, 0.3))
-		_dmg_preview.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
-		_dmg_preview.add_theme_constant_override("shadow_offset_x", 2)
-		_dmg_preview.add_theme_constant_override("shadow_offset_y", 2)
-		_dmg_preview.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_dmg_preview.z_index = 200
-		_dmg_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_dmg_preview)
-	_dmg_preview.visible = true
-	_dmg_preview.text = str(dmg)
-	_dmg_preview.reset_size()
-	_dmg_preview.global_position = (
-		target.global_position + Vector2(-_dmg_preview.size.x * 0.5, -290)
-	)
-
-
-func _hide_damage_preview() -> void:
-	if _dmg_preview:
-		_dmg_preview.visible = false
+	if is_instance_valid(targeting_card):
+		targeting_card.set_preview_target(hovered_unit.creature if hovered_unit else null)
 
 
 ## H5: Battle HUD badge for the Yin/Yang hero polarity. Called on turn-start /
@@ -568,14 +570,6 @@ func can_play_card(card: Control) -> bool:
 	return card.get("instance") != null and combat.can_play_card(card.instance)
 
 
-## A play dropped when the combat ended: the card sinks, fades and is parked in
-## the discard pile.
-func park_dropped_card(card: Control) -> void:
-	await card_animator.drop_card(card)
-	if is_instance_valid(card):
-		hand_view.land(card.instance, card)  # a reshuffle may have taken it back meanwhile
-
-
 ## Cards and tools are used on the player's own turn only, and not after End
 ## Turn was pressed (the end-turn action is already queued).
 func _accepts_player_input() -> bool:
@@ -665,6 +659,7 @@ func refresh_hand_ui():
 		if card.has_method("update_display"):
 			card.update_display()
 	_refresh_pile_counts()
+	ui_manager.update_end_turn_hint()
 
 
 ## Preserve the data-host geometry used by the frozen card flights. Its separate
@@ -918,7 +913,7 @@ func _victory():
 		_cancel_active_targeting()
 	refresh_hand_ui()  # nothing is playable once combat is over
 	AudioManager.play_sfx("victory")
-	# Combat is over — neutralise any in-flight card drag NOW, before the 3s gap +
+	# Combat is over — neutralise any in-flight card drag NOW, before the death effect and
 	# loot modal (MOUSE_FILTER_STOP) can swallow the mouse-release and leave a card
 	# stuck in HOLDING, which permanently locks all future drags. (Bug fix.)
 	_reset_hand_drag_state()
@@ -929,7 +924,8 @@ func _victory():
 	_write_hp_to_run_manager(false)
 	# VICTORY! banner removed per UX feedback — the loot modal / extract
 	# choice / home-base transition is sufficient signal that the fight is won.
-	await get_tree().create_timer(3.0).timeout
+	var settle_seconds := 2.4 if RunManager.last_battle_node_type == "boss" else 1.55
+	await get_tree().create_timer(settle_seconds).timeout
 
 	# The run layer grants the rewards and picks where the run goes next.
 	var result: Dictionary = COMBAT_REWARDS.settle_victory(
@@ -1072,6 +1068,7 @@ func can_afford(cards: Array) -> bool:
 ## Discover modal: offer `ids`, return the pick (the combat adds the card).
 func open_discover_modal(ids: Array, pool: String) -> String:
 	var modal = DISCOVER_MODAL.new()
+	modal.name = "DiscoverModal"
 	modal.setup(ids, _discover_title(pool))
 	add_child(modal)
 	var picked: String = await modal.discovered
@@ -1101,7 +1098,7 @@ func play_spell(card: Control, target_node: Node):
 
 
 func start_spell_targeting(card: Control) -> void:
-	if is_targeting or is_instance_valid(_tool_confirm) or _tool_resolving:
+	if is_targeting or not _accepts_player_input() or is_instance_valid(_tool_confirm) or _tool_resolving:
 		return
 	if not can_afford([card]):
 		AudioManager.play_sfx("error")
@@ -1112,6 +1109,8 @@ func start_spell_targeting(card: Control) -> void:
 
 	is_targeting = true
 	targeting_card = card
+	_aim_start = get_viewport().get_mouse_position()
+	_aim_dragged = false
 
 	if not targeting_arrow:
 		targeting_arrow = TARGETING_ARROW_SCRIPT.new()
@@ -1121,10 +1120,7 @@ func start_spell_targeting(card: Control) -> void:
 	targeting_arrow.start(arrow_origin)
 
 
-## Returns the single alive enemy node if exactly one exists. Otherwise null
-## (zero enemies → no target; multiple enemies → player still chooses).
-## PUBLIC — read by play_card to decide arrow-vs-drag flow and by
-## card_play_zone to auto-target attacks dropped into the zone.
+## A single live enemy also accepts a drop anywhere in the open play zone.
 func sole_alive_enemy() -> Node:
 	return _sole_alive_enemy()
 
@@ -1152,39 +1148,44 @@ func _clear_targeting_visuals() -> void:
 		_set_hover_effect(hovered_unit, false)
 		hovered_unit = null
 	is_targeting = false
+	if is_instance_valid(targeting_card):
+		targeting_card.set_preview_target(null)
 	targeting_card = null
-	_hide_damage_preview()
 	if targeting_arrow:
 		targeting_arrow.stop()
 		targeting_arrow.queue_free()
 		targeting_arrow = null
 
 
-## Called by PlayCard._handle_mouse_released() for attack cards.
-## Fires attack at hovered enemy. Always requires hovering over an enemy.
-func confirm_spell_targeting(card: Control) -> void:
-	if not is_targeting or targeting_card != card:
-		return
-	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		return
+func _aim_target_at(point: Vector2) -> Node:
+	var target := _get_unit_at_position(point)
+	if target == null and is_instance_valid(targeting_card) and _play_zone.contains_pointer(point) and not _over_hand(point):
+		target = _sole_alive_enemy()
+	return target
 
-	var unit_at_release = _get_unit_at_position(get_viewport().get_mouse_position())
-	if unit_at_release != hovered_unit:
-		if hovered_unit:
-			_set_hover_effect(hovered_unit, false)
-		hovered_unit = unit_at_release
-		if hovered_unit:
-			_set_hover_effect(hovered_unit, true)
 
-	if hovered_unit and is_instance_valid(hovered_unit):
-		var t = hovered_unit
+func _over_hand(point: Vector2) -> bool:
+	for card in hand.get_cards():
+		if card.is_visible_in_tree() and Rect2(Vector2.ZERO, card.size).has_point(card.get_global_transform().affine_inverse() * point):
+			return true
+	return false
+
+
+func _confirm_pointer_target(point: Vector2) -> void:
+	var target := _aim_target_at(point)
+	if target == null:
+		if _play_zone.contains_pointer(point) and not _over_hand(point):
+			show_notification(tr("UI_BATTLE_NO_TARGET"), Color(1, 0.6, 0.2))
 		_cancel_spell_targeting()
-		if hand.has_card(card):
-			hand.remove_card(card)
-		play_spell(card, t)
-	else:
-		show_notification(tr("UI_BATTLE_NO_TARGET"), Color(1, 0.6, 0.2))
-		_cancel_spell_targeting()
+		return
+	_play_aimed_card(target)
+
+
+func _play_aimed_card(target: Node) -> void:
+	var card := targeting_card
+	_cancel_spell_targeting()
+	if is_instance_valid(card) and hand.has_card(card):
+		play_spell(card, target)
 
 
 # ─── Misc ─────────────────────────────────────────────────────────────────────

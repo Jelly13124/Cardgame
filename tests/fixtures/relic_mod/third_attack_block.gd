@@ -9,4 +9,5 @@ func after_card_played(card_info: Dictionary) -> void:
 		return
 	counters["attacks"] = int(counters.get("attacks", 0)) + 1
 	if int(counters["attacks"]) % 3 == 0:
+		activate()
 		await commands().gain_block(relic_source(), _player(), 3, 0)

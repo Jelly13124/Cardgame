@@ -73,6 +73,11 @@ layout_mode = 2
 theme_override_constants/separation = 14
 alignment = 1
 
+[node name="InspectHint" type="Label" parent="DraftOverlay"]
+layout_mode = 2
+text = "UI_DRAFT_INSPECT_HINT"
+horizontal_alignment = 1
+
 [node name="SkipDraftButton" type="Button" parent="DraftOverlay/Actions"]
 custom_minimum_size = Vector2(220, 54)
 layout_mode = 2

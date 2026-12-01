@@ -35,6 +35,8 @@ func _setup() -> void:
 				main.use_tool(i)
 	)
 	add_child(bar)
+	if main and main.combat and main.combat.relic_effect_system:
+		main.combat.relic_effect_system.relic_activated.connect(bar.pulse_relic)
 
 
 func _on_deck_pressed() -> void:

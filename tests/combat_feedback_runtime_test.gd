@@ -67,6 +67,8 @@ func _run() -> void:
 	battle.combat.combat_commands.raw_hit(DEBUG_SOURCE, spark_enemy.creature, 999, {"source": "test"})
 	await _real_seconds(0.3)
 
+	await _test_shield_contact_sounds(battle, enemy, "attack_hit")
+	await _test_shield_contact_sounds(battle, battle.player, "player_hurt")
 	var controller: Node = FEEDBACK_CONTROLLER.ensure(battle)
 	controller.feedback_started.connect(
 		func(profile: String) -> void: _profiles.append(profile)
@@ -203,6 +205,25 @@ func _run() -> void:
 	_expect(is_equal_approx(Engine.time_scale, 1.0), "leaving battle restores normal time scale")
 
 	_finish()
+
+
+func _test_shield_contact_sounds(battle: Node, target: Node, hurt_sound: String) -> void:
+	for block in [5, 3, 2]:
+		target.block = block
+		var before := AudioManager._sfx_idx
+		var hp: int = target.health
+		await battle.combat.combat_commands.raw_hit(DEBUG_SOURCE, target.creature, 3, {"source": "test"})
+		var played: Array[String] = []
+		var index := before
+		while index != AudioManager._sfx_idx:
+			var stream: AudioStream = AudioManager._sfx_players[index].stream
+			played.append(stream.resource_path.get_file().get_basename())
+			index = (index + 1) % AudioManager.SFX_POOL
+		var expected := ["block_hit"] if block > 3 else ["block_break"]
+		if block < 3:
+			expected.append(hurt_sound)
+		_expect(played == expected and target.health == hp - maxi(0, 3 - block),
+			"%d Block against 3 damage plays %s, got %s" % [block, expected, played])
 
 
 func _count_numbers(battle: Node) -> int:

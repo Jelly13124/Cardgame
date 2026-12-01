@@ -12,8 +12,9 @@ the short operational gate for agents.
   moving files run `python tools/godot_refs.py sync-comments`.
 - Every save goes through `core/save/save_io.gd`; tests that save use
   `tests/support/test_save_root.gd`.
-- Before finishing a change run `tools/run_tests.ps1` (or `tools/run_tests.sh`)
-  with `GODOT_BIN` set; it must exit 0. Known bugs live in
+- During development, use focused checks as needed. Run the full suite just
+  before committing with `tools/run_tests.ps1` (or `tools/run_tests.sh`) and
+  `GODOT_BIN` set. It must exit 0. Known bugs live in
   `tests/expected_failures.txt` — remove a line when its bug is fixed.
 
 ## Non-negotiable visual direction
@@ -36,17 +37,21 @@ the short operational gate for agents.
   wobbly outlines, rubbery but recognizable anatomy, off-kilter proportions,
   expressive comedy faces, flat cel colors, and controlled medium-low detail.
 - Never copy franchise characters, props, locations, logos, or exact designs.
-- On planet art (characters, enemies, cards, planet backgrounds) add a few purposeful dents,
+- **High-tech player side (owner, 2026-11-29):** cards and the hero belong to the company and
+  are clean company tech, like the ship. Cowboy Bill is being redrawn as a company robot that
+  still dresses as a cowboy (one orange eye, hat with star, red scarf; his gun is now a company laser pistol (2026-11-29); no patches or
+  rust). Pilots: `docs/handoffs/2026-11-29-codex-art-fixes-prompt.md`.
+- On planet art (planet characters, enemies, planet backgrounds) add a few purposeful dents,
   seams, patches, crooked joints, cables, expressive
   eye marks, and sparse alien background lines. Do not simplify into clean
   corporate vector art, preschool illustration, or generic children's-book art.
 - Reject painterly concept art, realistic lighting, dense metal panels, rivets,
   scratches, hatching, grunge, tiny debris, material texture, and over-rendering.
 - The current illustrations under `battle_scene/assets/images/cards/player/`
-  are the approved collective card-art reference set. Compare several cards for
-  line weight, color, composition variety, and detail level; do not turn one card
-  into a template for every illustration. Follow the recurring majority look,
-  not an isolated outlier.
+  are the approved collective card-art reference set for line weight, composition
+  variety and detail level (not for their desert backgrounds, retired 2026-11-29).
+  Compare several cards; do not turn one card into a template for every
+  illustration. Follow the recurring majority look, not an isolated outlier.
 
 ## Enemy-art gate
 
@@ -73,8 +78,11 @@ the short operational gate for agents.
 - Keep Cowboy Bill out of card art (owner, 2026-11-27): show the object, effect or a
   roster enemy. At most a robot hand or forearm may enter from the frame edge; never
   his face, hat, eye or body.
-- Card skies use the desert-dusk palette (ochre sky, rust buttes); no purple, magenta,
-  blue or teal skies.
+- Card art follows Slay the Spire 2's card portraits (owner, 2026-11-29): the subject is the
+  hero's own weapon, robot hand or effect in a diagonal close-up, on an abstract colour field
+  of flat bands and swooshes (attack red, skill teal-blue, power indigo-purple). No location
+  (no desert, lab or sky) and no stand-in target. The desert-dusk cards are being replaced;
+  pilots come first: `docs/handoffs/2026-11-29-codex-card-pilots-r2-prompt.md`.
 - If the image contains dense rocks, debris clouds, scratches, texture, hatching,
   realistic mechanical panel lines, or cinematic rendering, reject and regenerate.
 
@@ -109,9 +117,12 @@ the short operational gate for agents.
   console; the corner buttons are yellow ship plaques, and the title screen turns the
   ship kit skin on. Settings is the shared two-column `ui/menus/settings_panel.gd`
   (`build_columns`), used by the main-menu overlay and the pause panel.
-- Small UI icons (top bar, intents, currency, glyphs) are SVG source in
+- Small UI icons (top bar, currency, glyphs) are SVG source in
   `tools/svg_icons/gen.py`. Change the script and re-render them; never hand-edit
   those PNGs or queue them for Codex. Map node icons are not part of this: they keep
   their hand-drawn art (owner, 2026-11-25). Exception (owner, 2026-11-27): the scrap
   currency icon and the five ship room tab icons looked crooked as SVG and are Codex art
-  (handoff section L); the script no longer writes them. See `docs/conventions/ui-code.md`.
+  (handoff section L); the script no longer writes them. Enemy intents are Codex art again
+  (owner, 2026-11-29): Codex's icon set from commit `30085e8`, with a plain Slay-the-Spire-style
+  blue shield for block; the script no longer writes them either. See
+  `docs/conventions/ui-code.md`.

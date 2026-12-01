@@ -7,6 +7,9 @@ extends Node
 
 const MAP_SCENE = preload("uid://d3x5b8wvg2q")  # res://ui/map/map_scene.tscn
 const MAP_TRAVEL = preload("uid://0qgp786g5ulg")  # res://core/run/map_travel.gd
+const ROOM_HISTORY = preload("uid://dncq1rmh5svt4")  # res://core/run/room_history.gd
+const RUN_SAVE = preload("uid://dkhd2poukjb61")  # res://core/save/run_save.gd
+const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/test_save_root.gd
 
 var failures: PackedStringArray = []
 
@@ -23,6 +26,7 @@ func _expect(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
+	TEST_SAVE_ROOT.use("node_map_scene")
 	RunManager.start_new_run("base:cowboy_bill", [], 0, "NODEMAP001")
 	RunManager.generate_map()
 	var map = await _open(false)
@@ -64,10 +68,24 @@ func _run() -> void:
 
 	# a second choice while one resolves is ignored
 	var first := str(here.children[0])
+	var starting_hp := RunManager.current_health
+	RunManager.modify_health(-4)
+	RunManager.add_card_to_deck("base:reload")
+	RunManager.add_gold(7)
+	var received := RunManager.add_scrap_to_backpack(3)
 	map._choose(first)
 	if here.children.size() > 1:
 		map._choose(str(here.children[1]))
 	_expect(RunManager.current_node_id == first, "only the first choice travels (%s)" % RunManager.current_node_id)
+	var history := ROOM_HISTORY.visit(RunManager.state, start_id)
+	_expect(history.hp_in == starting_hp and history.hp_out == starting_hp - 4, "visit records the actual HP change")
+	_expect(history.items.has({"kind": "card", "id": "base:reload", "delta": 1}), "a duplicate card gained has its real ID and quantity")
+	_expect(history.items.has({"kind": "currency", "id": "gold", "delta": 7}) and history.items.has({"kind": "currency", "id": "scrap", "delta": received}), "visit records currency actually stored")
+	RunManager.modify_health(-2)
+	RunManager.save_run()
+	_expect(RunManager.load_run(), "visit checkpoints reload")
+	_expect(ROOM_HISTORY.visit(RunManager.state, start_id) == history, "an earlier visit survives a later HP change and disk round trip")
+	_expect(ROOM_HISTORY.visit(RunManager.state, first).hp_in == starting_hp - 4, "the ongoing room retains its original arrival on resume")
 	map.queue_free()
 	await get_tree().process_frame
 
@@ -76,6 +94,11 @@ func _run() -> void:
 	var peek = await _open(true)
 	var pview = peek.find_child("NodeMapView", true, false)
 	_expect(_buttons(pview).all(func(b): return not b.interactive), "peek nodes are not interactive")
+	var past: Control = pview.node_button(start_id)
+	past.grab_focus()
+	_expect(Tooltip._visible and Tooltip._label.text.contains(str(starting_hp - 4)), "focusing a past room shows its measured HP in the battle peek")
+	past.mouse_entered.emit()
+	_expect(Tooltip._label.text.contains("+7") and RunManager.current_node_id == first, "hover shows currency and leaves the route untouched")
 	var options: Array = RunManager.get_node_by_id(at).children
 	if not options.is_empty():
 		peek._choose(str(options[0]))
@@ -95,6 +118,12 @@ func _run() -> void:
 
 	RunManager.is_run_active = false
 	RunManager.clear_run_save()
+	var older := RUN_SAVE.to_dict(RunManager.state, 0)
+	older.erase("room_history")
+	older.erase("room_entry")
+	RUN_SAVE.apply(RunManager.state, older)
+	_expect(ROOM_HISTORY.visit(RunManager.state, start_id).is_empty() and start_id in RunManager.visited_node_ids, "older saves keep their route without invented visit details")
+	TEST_SAVE_ROOT.release()
 	if failures.is_empty():
 		print("[OK] node map scene passed")
 		get_tree().quit(0)

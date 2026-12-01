@@ -68,6 +68,7 @@ func _run() -> void:
 	var lost: Array = await _fight("SIM1SEED22", 5, 999)
 	_expect(lost[0] == "defeat", "a 5-HP player loses to an enemy it cannot kill (%s)" % lost[0])
 	await _test_rapid_plays()
+	await _test_cleared_reservations()
 	await _test_created_cards_respect_hand_limit()
 	await _test_turn_draw()
 	RunManager.run_rng = saved_rng
@@ -163,6 +164,31 @@ func _test_rapid_plays() -> void:
 		results.append([enemy.health, log, combat.state.attacks_played_this_turn])
 	_expect(results[0] == results[1], "rapid plays resolve like sequential ones: %s vs %s" % results)
 	_expect(results[0][2] == 3, "each queued Strike counted once (%d)" % results[0][2])
+
+
+func _test_cleared_reservations() -> void:
+	var combat = _combat("SIM4SEED55", 60)
+	await combat.start()
+	var shot = combat.add_card_to_hand("base:strike")
+	while combat.state.piles.hand.size() < combat.state.piles.HAND_LIMIT:
+		combat.add_card_to_hand("base:defend")
+	combat.state.attack_limit_per_turn = 2
+	combat.state.attacks_left_this_turn = 1
+	shot.cost_override = 2
+	combat.action_queue.enqueue("hold", func(): await get_tree().process_frame)
+	combat.play_card(shot, combat.state.living_enemies()[0])
+	_expect(combat.state.attacks_left_this_turn == 1, "a waiting shot has not consumed the limited attack")
+	shot.cost_override = 0
+	combat.restore_attack_allowance()
+	await combat.draw_cards(1)
+	_expect(combat.add_card_to_hand("base:defend") == null, "draw and create leave room for a queued refund")
+	combat.action_queue.clear_pending()
+	combat.action_queue.clear_pending()
+	_expect(combat.state.piles.hand.size() == combat.state.piles.HAND_LIMIT
+		and combat.state.piles.hand.has(shot), "the queue returns its reserved hand slot to the same card")
+	_expect(combat.player.energy == 3 and combat.state.attacks_left_this_turn == 2,
+		"clearing twice refunds the original price once and respects the intervening Reload")
+	await _drain(combat)
 
 
 ## A card created into a full hand is not made (the old hand refused it).

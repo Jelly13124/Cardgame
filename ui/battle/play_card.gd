@@ -52,6 +52,7 @@ var highlight: ColorRect
 var _rarity_frames: Dictionary = {}
 ## Times the description was typeset (refreshes with unchanged text skip it).
 var description_builds: int = 0
+var _preview_target: RefCounted
 var _shown_description_key := ""
 ## The base data of an upgrade preview (show_upgrade_preview); empty otherwise.
 var _upgrade_preview_base: Dictionary = {}
@@ -313,43 +314,18 @@ func _handle_mouse_pressed() -> void:
 
 	if highlight and highlight.is_shown():
 		highlight.anim_flash()
-	if requires_enemy_target() and not _targeted_card_should_drag(main):
-		# Start targeting mode — arrow follows mouse while button is held.
-		# Do NOT call super so the card does not enter HOLDING/drag state.
-		if main and main.has_method("start_spell_targeting"):
-			main.start_spell_targeting(self)
+	if requires_enemy_target() and main and main.has_method("start_spell_targeting"):
+		main.start_spell_targeting(self)
 	else:
-		# Untargeted card — OR targeted card with only one valid enemy — uses the
-		# drag-up-into-CardPlayZone flow. card_play_zone.move_cards picks the
-		# sole enemy automatically when the dropped card needs a target.
 		super._handle_mouse_pressed()
 
 
-## Called when the player RELEASES the left mouse button.
-## For targeted cards in targeting mode, release confirms/cancels the play.
+## Targeted input is captured by the battle until it is confirmed or cancelled.
 func _handle_mouse_released() -> void:
 	var main = get_tree().current_scene
-
-	if (
-		requires_enemy_target()
-		and not _targeted_card_should_drag(main)
-		and main
-		and main.has_method("confirm_spell_targeting")
-	):
-		main.confirm_spell_targeting(self)
-		return  # Do NOT call super — card stays in hand until attack fires
-	# Fall through to super so the drag path (skills, or attacks-with-sole-enemy)
-	# resolves its drop normally.
+	if requires_enemy_target() and main and main.has_method("start_spell_targeting"):
+		return
 	super._handle_mouse_released()
-
-
-## A targeted card uses drag-into-play-zone (rather than aim-arrow) when there's only
-## one valid enemy — no choice to make, so the play-zone gesture matches the
-## skill flow and saves the arrow ceremony.
-func _targeted_card_should_drag(main) -> bool:
-	if not main or not main.has_method("sole_alive_enemy"):
-		return false
-	return main.sole_alive_enemy() != null
 
 
 ## Targeting is data-driven rather than coupled to the card's visual type.
@@ -540,6 +516,18 @@ func _fit_and_center_description() -> void:
 	desc_label.size.y = content_height
 
 
+## While aiming, only the card face shows the target-dependent damage.
+func set_preview_target(target: RefCounted) -> void:
+	if _preview_target == target:
+		return
+	if _preview_target != null:
+		_preview_target.status_changed.disconnect(update_display)
+	_preview_target = target
+	if target != null:
+		target.status_changed.connect(update_display)
+	update_display()
+
+
 ## Card text with this card's live stats, preview values and relic replays.
 func _build_description(data: Dictionary, show_scaling_breakdown: bool = false) -> String:
 	var view := {
@@ -552,7 +540,7 @@ func _build_description(data: Dictionary, show_scaling_breakdown: bool = false) 
 	var combat = scene.get("combat") if scene else null
 	if combat != null and combat.combat_commands != null:
 		var subject = instance if instance != null else self
-		view["pipeline"] = COMBAT_EFFECTS.preview_effect_values(combat, subject, data.get("effects", []))
+		view["pipeline"] = COMBAT_EFFECTS.preview_effect_values(combat, subject, data.get("effects", []), _preview_target)
 		view["replay_bonus"] = int(combat.combat_hooks.compute("modify_attack_replays", HOOK_VALUE.make(0)))
 	return CARD_DESCRIPTION.build(data, view)
 

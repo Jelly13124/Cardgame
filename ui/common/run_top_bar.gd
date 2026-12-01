@@ -563,6 +563,24 @@ func _refresh_relics() -> void:
 		_relic_shelf.add_child(_make_relic_medallion(str(relic_id)))
 
 
+class RelicMedallion extends Button:
+	var relic_id: String
+	var pulse: Tween
+
+
+func pulse_relic(relic_id: String) -> void:
+	for chip: RelicMedallion in _relic_shelf.get_children():
+		if chip.relic_id != relic_id or chip.is_queued_for_deletion():
+			continue
+		if chip.pulse:
+			chip.pulse.kill()
+		chip.pivot_offset = chip.size * 0.5
+		chip.scale = Vector2.ONE
+		chip.pulse = chip.create_tween()
+		chip.pulse.tween_property(chip, "scale", Vector2.ONE * 1.23, 0.08)
+		chip.pulse.tween_property(chip, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
 func _make_relic_medallion(relic_id: String) -> Button:
 	var data := _load_relic_data(relic_id)
 	var title := Settings.t(
@@ -570,7 +588,8 @@ func _make_relic_medallion(relic_id: String) -> Button:
 	)
 	var desc := Settings.t("RELIC_%s_DESC" % MODEL_ID.key_entry(relic_id), str(data.get("description", "")))
 
-	var chip := Button.new()
+	var chip := RelicMedallion.new()
+	chip.relic_id = relic_id
 	chip.text = _short_label(title)
 	chip.custom_minimum_size = Vector2(48, 48)
 	chip.focus_mode = Control.FOCUS_NONE

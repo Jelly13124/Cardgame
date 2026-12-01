@@ -208,8 +208,7 @@ func snap_stats(hp: int, max_hp: int, blk: int) -> void:
 	_cancel_block_break()
 	_set_fill_health(float(current_health))
 	_set_echo_health(float(current_health))
-	_hp_label.text = "%d/%d" % [current_health, max_health]
-	_block_label.text = str(current_block)
+	_update_value_labels()
 	_block_badge.position = BLOCK_POSITION
 	_block_badge.modulate.a = 1.0
 	_block_badge.visible = current_block > 0
@@ -224,8 +223,7 @@ func update_stats(hp: int, max_hp: int, blk: int) -> void:
 	current_block = maxi(0, blk)
 	if not _hp_bar:
 		return
-	_hp_label.text = "%d/%d" % [current_health, max_health]
-	_block_label.text = str(current_block)
+	_update_value_labels()
 	if not _has_initialized_stats:
 		snap_stats(current_health, max_health, current_block)
 		return
@@ -239,6 +237,11 @@ func update_stats(hp: int, max_hp: int, blk: int) -> void:
 		_refresh_health_fill(is_damage)
 		_refresh_health_echo(is_damage)
 	_refresh_block(previous_block)
+
+
+func _update_value_labels() -> void:
+	_hp_label.text = "%d/%d" % [current_health, max_health]
+	_block_label.text = str(current_block)
 
 
 func _set_fill_health(value: float) -> void:
@@ -283,6 +286,7 @@ func _refresh_health_echo(is_damage: bool) -> void:
 
 func _refresh_block(previous_block: int) -> void:
 	if current_block > 0:
+		_cancel_block_break()
 		_block_badge.visible = true
 		if previous_block <= 0:
 			_appear_block()
@@ -308,5 +312,39 @@ func _appear_block() -> void:
 
 
 func _cancel_block_break() -> void:
+	if _block_break_tween != null:
+		_block_break_tween.kill()
 	_block_break_tween = null
+	if is_instance_valid(_block_break):
+		remove_child(_block_break)
+		_block_break.queue_free()
 	_block_break = null
+
+
+## Only a hit can break the shield. Natural turn-start expiry and restored
+## snapshots use update_stats/snap_stats and never play this exit.
+func play_block_impact(broken: bool, audible := true) -> void:
+	if audible:
+		AudioManager.play_sfx("block_break" if broken else "block_hit", -2.0, 1.0, 0.03)
+	if _block_appear_tween != null:
+		_block_appear_tween.kill()
+		_block_appear_tween = null
+	if not broken:
+		_block_badge.modulate.a = 1.0
+		_block_badge.position = BLOCK_POSITION + Vector2(0, 4)
+		_block_appear_tween = create_tween()
+		_block_appear_tween.tween_property(_block_badge, "position", BLOCK_POSITION, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		return
+	_cancel_block_break()
+	_block_break = _block_badge.duplicate() as Control
+	_block_break.name = "BlockBreak"
+	_block_break.position = BLOCK_POSITION
+	_block_break.pivot_offset = BLOCK_SIZE * 0.5
+	_block_break.modulate.a = 1.0
+	_block_break.visible = true
+	add_child(_block_break)
+	_block_break_tween = create_tween().set_parallel()
+	_block_break_tween.tween_property(_block_break, "rotation", -0.28, 0.16)
+	_block_break_tween.tween_property(_block_break, "position:y", BLOCK_POSITION.y + 15, 0.24)
+	_block_break_tween.tween_property(_block_break, "modulate:a", 0.0, 0.15).set_delay(0.10)
+	_block_break_tween.chain().tween_callback(_cancel_block_break)

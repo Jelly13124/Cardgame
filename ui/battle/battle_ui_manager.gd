@@ -16,6 +16,9 @@ const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_them
 @onready var main = get_parent()
 
 var notify_tween: Tween
+var _previous_notice: Label
+var _had_playable := false
+var _end_hint: Tween
 var inspected_card: Control = null
 var _energy_display: Control
 const TURN_BANNER_LAYER := 8
@@ -75,6 +78,19 @@ func _sync_end_turn_state() -> void:
 			var visuals: Node = main.end_round_button.get_node_or_null("ActionVisuals")
 			if visuals:
 				visuals.sync_state()
+
+
+## Nudge once when the player's last playable card leaves their hand.
+func update_end_turn_hint() -> void:
+	var playable: bool = main.hand.get_cards().any(main.can_play_card)
+	if _had_playable and not playable and main._accepts_player_input():
+		if _end_hint:
+			_end_hint.kill()
+		var button: Button = main.end_round_button
+		button.modulate = Color(1.0, 0.90, 0.68)
+		_end_hint = create_tween()
+		_end_hint.tween_property(button, "modulate", Color.WHITE, 0.45)
+	_had_playable = playable
 
 
 func anim_in() -> void:
@@ -301,6 +317,19 @@ func show_notification(text: String, color: Color = Color.WHITE) -> void:
 	if not notify_label:
 		return
 
+	if notify_tween and notify_tween.is_running() and notify_label.text != text:
+		if is_instance_valid(_previous_notice):
+			_previous_notice.hide()
+			_previous_notice.queue_free()
+		_previous_notice = notify_label.duplicate()
+		notify_label.get_parent().add_child(_previous_notice)
+		_previous_notice.position.y -= 42
+		_previous_notice.add_theme_font_size_override("font_size", 28)
+		_previous_notice.modulate.a = 0.82
+		var fade := _previous_notice.create_tween()
+		fade.tween_interval(0.55)
+		fade.tween_property(_previous_notice, "modulate:a", 0.0, 0.28)
+		fade.tween_callback(_previous_notice.queue_free)
 	notify_label.text = text
 	notify_label.add_theme_color_override("font_color", color)
 	notify_label.modulate.a = 1.0
@@ -385,7 +414,7 @@ func _input(event: InputEvent) -> void:
 	if main.is_game_over:
 		return
 
-	if event.is_action_pressed("ui_cancel"):
+	if main.is_cancel_input(event):
 		# Floating windows (read-only character window) close FIRST. This must
 		# happen here — battle_scene's root _input opens the pause panel and
 		# consumes ESC before WindowLayer's _unhandled_input would ever run, and
@@ -398,10 +427,30 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif inspect_layer and inspect_layer.visible:
 			close_inspection()
+			get_viewport().set_input_as_handled()
 		elif pile_viewer_layer and pile_viewer_layer.visible:
 			hide_pile_viewer()
 			get_viewport().set_input_as_handled()
 
+	if main.has_battle_overlay() and not pile_viewer_layer.visible:
+		return
+	if event is InputEventJoypadButton and event.pressed and not main.is_targeting:
+		var kind := ""
+		if event.button_index == JOY_BUTTON_LEFT_SHOULDER:
+			kind = "draw"
+		elif event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+			kind = "discard"
+		if kind != "":
+			if pile_viewer_layer.visible and _current_pile_kind == kind:
+				hide_pile_viewer()
+			elif kind == "draw":
+				_current_pile_kind = kind
+				show_pile_viewer(tr("UI_BATTLE_DRAW_PILE"), main.deck)
+			else:
+				_current_pile_kind = kind
+				show_pile_viewer(tr("UI_BATTLE_DISCARD_PILE"), main.discard_pile)
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == Settings.get_key("view_draw"):
 			if pile_viewer_layer and pile_viewer_layer.visible and _current_pile_kind == "draw":

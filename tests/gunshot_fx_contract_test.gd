@@ -1,6 +1,22 @@
 extends Node
 
+const GUNSHOT = preload("uid://dtbv0rkg6jr40")  # res://ui/battle/gunshot_fx.gd
 var failures: PackedStringArray = []
+var _muzzle_sounds: Array[String] = []
+
+
+class Shooter:
+	extends Node2D
+	var raises := 0
+	var recoils := 0
+	var speed := 1.0
+
+	func play_attack(playback_speed: float) -> void:
+		raises += 1
+		speed = playback_speed
+
+	func play_recoil() -> void:
+		recoils += 1
 
 
 func _ready() -> void:
@@ -15,26 +31,39 @@ func _expect(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
-	var source := FileAccess.get_file_as_string("res://ui/battle/gunshot_fx.gd")  # path-ok: timing contract reads source text to pin authored duration
-	_expect(
-		source.find("const PLAYER_GUNSHOT_FLASH_SECONDS := 0.16") >= 0,
-		"muzzle flash has a visible 0.16 second authored window"
+	var shooter := Shooter.new()
+	var target := Node2D.new()
+	add_child(shooter)
+	add_child(target)
+	target.position = Vector2(800, 300)
+	child_entered_tree.connect(func(node: Node):
+		if node is Sprite2D and node.texture == GUNSHOT.MUZZLE_FLASH_TEX:
+			_muzzle_sounds.append(_latest_sound())
 	)
-	_expect(
-		source.find("create_timer(PLAYER_GUNSHOT_FLASH_SECONDS)") >= 0,
-		"muzzle flash lifetime is independent from the wind-up"
-	)
-	_expect(
-		source.find("tween_property(bullet, \"global_position\", hit, 0.16)") >= 0,
-		"bullet flight remains 0.16 seconds"
-	)
-	_expect(
-		source.find("await flight.finished") >= 0 and source.find("queue_free()") >= 0,
-		"bullet still completes before contact feedback continues"
-	)
+	var raise := GUNSHOT.raise_gun(self, shooter, false)
+	var release_to_hit := maxf(0.20, raise.time_left) + GUNSHOT.FLIGHT_SECONDS
+	_expect(release_to_hit >= 0.35 and release_to_hit <= 0.45, "ordinary raise overlaps the card slide for a 0.35–0.45s hit")
+	await get_tree().create_timer(0.20).timeout
+	await GUNSHOT.play(self, shooter, target, false, raise)
+	_expect(shooter.raises == 1 and shooter.recoils == 1, "card slide and shot share one raise and one recoil")
+	_expect(_muzzle_sounds == ["gun_fire"], "the discharge sound plays on the muzzle frame")
+	var charge := GUNSHOT.raise_gun(self, shooter, true)
+	_expect(charge.time_left > GUNSHOT.PLAYER_GUNSHOT_WINDUP_SECONDS and shooter.speed < 1.0,
+		"charged shot stretches the aim pose and holds before firing")
+	_expect(_latest_sound() == "gun_charge", "charged shot sounds its capacitor before the muzzle")
+	await GUNSHOT.play(self, shooter, target, true, charge)
+	_expect(shooter.raises == 2 and _muzzle_sounds == ["gun_fire", "gun_fire"], "charged shot fires the same company gun once")
+	await GUNSHOT.play(self, shooter, target, false, null)
+	_expect(shooter.raises == 3 and shooter.recoils == 3, "a replay without a card slide gets a fresh raise and contact")
 	if failures.is_empty():
 		print("[OK] gunshot timing contract")
 		get_tree().quit(0)
 		return
 	push_error("gunshot timing contract failed: %s" % "; ".join(failures))
 	get_tree().quit(1)
+
+
+func _latest_sound() -> String:
+	var index := posmod(AudioManager._sfx_idx - 1, AudioManager.SFX_POOL)
+	var stream: AudioStream = AudioManager._sfx_players[index].stream
+	return stream.resource_path.get_file().get_basename() if stream else ""

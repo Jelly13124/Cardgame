@@ -8,14 +8,14 @@ extends RefCounted
 
 signal drained
 
-var _pending: Array = []  # [label: String, action: Callable]
+var _pending: Array = []  # [label, action, on_cancel]
 var _running := false
 
 
 ## Queue `action` (a function, usually a coroutine) to run after everything
 ## queued before it. Starts immediately when the queue is idle.
-func enqueue(label: String, action: Callable) -> void:
-	_pending.append([label, action])
+func enqueue(label: String, action: Callable, on_cancel := Callable()) -> void:
+	_pending.append([label, action, on_cancel])
 	if not _running:
 		_run()
 
@@ -26,7 +26,12 @@ func is_busy() -> bool:
 
 ## Drop every action that has not started; the running one finishes.
 func clear_pending() -> void:
-	_pending.clear()
+	var dropped := _pending
+	_pending = []
+	for item in dropped:
+		var on_cancel: Callable = item[2]
+		if on_cancel.is_valid():
+			on_cancel.call()
 
 
 func _run() -> void:

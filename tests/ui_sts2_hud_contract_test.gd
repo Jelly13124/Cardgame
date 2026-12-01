@@ -194,11 +194,19 @@ func _test_battle_energy_and_end_turn() -> void:
 		background_path.ends_with("/wasteland_battlefield_act1_v1.png"),
 		"Act 1 battle uses the refreshed comic combat-stage background (got %s)" % background_path
 	)
+	# Owner, 2026-11-29: the stage shows the painting as drawn, only duller and
+	# darker; the old 1.42 lift for the cool July painting is gone.
 	_expect(
-		background.self_modulate.r > 1.35
-		and background.self_modulate.g > 1.35
-		and background.self_modulate.b > 1.25,
-		"battle lifts the cool background midtones instead of crushing the scene"
+		background.self_modulate == Color.WHITE,
+		"battle shows the background as painted, with no colour lift"
+	)
+	var veil := background.material as ShaderMaterial
+	_expect(
+		veil != null
+		and float(veil.get_shader_parameter("saturation")) < 1.0
+		and float(veil.get_shader_parameter("value")) < 1.0
+		and not veil.shader.code.contains("c * COLOR"),
+		"the stage veil only dulls and darkens the painting, without squaring it"
 	)
 
 	var player := battle.get_node_or_null("Player")

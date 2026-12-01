@@ -63,15 +63,15 @@ var charm: int:
 const HUD_SCRIPT = preload("uid://dqn0nfitycf2d")  # res://ui/battle/character_hud.gd
 const COMBAT_SOURCE = preload("uid://jgs131055xrk")  # res://core/combat/combat_source.gd
 const CREATURE = preload("uid://kab2636ev63e")  # res://core/combat/creature.gd
+const CREATURE_LAYOUT = preload("uid://bnx6w7s37vqt7")  # res://ui/battle/sts2_creature_layout.gd
 const COMBAT_FEEDBACK_CONTROLLER = preload("uid://po237gnjpbo0")  # res://ui/battle/combat_feedback_controller.gd
 const DAMAGE_NUMBER = preload("uid://clps6my10jkri")  # res://ui/battle/damage_number_vfx.gd
 const HERO_DIR = "res://battle_scene/assets/images/heroes/"
 const DEFAULT_HERO_SPRITE_ID = "cowboy_bill"  # fallback when no hero data loaded  # bare-ok: sprite id
-## Bill's source frames are authored at 384px, but the combat board keeps the
-## visible hero at the same compact height used before the high-resolution
-## redraw.  Scaling from the source canvas (rather than enlarging it) keeps
-## idle and attack silhouettes comparable to the enemies.
-const TARGET_DISPLAY_HEIGHT := 256.0
+## Bill's source frames are authored at 384px. The combat board shows the hero
+## canvas at 256 px times the shared creature scale (1.3 since 2026-11-29), the
+## same factor as the enemies, so their silhouettes stay comparable.
+const TARGET_DISPLAY_HEIGHT := 256.0 * CREATURE_LAYOUT.CREATURE_SCALE
 const FOOT_BASELINE_Y := -20.0
 const PLAYER_HUD_SIZE := Vector2i(200, 10)
 ## Native pixel anchor in the 384px Bill frames.  Runtime scaling converts it
@@ -90,6 +90,7 @@ const BREATH_STRETCH := 0.016
 ## through them. Frame 3 lands at gunshot_fx's 0.22 s wind-up.
 const ATTACK_FRAME_SECONDS := [0.0, 0.08, 0.14, 0.07, 0.15, 0.09, 0.09, 0.0]
 const ATTACK_FIRST_FRAME := 1
+const ATTACK_FIRE_FRAME := 3
 const ATTACK_END_FRAME := 7
 const ATTACK_FPS := 100.0
 ## Code recoil on the firing frame: the body is shoved back, then settles.
@@ -372,7 +373,7 @@ func _show_rest_pose() -> void:
 		_sprite.frame = 0
 
 
-func play_attack() -> void:
+func play_attack(playback_speed := 1.0) -> void:
 	if not _sprite or not is_instance_valid(_sprite):
 		return
 	var frames = _sprite.sprite_frames
@@ -380,7 +381,7 @@ func play_attack() -> void:
 		return
 	if not _sprite.animation_finished.is_connected(_on_attack_finished):
 		_sprite.animation_finished.connect(_on_attack_finished, CONNECT_ONE_SHOT)
-	_sprite.play("attack")
+	_sprite.play("attack", playback_speed)
 	_sprite.frame = ATTACK_FIRST_FRAME if _has_attack_timing() else 0
 	if _has_attack_timing() and not _sprite.frame_changed.is_connected(_on_attack_frame_changed):
 		_sprite.frame_changed.connect(_on_attack_frame_changed)
@@ -402,6 +403,13 @@ func _on_attack_finished() -> void:
 
 ## Shoves the body back on the firing frame (gunshot_fx calls this with the flash).
 func play_recoil() -> void:
+	if is_instance_valid(_sprite) and _has_attack_timing():
+		# A play trigger can postpone the shot past the raise. Sample the barrel
+		# from the firing pose even then; the slide never dictates its position.
+		if _sprite.animation != "attack":
+			play_attack()
+		_sprite.play("attack")
+		_sprite.set_frame_and_progress(ATTACK_FIRE_FRAME, 0.0)
 	if _recoil_tween and _recoil_tween.is_valid():
 		_recoil_tween.kill()
 	_recoil_tween = create_tween()
@@ -535,7 +543,10 @@ func play_hit(result: Object, feedback_tags: Dictionary = {}) -> void:
 			bool(feedback_tags.get("critical", false))
 		)
 	)
-	_play_hit_audio(profile, feedback_tags)
+	if result.blocked > 0 and is_instance_valid(_hud):
+		_hud.play_block_impact(result.block_broken, feedback_tags.get("source", "") != "status")
+	if result.hp_lost > 0:
+		_play_hit_audio(profile, feedback_tags)
 	var reaction_target: Node2D = _visible_sprite()
 	if reaction_target == null:
 		reaction_target = self
@@ -547,9 +558,6 @@ func play_hit(result: Object, feedback_tags: Dictionary = {}) -> void:
 
 func _play_hit_audio(profile: String, feedback_tags: Dictionary) -> void:
 	if str(feedback_tags.get("source", "")) == "status":
-		return
-	if profile == "blocked":
-		AudioManager.play_sfx("block_gain", -3.0, 1.12, 0.03)
 		return
 	var pitch := 0.84 if profile in ["heavy", "kill"] else 1.0
 	AudioManager.play_sfx("player_hurt", 0.0, pitch, 0.04)

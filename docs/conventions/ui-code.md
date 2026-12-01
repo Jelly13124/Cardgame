@@ -25,6 +25,8 @@ Light conventions for UI scripts. UI is currently the messiest part of the codeb
 
 ## ✅ Active rules
 
+Combat controls and feedback follow the verified STS2 behavior unless the owner specifies a change. When aiming a card, show target-dependent damage on the card face. The target's shield and health bar show current values and update when the hit resolves.
+
 ### 1. All shared visual styling goes through the shared theme script
 ```gdscript
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
@@ -90,14 +92,16 @@ Almost every shared kit surface is cream paper (`#e8d6b0`). That includes
   text × only when the glyph is missing.
 
 ### 6. Small UI icons come from SVG source
-The icons for the top bar, main menu, enemy intents, currency, card reward, piles, lock,
+The icons for the top bar, main menu, currency, card reward, piles, lock,
 close and the settings slider knob (`slider_knob`) are drawn in code in `tools/svg_icons/gen.py`. Map node icons
 (`run_system/assets/images/map/nodes/`) are not: the owner kept their hand-drawn art
 (2026-11-25), so do not add them to the manifest.
 The empty equipment and tool slots (2026-11-29) are white `slot_<slot>` silhouettes from the
 same script, tinted ink at 26% over the kit slot box (`character_window.gd`
-`_make_empty_slot_box`); the old dark riveted `ghost_*` boards are no longer used. Intent
-icons render at 128 px and show at 88 px.
+`_make_empty_slot_box`); the old dark riveted `ghost_*` boards are no longer used.
+Enemy intents are not from the script any more (owner, 2026-11-29): they are Codex's icon set
+from commit `30085e8`, with a plain blue shield for block, shown at 88 px. The script drops
+every `intent_*` target, like the scrap icon and the room tabs.
 
 - **What the script does:** `rasterize.gd` renders each SVG with Godot's own SVG renderer
   and overwrites the PNG at the path the game already loads. So no `.gd` or test changes

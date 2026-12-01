@@ -37,6 +37,8 @@ const EQUIP_TOOLTIP := preload("uid://c6r8gr4gvx8ts")  # res://ui/common/equip_t
 ## other resolutions without changing the internal proportions.
 const CONTENT_MIN_HEIGHT := 869.0
 const MERCHANT_SCENE_WIDTH := 456.0
+## The company sales robot (Codex, crew round 2), standing in the clerk's column.
+const MARKET_CLERK_PATH := "res://run_system/assets/images/ui/market/npc_shop_clerk.png"
 const SHIP_UPGRADE_ROW = preload("uid://bikny7rn7j0ik")  # res://ui/common/ship_upgrade_row.gd
 ## Reward reroll tokens, a permanent upgrade sold at the shop (was the Outpost's).
 const REROLL_UPGRADE_ID := "base:reroll_tokens"
@@ -112,9 +114,9 @@ func _rebuild_market() -> void:
 	_populate(_market_box)
 
 
-## Exact concept composition. The regenerated scene background already contains
-## the merchant and counter as one illustration; this transparent spacer only
-## protects their measured 456px left-side footprint from the service column.
+## Exact concept composition. The ship shop painting has no clerk in it, so the
+## sales robot is its own layer in the measured 456px left column, above the
+## reroll upgrade row.
 func _populate(container: VBoxContainer) -> void:
 	var columns := HBoxContainer.new()
 	columns.name = "MarketNpcAndServices"
@@ -138,6 +140,9 @@ func _populate(container: VBoxContainer) -> void:
 	merchant_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	merchant_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	merchant_column.add_child(merchant_space)
+	var clerk := _build_npc_art_stage(MARKET_CLERK_PATH, "MarketShopClerk", Vector2.ZERO, "icon_caps")
+	clerk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	merchant_space.add_child(clerk)
 	merchant_column.add_child(SHIP_UPGRADE_ROW.new(REROLL_UPGRADE_ID, "icon_refresh"))
 
 	var services := VBoxContainer.new()

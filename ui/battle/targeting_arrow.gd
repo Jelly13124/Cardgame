@@ -18,6 +18,7 @@ const HEAD_SIZE := Vector2(58.0, 48.0)
 const HEAD_IDLE_SCALE := 0.95
 const HEAD_HOVER_SCALE := 1.05
 
+var focus_target: Node2D
 var origin: Vector2 = Vector2.ZERO
 var is_active: bool = false
 var target_is_valid: bool = false
@@ -101,7 +102,8 @@ func head_scale() -> float:
 
 func _process(_delta: float) -> void:
 	if is_active:
-		_update_curve(get_global_mouse_position())
+		var aim: Vector2 = focus_target.get_targeting_rect().get_center() if is_instance_valid(focus_target) else get_global_mouse_position()
+		_update_curve(aim)
 		queue_redraw()
 
 

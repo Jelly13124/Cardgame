@@ -11,6 +11,8 @@ const VALUE_PROPS = preload("uid://cccfcqt180t4x")  # res://core/combat/value_pr
 const EFFECT_CONTEXT = preload("uid://bx2g3askncfr6")  # res://core/effects/effect_context.gd
 const COMBAT_SOURCE = preload("uid://jgs131055xrk")  # res://core/combat/combat_source.gd
 
+signal activated(relic_id: String)
+
 ## The battle (services: player, enemy_container, effect_registry, …).
 var battle: Object = null
 ## Relic content data (read-only).
@@ -93,6 +95,7 @@ func after_turn_start(side: String, round_number: int) -> void:
 				var polarity := "yin" if round_number % 2 == 1 else "yang"
 				if player and player.has_method("reset_polarity_turn"):
 					player.reset_polarity_turn(polarity)
+					activate()
 				if battle and battle.has_method("update_polarity_hud"):
 					battle.update_polarity_hud()
 
@@ -151,9 +154,11 @@ func modify_block_multiplicative(calc) -> void:
 			continue
 		if RunManager.rng("combat_crits").chance(RunManager.crit_chance()):
 			calc.value *= 1.5
+			calc.on_commit(activate)
 			if battle and battle.has_method("show_notification"):
 				battle.show_notification("BLOCK CRIT!", Color(0.45, 0.7, 1.0))
-		mark_on_commit(calc, pair)
+		if bool(pair[1].get("once_per_combat", false)):
+			calc.on_commit(mark_used.bind(pair))
 
 
 ## Every Short Circuit the player side applies gets bonus stacks (Surge Servo).
@@ -163,6 +168,8 @@ func modify_status_stacks(calc) -> void:
 	for pair in effects_for("on_apply_short_circuit"):
 		if str(pair[1].get("type", "")) == "add_short_circuit":
 			calc.value += int(pair[1].get("amount", 0))
+			if not calc.preview:
+				calc.on_commit(activate)
 
 
 ## Extra full-card replays for attack cards (double-fire clip +1).
@@ -170,6 +177,8 @@ func modify_attack_replays(calc) -> void:
 	for pair in effects_for("on_attack_replay"):
 		if str(pair[1].get("type", "")) == "attack_replay":
 			calc.value += int(pair[1].get("amount", 0))
+			if calc.get_field("playing", false):
+				activate()
 
 
 ## Per-turn cap on attack cards (double-fire clip caps at 1). 0 = no cap; the
@@ -213,6 +222,7 @@ func should_force_first_attack_crit(calc) -> bool:
 		return false
 	if not calc.preview:
 		calc.on_commit(func() -> void: _first_attack_crit_used = true)
+		calc.on_commit(activate)
 		return true
 	var play = calc.play
 	return play == null or play.simulate_spend("first_attack_crit")
@@ -239,6 +249,7 @@ func after_block_gained(result: Dictionary) -> void:
 		mark_used(pair)
 		var target = _random_alive_enemy()
 		if target and commands():
+			activate()
 			await commands().damage(relic_source(), [target], int(pair[1].get("amount", 0)), 0)
 
 
@@ -253,6 +264,7 @@ func after_attack(attack: Dictionary) -> void:
 		if str(effect.get("type", "")) != "apply_status" or not can_use(pair):
 			continue
 		mark_used(pair)
+		activate()
 		await commands().apply_status(
 			relic_source(), target, str(effect.get("status", "")),
 			int(effect.get("amount", effect.get("stacks", 1))), "relic_apply_status"
@@ -271,6 +283,7 @@ func after_damage_received(result) -> void:
 			continue
 		mark_used(pair)
 		if result.target.has_method("heal") and result.target.heal(int(effect.get("amount", 0))) > 0:
+			activate()
 			if battle and battle.get("presenter"):
 				battle.presenter.sfx("heal")
 
@@ -284,6 +297,7 @@ func after_crit(_calc) -> void:
 		if str(effect.get("type", "")) == "add_card_to_hand":
 			var cid := str(effect.get("card", ""))
 			if cid != "":
+				activate()
 				for _i in range(maxi(1, int(effect.get("amount", 1)))):
 					battle.add_card_to_hand(cid)
 
@@ -301,9 +315,16 @@ func mark_used(pair: Array) -> void:
 
 ## Once-per-combat relics are spent by the real calculation only.
 func mark_on_commit(calc, pair: Array) -> void:
-	if calc.preview or not bool(pair[1].get("once_per_combat", false)):
+	if calc.preview:
 		return
-	calc.on_commit(mark_used.bind(pair))
+	calc.on_commit(activate)
+	if bool(pair[1].get("once_per_combat", false)):
+		calc.on_commit(mark_used.bind(pair))
+
+
+## Scripted reactions call this when their condition fires, alongside the effect.
+func activate() -> void:
+	activated.emit(id)
 
 
 func relic_source():
@@ -314,6 +335,7 @@ func relic_source():
 func run_effect(effect: Dictionary) -> void:
 	if battle == null or battle.get("effect_registry") == null:
 		return
+	activate()
 	var ctx = EFFECT_CONTEXT.make("combat", relic_source(), _player(), null, battle)
 	await battle.effect_registry.execute(ctx, effect)
 

@@ -9,6 +9,9 @@ class_name RelicEffectSystem
 
 const DATA_RELIC = preload("uid://dtkuqabpxc64u")  # res://core/listeners/data_relic.gd
 
+## A held relic triggered during resolution. Preview queries stay silent.
+signal relic_activated(relic_id: String)
+
 var _battle_scene: Object
 var _listeners: Array = []
 var _built_for: Array = []  # relic ids the listeners were built for
@@ -44,6 +47,7 @@ func _rebuild(held: Array) -> void:
 		var script_path := str(data.get("script", ""))
 		var listener = (load(script_path) if script_path != "" else DATA_RELIC).new()
 		listener.id = id
+		listener.activated.connect(relic_activated.emit)
 		listener.data = data
 		listener.battle = _battle_scene
 		_listeners.append(listener)

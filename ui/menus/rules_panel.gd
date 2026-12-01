@@ -9,6 +9,7 @@ const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_them
 const SECTIONS := [
 	"RULES_ENERGY",
 	"RULES_CARDS",
+	"RULES_BATTLE_INPUT",
 	"RULES_BLOCK",
 	"RULES_INTENT",
 	"RULES_CRIT",

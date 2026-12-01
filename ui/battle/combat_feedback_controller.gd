@@ -94,6 +94,13 @@ static var _time_scale_before_hitstop: float = 1.0
 var _owned_hitstops: int = 0
 
 
+static func set_battle_speed(speed: float) -> void:
+	if _active_hitstops > 0:
+		_time_scale_before_hitstop = speed
+	else:
+		Engine.time_scale = speed
+
+
 func _exit_tree() -> void:
 	# A scene transition can free the controller while a real-time hitstop timer is
 	# still pending. Never let that leave the next scene at the frozen time scale.

@@ -10,6 +10,7 @@ extends Control
 ## and the paths are thin dots that keep clear of the node badges.
 
 signal node_chosen(node_id: String)
+signal inspect_visit(node_id: String)
 
 const MAP_NODE_BUTTON = preload("uid://dxs0bi6rnni22")  # res://ui/map/map_node_button.gd
 const ICON_DIR := "res://run_system/assets/images/map/nodes/"
@@ -114,6 +115,8 @@ func setup(map_data: Array, current_id: String, visited: Array, interactive: boo
 		elif id in _visited:
 			node_state = "visited"
 		button.setup(n, node_state, interactive)
+		button.focus_entered.connect(_reveal_focused_node.bind(id))
+		button.inspect_visit.connect(func(nid): inspect_visit.emit(nid))
 		button.chosen.connect(func(nid): node_chosen.emit(nid))
 		_buttons[id] = button
 	_focus_id = _current if _current != "" else _first_id()
@@ -122,6 +125,13 @@ func setup(map_data: Array, current_id: String, visited: Array, interactive: boo
 
 func node_button(id: String) -> Control:
 	return _buttons.get(id)
+
+
+func _reveal_focused_node(id: String) -> void:
+	if not get_global_rect().encloses(node_button(id).get_global_rect()):
+		scroll_to_node(id)
+		# Refresh the tooltip anchor after revealing a keyboard-focused visit.
+		node_button(id)._inspect()
 
 
 ## Scrolls so `id` sits about a third from the left (clamped to the ends).

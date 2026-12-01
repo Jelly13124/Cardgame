@@ -60,6 +60,9 @@ var last_battle_node_type: String = "enemy"
 var map_data: Array = []
 var current_node_id: String = ""  ## "" means player hasn't chosen a floor-0 node yet
 var visited_node_ids: Array[String] = []
+## Completed visits by node ID and the current visit's arrival inventory.
+var room_history: Dictionary = {}
+var room_entry: Dictionary = {}
 var rng = null
 ## Merchant inventories rolled this run, by map node id
 ## (core/run/merchant/merchant_inventory.gd to_dict); reopening a merchant after

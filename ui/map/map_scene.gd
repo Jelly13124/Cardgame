@@ -18,6 +18,7 @@ const T_THEME = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wastelan
 const BATTLE_PACKED = preload("uid://dnhj5pp3c1v2l")  # res://ui/battle/battle_screen.tscn
 const SHOP_PACKED = preload("uid://dr8unxxfi0w51")  # res://ui/shop/merchant_room.tscn
 const ROOMS = preload("uid://cxmgdj3654rrj")  # res://core/run/rooms.gd
+const ROOM_HISTORY = preload("uid://dncq1rmh5svt4")  # res://core/run/room_history.gd
 const MODEL_ID = preload("uid://ddtqasxna3kbq")  # res://core/content/model_id.gd
 const MAP_BACKGROUND_PATH = "res://run_system/assets/images/map/wasteland_route_map_pixel_bg.png"
 const REST_SITE_BACKGROUND_PATH = "res://run_system/assets/images/ui_v2/rest/rest_background.png"
@@ -136,12 +137,39 @@ func _build_map_view() -> void:
 	_map_view.fallback_background = map_background_tex
 	add_child(_map_view)
 	_map_view.node_chosen.connect(_choose)
+	_map_view.inspect_visit.connect(_show_visit)
 	_refresh_map_view()
 
 
 func _refresh_map_view() -> void:
 	var visited: Array = Array(rm.visited_node_ids)
 	_map_view.setup(rm.map_data, rm.current_node_id, visited, not peek_mode)
+
+
+func _show_visit(node_id: String) -> void:
+	if _node_click_pending or _is_page_open() or _is_relic_choice_open or get_node_or_null("PauseLayer"):
+		return
+	var node: Dictionary = rm.get_node_by_id(node_id)
+	var visit := ROOM_HISTORY.visit(rm.state, node_id)
+	var lines := PackedStringArray([tr("UI_VISIT_HEADING").format({
+		"floor": int(node.floor), "room": tr("UI_MAP_LEGEND_%s" % str(node.type).to_upper())
+	})])
+	if visit.is_empty():
+		lines.append(tr("UI_VISIT_UNRECORDED"))
+	else:
+		lines.append(tr("UI_VISIT_HP").format({"before": int(visit.hp_in), "after": int(visit.hp_out)}))
+		for item in visit.items:
+			lines.append("%+d  %s" % [int(item.delta), _visit_item_name(str(item.kind), str(item.id))])
+	var button: Control = _map_view.node_button(node_id)
+	Tooltip.show("\n".join(lines), button.global_position + Vector2(button.size.x / 2.0, 0), button.get_instance_id())
+
+
+func _visit_item_name(kind: String, id: String) -> String:
+	if kind == "currency":
+		return tr("UI_SHIP_CURRENCY_CAPS" if id == "gold" else "UI_SHIP_CURRENCY_SCRAP")
+	var keys := {"card": "CARD_%s_TITLE", "upgrade": "CARD_%s_TITLE", "equipment": "EQUIP_%s_NAME", "relic": "RELIC_%s_TITLE", "tool": "TOOL_%s_TITLE"}
+	var item_name := Settings.t(keys[kind] % MODEL_ID.key_entry(id), MODEL_ID.entry_of(id).capitalize())
+	return tr("UI_VISIT_UPGRADE").format({"card": item_name}) if kind == "upgrade" else item_name
 
 
 func _input(event: InputEvent) -> void:
@@ -396,14 +424,14 @@ func _open_relic_choice(
 	var title_label = Label.new()
 	title_label.text = title
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	T_THEME.game_text(title_label, 30, T_THEME.GAME_TEXT_GOLD)
+	_paper_title(title_label)
 	_relic_choice_box.add_child(title_label)
 
 	var hint = Label.new()
 	hint.text = tr("UI_MAP_RELIC_PICK_HINT")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 20)
-	hint.add_theme_color_override("font_color", Color(0.78, 0.72, 0.62))
+	hint.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
 	_relic_choice_box.add_child(hint)
 
 	# Lay the choices out side-by-side (left-right), not stacked.
@@ -432,14 +460,14 @@ func _open_clip_upgrade_choice(choices: Array, replaces: Dictionary) -> void:
 	var title_label = Label.new()
 	title_label.text = tr("UI_MAP_CHOOSE_CLIP_UPGRADE")
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	T_THEME.game_text(title_label, 30, T_THEME.GAME_TEXT_GOLD)
+	_paper_title(title_label)
 	_relic_choice_box.add_child(title_label)
 
 	var hint = Label.new()
 	hint.text = tr("UI_MAP_CLIP_UPGRADE_HINT")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 20)
-	hint.add_theme_color_override("font_color", Color(0.78, 0.72, 0.62))
+	hint.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
 	_relic_choice_box.add_child(hint)
 
 	var choices_row := HBoxContainer.new()
@@ -516,10 +544,17 @@ func _make_relic_choice_button(relic_id: String, source_type: String) -> Button:
 	title_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_text.add_theme_font_size_override("font_size", 22)
-	title_text.add_theme_color_override("font_color", Color(1.0, 0.88, 0.56))
+	title_text.add_theme_color_override("font_color", T.PANEL_INK)
 	col.add_child(title_text)
 
 	return button
+
+
+## Relic popups sit on a cream paper panel: ink title, never the gold game text
+## meant for dark surfaces (owner, 2026-11-29: the gold names were unreadable).
+func _paper_title(label: Label) -> void:
+	label.add_theme_font_size_override("font_size", 30)
+	label.add_theme_color_override("font_color", T.PANEL_HEADER)
 
 
 func _on_relic_choice_selected(relic_id: String, source_type: String) -> void:

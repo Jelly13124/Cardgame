@@ -5,10 +5,12 @@ extends "res://core/combat/combat_presenter.gd"
 ## state has already changed when these run; nothing here changes it.
 
 const COMBAT_SOURCE = preload("uid://jgs131055xrk")  # res://core/combat/combat_source.gd
-const GUNSHOT_FX = preload("res://ui/battle/gunshot_fx.gd")
+const GUNSHOT_FX = preload("uid://dtbv0rkg6jr40")  # res://ui/battle/gunshot_fx.gd
 
 ## The battle screen (battle_scene.gd): views, hand view, animator, HUD.
 var screen: Node = null
+var _raised_card: Object
+var _raise_timer: SceneTreeTimer
 
 
 func _init(p_screen: Node) -> void:
@@ -55,12 +57,15 @@ func creature_removed(creature: Object) -> void:
 		view.queue_free()
 
 
-func card_windup(dealer: Object, target: Object) -> void:
+func card_windup(dealer: Object, target: Object, card: Object = null) -> void:
 	var shooter = screen.view_of(dealer) if _alive() else null
 	var victim = screen.view_of(target) if _alive() else null
 	if shooter == null or victim == null:
 		return
-	await GUNSHOT_FX.play(screen, shooter, victim)
+	var timer := _raise_timer if card != null and card == _raised_card else null
+	_raise_timer = null
+	_raised_card = null
+	await GUNSHOT_FX.play(screen, shooter, victim, card != null and card.model_id == "base:charged_shot", timer)
 
 
 func hit(target: Object, result: Object, tags: Dictionary) -> void:
@@ -135,7 +140,12 @@ func energy_denied() -> void:
 
 func card_resolving(card: Object) -> void:
 	var node = screen.hand_view.node_of(card) if _alive() else null
+	_raised_card = null
+	_raise_timer = null
 	if node != null:
+		if card.type() == "attack" and card.requires_enemy_target():
+			_raised_card = card
+			_raise_timer = GUNSHOT_FX.raise_gun(screen, screen.player, card.model_id == "base:charged_shot")
 		await screen.card_animator.begin_resolving(node)
 
 
@@ -160,20 +170,10 @@ func card_finished(card: Object, pile: String) -> void:
 		screen._update_ui_labels()
 
 
-func cards_dropped(cards: Array) -> void:
-	if not _alive():
-		return
-	screen.card_animator.drop_waiting()  # the waiting line empties; each card parks below
-	var parks: Array = []
-	for card in cards:
-		var node = screen.hand_view.node_of(card)
-		if node != null:
-			parks.append(node)
-	for node in parks:
-		if node == parks[parks.size() - 1]:
-			await screen.park_dropped_card(node)
-		else:
-			screen.park_dropped_card(node)
+func card_play_cancelled(card: Object) -> void:
+	var node = screen.hand_view.node_of(card) if _alive() else null
+	if node != null:
+		screen.card_animator.return_to_hand(node)
 
 
 func cards_drawn(events: Array) -> void:

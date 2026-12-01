@@ -8,6 +8,11 @@ extends RefCounted
 ## and every other one raised, when crowded), feet 200 px below the centre. When
 ## the rightmost enemy would cross the screen edge, both sides shrink.
 
+## Creatures show 1.3x their old compact size (owner, 2026-11-29: next to STS2's
+## Ironclad, about 320 px tall, ours read small and low). The feet stay on STS2's
+## line, so heads and intents rise. Player and enemy views scale their display
+## heights by this.
+const CREATURE_SCALE := 1.3
 const SCENE_SIZE := Vector2(1920, 1080)
 const CENTER := SCENE_SIZE * 0.5
 const HALF_WIDTH := 960.0
@@ -67,4 +72,6 @@ static func arrange(player_width: float, enemy_widths: Array) -> Dictionary:
 	var globals: Array = []
 	for p in foes:
 		globals.append(origin + p * s)
-	return {"player": CENTER + hero * s, "enemies": globals, "scale": s, "enemy_origin": origin}
+	# The hero moves with the field: at the 1.3x creature scale a crowded field shifts
+	# far enough left that enemies would otherwise walk into the hero.
+	return {"player": origin + hero * s, "enemies": globals, "scale": s, "enemy_origin": origin}

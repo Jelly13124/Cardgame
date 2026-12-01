@@ -6,6 +6,8 @@
 ## (never via get_node_or_null). See docs/conventions/gameplay-code.md.
 extends Node
 
+signal battle_speed_changed(speed: float)
+
 ## Relative to SaveIO.root.
 const SAVE_PATH := "settings.json"
 const SAVE_IO = preload("uid://seo0j510xyq1")  # res://core/save/save_io.gd
@@ -148,6 +150,7 @@ func set_master_volume(v: float) -> void:
 ## battle_scene on enter; reset to 1.0 on exit so menus run at normal speed.
 func set_game_speed(v: float) -> void:
 	game_speed = clampf(v, 1.0, 2.0)
+	battle_speed_changed.emit(game_speed)
 	save_settings()
 
 
@@ -188,10 +191,13 @@ func reset_keys() -> void:
 	save_settings()
 
 
+## Only switch when the mode differs: on Windows window_set_mode shows the window
+## even when the mode is unchanged, which popped hidden background capture runs
+## onto the owner's screen (2026-11-29).
 func _apply_fullscreen() -> void:
-	DisplayServer.window_set_mode(
-		DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
-	)
+	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != mode:
+		DisplayServer.window_set_mode(mode)
 
 
 ## Apply all three audio bus volumes. Music / SFX buses are created by

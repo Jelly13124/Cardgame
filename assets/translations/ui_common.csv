@@ -74,7 +74,8 @@ RESULT_BACK_TO_MENU,Back to Menu,返回主菜单
 RESULT_BACK_TO_BASE,Back to Ship,返回飞船
 RULES_TITLE,How to Play,玩法说明
 RULES_ENERGY,"Energy: you get 3 energy each turn. Playing a card costs energy; leftover energy is lost when the turn ends.","能量:每回合获得 3 点能量。打出卡牌消耗能量,回合结束时未用完的能量清零。"
-RULES_CARDS,"Cards: drag an ATTACK card onto an enemy to target it. Drag SKILL / ABILITY cards upward into the play zone.","卡牌:把攻击牌拖到敌人身上指定目标;把技能/能力牌向上拖入出牌区。"
+RULES_CARDS,"Drag an attack to a target and release, or click the card then the target. Drag skills upward. Right-click or Esc cancels aim.","攻击牌可以拖到敌人身上松手，也可以先点牌再点目标。技能牌向上拖出。右键或 Esc 取消瞄准。"
+RULES_BATTLE_INPUT,"Select cards with 1–9 or 0, or move with Left/Right. Enter or controller A selects and confirms. On a controller use the D-pad to choose a card or target, B to cancel, Y to end the turn and LB/RB to check draw/discard.","数字键 1–9、0 选牌，左右键或手柄方向键切换手牌和目标，Enter 或 A 确认。手柄 B 取消，Y 结束回合，LB／RB 查看抽牌堆和弃牌堆。"
 RULES_BLOCK,"Block: block absorbs incoming damage this turn, then resets to 0 at the start of your next turn.","格挡:格挡抵消本回合受到的伤害,下回合开始时归零。"
 RULES_ATTRS,"Attributes (5): Strength adds to all attack damage; Constitution to all block; Intelligence boosts tool effects and every status you apply; Luck raises crit chance and loot rarity; Charm lowers shop prices and unlocks high-Charm event options. Level up in a run to raise them.","五维属性:力量加成所有攻击伤害;体质加成所有格挡;智力增强道具效果与你施加的所有状态;幸运提升暴击率与战利品稀有度;魅力降低商店价格并解锁高魅力事件选项。局内升级可提升属性。"
 RULES_BACKPACK,"Backpack: Caps, Scrap and gear share 20 cells. If you die you lose everything except the first safe cells.","背包:瓶盖、废料和装备共用 20 格。死亡会丢失除前几个安全格以外的所有东西。"

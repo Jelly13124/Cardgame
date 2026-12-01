@@ -42,7 +42,7 @@ func _run() -> void:
 	await test_three_quick_plays_line_up()
 	await test_discard_flight_lands_in_the_pile()
 	await test_exhaust_burns_in_place()
-	await test_combat_end_drops_waiting_cards()
+	await test_combat_end_returns_uncommitted_cards()
 	await test_played_card_loses_its_outline()
 	await test_end_turn_discard_lands_whole()
 	await test_combat_end_hides_outlines()
@@ -286,8 +286,11 @@ func test_three_quick_plays_line_up() -> void:
 	var enemy: Node = battle.enemy_container.get_child(0)
 	for card in cards:
 		battle.play_spell(card, enemy)
-	await get_tree().create_timer(0.4).timeout
+	# Inspect the first impact synchronously. Once its hit feedback ends the
+	# first card starts flying out and the second takes its place.
+	await enemy.creature.health_changed
 	var animator = battle.card_animator
+	_expect(animator.waiting_cards() == cards.slice(1), "the other two shots wait in submission order at the first hit")
 	var first: Control = cards[0]
 	_expect(first.global_position.distance_to(animator.play_position(first)) <= 2.0, "the resolving card sits at the play position (off by %.1f)" % first.global_position.distance_to(animator.play_position(first)))
 	_expect(absf(first.scale.x - 0.8) <= 0.02, "the resolving card is at 0.8 scale (got %.2f)" % first.scale.x)
@@ -332,25 +335,27 @@ func test_exhaust_burns_in_place() -> void:
 	battle.play_spell(card, null)
 	var burned := await _wait_until(func() -> bool: return not battle.find_children("*", "CPUParticles2D", true, false).is_empty(), 3.0)
 	_expect(burned, "an exhausted card burns in a particle burst")
-	var freed := await _wait_until(func() -> bool: return not is_instance_valid(card), 3.0)
+	var card_id: int = card.get_instance_id()
+	var freed := await _wait_until(func() -> bool: return not is_instance_id_valid(card_id), 3.0)
 	_expect(freed, "the exhausted card is freed")
 	await get_tree().create_timer(2.2).timeout
 	_expect(battle.find_children("*", "CPUParticles2D", true, false).is_empty(), "burn particles clean themselves up")
 	await _free(battle)
 
 
-func test_combat_end_drops_waiting_cards() -> void:
+func test_combat_end_returns_uncommitted_cards() -> void:
 	var battle = await _battle()
 	battle.player.energy = 10
 	var cards: Array = await _add_strikes(battle, 3)
 	for card in cards:
 		battle.play_spell(card, battle.enemy_container.get_child(0))
-	await get_tree().create_timer(0.1).timeout
+	_expect(battle.card_animator.waiting_cards() == cards.slice(1), "one shot is sliding in and two are waiting")
 	battle.combat._end_combat("victory")
-	await get_tree().create_timer(0.8).timeout
 	_expect(battle.card_animator.waiting_cards().is_empty(), "no card is left waiting after combat ends")
-	_expect(battle.discard_pile.has_card(cards[1]) and battle.discard_pile.has_card(cards[2]), "dropped cards are parked in the discard pile")
-	_expect(battle.discard_pile.has_card(cards[0]), "the card sliding into the play position is parked too")
+	_expect(cards.all(func(c): return battle.hand.has_card(c) and battle.combat.state.piles.hand.has(c.instance)),
+		"both waiting cards and the sliding card return to the hand")
+	_expect(battle.player.energy == 10 and battle.combat.state.attacks_played_this_combat == 0,
+		"every uncommitted shot releases its cost")
 	await _free(battle)
 
 

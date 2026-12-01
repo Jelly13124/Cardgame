@@ -1,8 +1,7 @@
 extends RefCounted
 
 ## Status badges under a creature's health bar (STS2 NPowerContainer): one icon
-## per active status with its stack count and a tooltip. Rebuilt from the
-## creature's statuses whenever it announces `status_changed`.
+## per active status with its stack count and a tooltip.
 
 const STATUS_EFFECTS = preload("uid://cq4eulp4ci8is")  # res://core/combat/status_effects.gd
 const STATUS_ICON_DIR := "res://battle_scene/assets/images/ui/status/"
@@ -11,33 +10,46 @@ const STATUS_ICON_SIZE := 40.0
 const STATUS_BADGE_SIZE := Vector2(48, 40)
 
 
-## Replace the badges in `container` with one per status in `statuses`
-## (runtime key -> stacks).
+class StatusBadge:
+	extends Control
+	var status: String
+	var stacks: int
+	var pulse: Tween
+
+
+## Keep each surviving status in its existing slot. Only the icon whose count
+## changed pulses; the tooltip and hitbox stay put while it moves.
 static func rebuild(container: Node, statuses: Dictionary) -> void:
 	if container == null or not is_instance_valid(container):
 		return
-	for child in container.get_children():
-		container.remove_child(child)
-		child.queue_free()
+	var existing := {}
+	for badge: StatusBadge in container.get_children():
+		if int(statuses.get(badge.status, 0)) > 0:
+			existing[badge.status] = badge
+		else:
+			container.remove_child(badge)
+			badge.queue_free()
 	for status_name in statuses:
 		var stacks: int = int(statuses[status_name])
 		if stacks <= 0:
 			continue
-		var badge := _make_status_badge(status_name, stacks)
-		var tip := _tooltip(status_name, stacks)
-		var badge_ref: Control = badge
-		var badge_id: int = badge.get_instance_id()
-		badge.mouse_entered.connect(
-			func():
-				if not is_instance_valid(badge_ref):
-					return
-				Tooltip.show(
-					tip, badge_ref.global_position + Vector2(badge_ref.size.x * 0.5, 0), badge_id
-				)
-		)
-		badge.mouse_exited.connect(Tooltip.hide_if_owner.bind(badge_id))
-		badge.tree_exited.connect(Tooltip.hide_if_owner.bind(badge_id))
-		container.add_child(badge)
+		var badge: StatusBadge = existing.get(status_name)
+		if badge == null:
+			badge = _make_status_badge(status_name)
+			container.add_child(badge)
+		elif badge.stacks == stacks:
+			continue
+		badge.stacks = stacks
+		badge.get_node("StackCount").text = str(stacks)
+		Tooltip.bind_hover(badge, _tooltip(status_name, stacks))
+		var art := badge.get_child(0) as Control
+		art.pivot_offset = art.size * 0.5
+		if badge.pulse:
+			badge.pulse.kill()
+		art.scale = Vector2.ONE
+		badge.pulse = badge.create_tween()
+		badge.pulse.tween_property(art, "scale", Vector2.ONE * 1.24, 0.07)
+		badge.pulse.tween_property(art, "scale", Vector2.ONE, 0.17).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 static func _tooltip(status_name: String, stacks: int) -> String:
@@ -55,8 +67,9 @@ static func _tooltip(status_name: String, stacks: int) -> String:
 	)
 
 
-static func _make_status_badge(status_name: String, stacks: int) -> Control:
-	var badge = Control.new()
+static func _make_status_badge(status_name: String) -> StatusBadge:
+	var badge := StatusBadge.new()
+	badge.status = status_name
 	badge.custom_minimum_size = STATUS_BADGE_SIZE
 	badge.size = STATUS_BADGE_SIZE
 	badge.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -86,7 +99,6 @@ static func _make_status_badge(status_name: String, stacks: int) -> Control:
 
 	var stack_label = Label.new()
 	stack_label.name = "StackCount"
-	stack_label.text = str(stacks)
 	stack_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	stack_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM

@@ -445,6 +445,8 @@ func _ready() -> void:
 func generate_map() -> void:
 	current_node_id = ""
 	visited_node_ids.clear()
+	state.room_entry = {}
+	state.room_history = {}
 	map_data = MAP_GENERATOR.generate(ACTS.act(current_act), rng_for_act_map(current_act), _elite_bias())
 	_reindex_map()
 

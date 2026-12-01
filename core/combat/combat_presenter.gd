@@ -45,7 +45,7 @@ func creature_removed(_creature: Object) -> void:
 
 
 ## The player's gunshot before an attack card's effects hit `target`.
-func card_windup(_dealer: Object, _target: Object) -> void:
+func card_windup(_dealer: Object, _target: Object, _card: Object = null) -> void:
 	pass
 
 
@@ -102,8 +102,8 @@ func card_finished(_card: Object, _pile: String) -> void:
 	pass
 
 
-## The combat ended with plays still waiting: those cards go to the discard.
-func cards_dropped(_cards: Array) -> void:
+## A queued play lost its target or the fight ended before it committed.
+func card_play_cancelled(_card: Object) -> void:
 	pass
 
 

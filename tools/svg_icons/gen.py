@@ -809,6 +809,11 @@ if __name__ == "__main__":
     # here, so a re-render cannot overwrite Codex art.
     for key in ["scrap"] + [k for k in MANIFEST if k.startswith("tab_")]:
         MANIFEST.pop(key, None)
+    # Owner, 2026-11-29: the enemy intents go back to Codex's icon set (commit 30085e8)
+    # with a plain blue shield; Codex redraws them at 128 px. The SVG versions stay in
+    # svg/ for reference but are never rendered over the Codex PNGs.
+    for key in [k for k in MANIFEST if k.startswith("intent_")]:
+        MANIFEST.pop(key, None)
     # Room paintings are Codex art (the bridge landed 2026-11-27); the SVG versions
     # stay in svg/ as layout references but are never rendered over Codex files.
     for key in [k for k in MANIFEST if k.startswith("room_")]:

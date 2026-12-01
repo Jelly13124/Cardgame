@@ -287,10 +287,10 @@ static func preview_card_damage(services: Object, card: Object, target: Object) 
 	return total if has_damage else -1
 
 
-## Card-text numbers: the pipeline preview (no target) of each damage and
+## Card-text numbers: the pipeline preview of each damage and
 ## gain_block effect, keyed by effect index. `effects` defaults to the card's own
 ## (pass an upgrade preview's list to describe that instead). Never changes state.
-static func preview_effect_values(services: Object, card: Object, effects: Array = []) -> Dictionary:
+static func preview_effect_values(services: Object, card: Object, effects: Array = [], target: Object = null) -> Dictionary:
 	var values := {}
 	var player: Object = services.get("player")
 	if effects.is_empty() and card and "card_info" in card:
@@ -299,8 +299,9 @@ static func preview_effect_values(services: Object, card: Object, effects: Array
 	play.preview = true
 	play.card = card
 	play.dealer = player
+	play.target = target
 	var source = COMBAT_SOURCE.make("card", "player", player, card)
-	var ctx = EFFECT_CONTEXT.make("combat", source, player, null, services, play)
+	var ctx = EFFECT_CONTEXT.make("combat", source, player, target, services, play)
 	for i in effects.size():
 		var effect = effects[i]
 		if typeof(effect) != TYPE_DICTIONARY:
@@ -308,7 +309,7 @@ static func preview_effect_values(services: Object, card: Object, effects: Array
 		var type := str(effect.get("type", ""))
 		if type in DAMAGE_TYPES:
 			values[i] = services.combat_commands.preview_damage(
-				source, null, damage_base(ctx, effect), damage_props(source, effect), play,
+				source, target, damage_base(ctx, effect), damage_props(source, effect), play,
 				_loaded_bonus(ctx)
 			)
 		elif type == "gain_block":

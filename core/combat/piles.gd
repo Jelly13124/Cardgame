@@ -76,7 +76,7 @@ func fill_draw(cards: Array) -> void:
 ## Draw `count` cards: one at a time from the top; an empty draw pile takes the
 ## whole discard pile back once per need and shuffles it. Stops at the hand
 ## limit. Returns the events for the view.
-func draw_cards(count: int) -> Array:
+func draw_cards(count: int, reserved_hand_slots := 0) -> Array:
 	var events: Array = []
 	var remaining := count
 	while remaining > 0:
@@ -91,7 +91,7 @@ func draw_cards(count: int) -> Array:
 				card_moved.emit(c, "discard", "draw")
 			events.append({"kind": "reshuffle", "cards": back})
 			continue
-		if hand.size() >= HAND_LIMIT:
+		if hand.size() + reserved_hand_slots >= HAND_LIMIT:
 			events.append({"kind": "hand_full"})
 			break
 		var card = draw.top()

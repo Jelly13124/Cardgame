@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://dbxymc23fdm85"]
+
+[ext_resource type="Script" uid="uid://bg34jcth0xgyd" path="res://tests/battle_input_gestures_test.gd" id="1"]
+
+[node name="BattleInputGesturesTest" type="Node"]
+script = ExtResource("1")

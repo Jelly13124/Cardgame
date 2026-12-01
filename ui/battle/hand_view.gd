@@ -103,7 +103,7 @@ func _play_draw(events: Array) -> void:
 		match str(e["kind"]):
 			"draw":
 				var node = node_of(e["card"])
-				if node != null:
+				if node != null and not _is_mid_flight(node):
 					hand.move_cards([node])
 				screen._update_ui_labels()
 				if i < events.size() - 1 and events[i + 1]["kind"] == "draw":
@@ -114,7 +114,9 @@ func _play_draw(events: Array) -> void:
 				while i + 1 < events.size() and events[i + 1]["kind"] == "draw":
 					i += 1
 					var n = node_of(events[i]["card"])
-					if n != null:
+					# A reshuffled card still flying to the discard pile can be drawn
+					# straight back; it lands in the hand when its flight ends.
+					if n != null and not _is_mid_flight(n):
 						batch.append(n)
 				if not batch.is_empty():
 					hand.move_cards(batch)
@@ -133,15 +135,21 @@ func _play_reshuffle(cards: Array) -> void:
 		var n = node_of(c)
 		if n == null or not is_instance_valid(n):
 			continue
-		# A node outside every container is still flying to the discard pile.
-		# Grabbing it mid-flight made it jump between the two piles; its flight
+		# Grabbing a flying card made it jump between the two piles; its flight
 		# ends with land(), which puts it in the draw pile.
-		if n.card_container == null or not n.card_container.has_card(n):
+		if _is_mid_flight(n):
 			continue
 		n.card_container.remove_card(n)
 		deck.add_card(n)
 	screen._update_ui_labels()
 	await _wait(0.15)
+
+
+## A node outside every container is still flying (to the discard pile after a
+## play). Every node gets a container when created, so this means in the air;
+## land() places it in the pile its card is in once the flight ends.
+func _is_mid_flight(node: Node) -> bool:
+	return node.card_container == null or not node.card_container.has_card(node)
 
 
 ## Each card flies with a small stagger; the turn moves on once all landed.

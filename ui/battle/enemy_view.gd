@@ -42,9 +42,11 @@ const INTENT_ICON_ESCAPE = preload("uid://c5tc5skq1j7cg")  # res://battle_scene/
 const INTENT_ICON_SUMMON = preload("uid://dpqqq3hyykbv")  # res://battle_scene/assets/images/ui/combat/intents/summon.png
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
 const RUN_TOP_BAR = preload("uid://dd4fkkrkiwgrj")  # res://ui/common/run_top_bar.gd
-const NORMAL_DISPLAY_HEIGHT := 256.0
-const ELITE_DISPLAY_HEIGHT := 320.0
-const BOSS_DISPLAY_HEIGHT := 384.0
+const CREATURE_LAYOUT = preload("uid://bnx6w7s37vqt7")  # res://ui/battle/sts2_creature_layout.gd
+## Canvas display heights, times the shared creature scale (1.3 since 2026-11-29).
+const NORMAL_DISPLAY_HEIGHT := 256.0 * CREATURE_LAYOUT.CREATURE_SCALE
+const ELITE_DISPLAY_HEIGHT := 320.0 * CREATURE_LAYOUT.CREATURE_SCALE
+const BOSS_DISPLAY_HEIGHT := 384.0 * CREATURE_LAYOUT.CREATURE_SCALE
 const NORMAL_HUD_SIZE := Vector2i(250, 16)
 const ELITE_HUD_SIZE := Vector2i(250, 16)
 const BOSS_HUD_SIZE := Vector2i(250, 16)
@@ -63,9 +65,8 @@ const LUNGE_SECONDS := 0.06
 const BREATH_STRETCH := 0.014
 const BREATH_PERIOD_RANGE := Vector2(2.5, 3.3)
 const MAX_ANIMATION_FRAMES := 16
-## Intents read at Slay the Spire 2's scale (owner, 2026-11-29): STS2 draws a
-## ~95 px glyph over ~300 px creatures; our fighters are about 0.6 of that, so the
-## 128 px icon shows at 88 px (glyph about 55–65 px) with a 26 px value under it.
+## The shared 88 px cell displays the transparent 128 px intent art. Each
+## attack tier's painted footprint and the space beside its hilt are authored.
 const INTENT_BADGE_WIDTH := 200.0
 const INTENT_BADGE_HEIGHT := 112.0
 const INTENT_CELL_ICON_SIZE := 88.0
@@ -474,7 +475,7 @@ func _health_bar_size() -> Vector2i:
 
 ## Returns the current action without advancing the index.
 func peek_next_action() -> Dictionary:
-	return creature.moves.peek()
+	return creature.moves.displayed()
 
 
 ## Refreshes the intent badge to show what this enemy will do NEXT turn.
@@ -591,6 +592,8 @@ func _add_intent_cell(entry: Dictionary, index: int) -> Control:
 	var label := Label.new()
 	label.name = "IntentValue"
 	label.position = Vector2(-16.0, INTENT_CELL_ICON_SIZE - 18.0)
+	if entry["kind"] == "Attack":
+		label.position += Vector2(-19.0, -17.0)  # Damage sits to the lower left of the hilt.
 	label.size = Vector2(INTENT_CELL_ICON_SIZE + 32.0, 36.0)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -743,7 +746,10 @@ func play_hit(result: Object, feedback_tags: Dictionary = {}) -> void:
 				bool(feedback_tags.get("critical", false))
 			)
 		)
-		_play_hit_audio(profile, feedback_tags)
+		if result.blocked > 0 and is_instance_valid(_hud):
+			_hud.play_block_impact(result.block_broken, feedback_tags.get("source", "") != "status")
+		if result.hp_lost > 0:
+			_play_hit_audio(profile, feedback_tags)
 		var reaction_target: Node2D = _sprite if is_instance_valid(_sprite) else self
 		await controller.call(
 			"play_hit", scene, reaction_target, get_hit_global_position(), result.hp_lost, result.blocked, profile, func(): pass,
@@ -807,9 +813,6 @@ func _play_armor_break_reaction() -> void:
 
 func _play_hit_audio(profile: String, feedback_tags: Dictionary) -> void:
 	if str(feedback_tags.get("source", "")) == "status":
-		return
-	if profile == "blocked":
-		AudioManager.play_sfx("block_gain", -3.0, 1.18, 0.03)
 		return
 	var pitch := 0.84 if profile in ["heavy", "kill"] else 1.0
 	AudioManager.play_sfx("attack_hit", 0.0, pitch, 0.04)

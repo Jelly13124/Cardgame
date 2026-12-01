@@ -119,7 +119,100 @@ func _test_reward_pages() -> void:
 		ancestor = ancestor.get_parent()
 	loot.draft_skip_button.pressed.emit()
 	_expect(loot.loot_root.visible, "skipping the draft returns to the available loot")
+	loot.queue_free()
+	await get_tree().process_frame
+	loot = LOOT_REWARD.instantiate()
+	layer.add_child(loot)
+	await get_tree().process_frame
+	loot._draft_row.grab_focus()
+	_joy(JOY_BUTTON_A)
+	await get_tree().process_frame
+	_expect(loot.draft_overlay.visible, "controller A opens the focused card reward")
+	if loot.draft_overlay.visible:
+		await _test_draft_inspection(loot)
 	layer.queue_free()
+	await get_tree().process_frame
+
+
+func _test_draft_inspection(loot) -> void:
+	var cards: Array = loot.draft_card_container.get_children()
+	var first: Button = cards[0].get_node("PickButton")
+	var second: Button = cards[1].get_node("PickButton")
+	var deck_before: Array = RunManager.player_deck.duplicate(true)
+	var rerolls := RunManager.reward_rerolls
+	_expect(first.has_focus(), "opening a draft focuses its first offer")
+	_joy(JOY_BUTTON_DPAD_RIGHT)
+	_expect(second.has_focus(), "D-pad right moves to the next offer")
+	_key(KEY_F)
+	await get_tree().process_frame
+	var preview: Control = loot._inspection
+	_expect(is_instance_valid(preview), "F inspects the focused card")
+	if not is_instance_valid(preview):
+		return
+	var upgraded := preview.find_child("UpgradePreviewFrameUpgraded", true, false)
+	_expect(upgraded != null and upgraded.get_child(0).name_label.text.ends_with("+"), "the preview shows the real upgraded face")
+	_expect(preview.find_child("ConfirmButton", true, false) == null, "the comparison has no gain or upgrade action")
+	_expect(preview.find_child("PreviewCancelButton", true, false).has_focus(), "Back owns focus inside the comparison")
+	_joy(JOY_BUTTON_B)
+	await get_tree().process_frame
+	_expect(second.has_focus(), "controller Back restores the exact offer")
+	_joy(JOY_BUTTON_X)
+	await get_tree().process_frame
+	_expect(is_instance_valid(loot._inspection), "controller X inspects the same offer")
+	_joy(JOY_BUTTON_A)
+	await get_tree().process_frame
+	_expect(second.has_focus(), "controller A activates Back without picking the offer")
+	await _click(first, MOUSE_BUTTON_RIGHT)
+	await get_tree().process_frame
+	_expect(is_instance_valid(loot._inspection), "right-click inspects a different offer")
+	_key(KEY_ESCAPE)
+	await get_tree().process_frame
+	_expect(first.has_focus(), "back from a mouse inspection restores the clicked offer")
+	_key(KEY_ESCAPE)
+	_expect(loot.loot_root.visible and loot._draft_row.has_focus(), "back to loot preserves the card row")
+	loot._draft_row.pressed.emit()
+	_expect(first.has_focus() and loot.draft_card_container.get_children() == cards, "reopening keeps the exact offers")
+	_expect(RunManager.player_deck == deck_before and RunManager.reward_rerolls == rerolls, "inspection and back spend no resources")
+	_key(KEY_RIGHT)
+	_expect(second.has_focus(), "keyboard navigation still works on return")
+	await _click(second, MOUSE_BUTTON_LEFT)
+	_expect(RunManager.player_deck.size() == deck_before.size() + 1, "one left click immediately takes the reward")
+	second.pressed.emit()
+	_expect(RunManager.player_deck.size() == deck_before.size() + 1 and loot.loot_root.visible, "a single primary pick grants one card")
+	_expect(RunManager.player_deck.back().card_id == cards[1].get_child(0).card_name, "the chosen base card enters the deck")
+
+
+func _key(key: Key) -> void:
+	for pressed in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.pressed = pressed
+		get_viewport().push_input(event, true)
+
+
+func _joy(button: JoyButton) -> void:
+	for pressed in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = button
+		event.pressed = pressed
+		get_viewport().push_input(event, true)
+
+
+func _click(button: Button, index: MouseButton) -> void:
+	var point := button.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	get_viewport().push_input(motion, true)
+	await get_tree().process_frame
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.position = point
+		click.global_position = point
+		click.button_index = index
+		click.pressed = pressed
+		get_viewport().push_input(click, true)
+		await get_tree().process_frame
 
 
 func _test_result_backing() -> void:

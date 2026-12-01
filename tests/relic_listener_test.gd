@@ -60,6 +60,9 @@ func _run() -> void:
 
 	var enemy: Node = battle.enemy_container.get_child(0)
 	var blocks: Array = []
+	var activations: Array[String] = []
+	battle.combat.relic_effect_system.relic_activated.connect(func(id: String): activations.append(id))
+	var chip = battle.get_node("TopBarLayer/TopBar/RunTopBar").find_child("RelicShelf", true, false).get_child(0)
 	for i in 6:
 		battle.player.energy = 10
 		battle.player.block = 0
@@ -69,7 +72,10 @@ func _run() -> void:
 		await _wait_until(func() -> bool: return battle.discard_pile.get_card_count() >= i + 1, 10.0)
 		await get_tree().create_timer(0.2).timeout
 		blocks.append(int(battle.player.block))
+		_expect(activations.size() == floori(float(i + 1) / 3), "only a resolved third attack signals its relic")
 	_expect(blocks == [0, 0, 3, 0, 0, 3], "every third attack grants 3 Block: %s" % [blocks])
+	_expect(activations == ["testmod:third_attack_block", "testmod:third_attack_block"] and chip.pulse != null,
+		"actual relic triggers reach their matching medallion")
 
 	# Player-only power reactions ignore an enemy bearer.
 	var foe: Node = battle.enemy_container.get_child(0)

@@ -17,6 +17,7 @@ const LEGACY_EQUIPMENT = preload("uid://bpsstam8gekpw")  # res://core/save/legac
 const EVENT_POOL = preload("uid://dr3dtuxwul371")  # res://core/run/events/event_pool.gd
 const MAP_GENERATOR = preload("uid://gi3vuuinl2vb")  # res://core/run/map_generator.gd
 const ACTS = preload("uid://c7qo73muxvmd4")  # res://core/run/acts.gd
+const ROOM_HISTORY = preload("uid://dncq1rmh5svt4")  # res://core/run/room_history.gd
 
 const CURRENT := 9
 ## Cards removed from the game; old saves may still hold their bare ids.
@@ -99,6 +100,8 @@ static func to_dict(state, elapsed_msec: int) -> Dictionary:
 		"map_data": state.map_data,
 		"current_node_id": state.current_node_id,
 		"visited_node_ids": state.visited_node_ids,
+		"room_history": state.room_history,
+		"room_entry": state.room_entry,
 		"shop_stock": state.shop_stock,
 		"merchant_removals_used": state.merchant_removals_used,
 	}
@@ -143,6 +146,10 @@ static func apply(state, d: Dictionary) -> void:
 	state.map_data = map_nodes(d.get("map_data", []))
 	state.current_node_id = str(d.get("current_node_id", ""))
 	state.visited_node_ids = strings(d.get("visited_node_ids", []))
+	# Previous saves have a walked route but no measured visit details.
+	state.room_history = ROOM_HISTORY.from_save(d.get("room_history"))
+	var entry = d.get("room_entry", {})
+	state.room_entry = entry if entry is Dictionary and entry.get("owned") is Dictionary and entry.has("hp") else {}
 	var stock = d.get("shop_stock", {})
 	state.shop_stock = stock if typeof(stock) == TYPE_DICTIONARY else {}
 	state.merchant_removals_used = int(d.get("merchant_removals_used", 0))

@@ -11,6 +11,7 @@ const MAX_SAFE_RAMP_DAMAGE := 1 << 60
 ## Moves ({type, amount, …}) in order.
 var action_pattern: Array = []
 var _action_index: int = 0
+var performing: Dictionary = {}
 ## Times each ramp counter advanced; outlives the pattern cursor so an attack
 ## keeps growing after the pattern loops.
 var _ramp_action_uses: Dictionary = {}
@@ -56,6 +57,11 @@ func peek() -> Dictionary:
 			value *= multiplier
 		action["amount"] = value
 	return action
+
+
+## The icon continues to describe the move making contact, even if a phase changes.
+func displayed() -> Dictionary:
+	return peek() if performing.is_empty() else performing
 
 
 ## The next move, advancing the pointer (and its ramp counter).

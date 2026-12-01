@@ -85,11 +85,20 @@ func waiting_cards() -> Array:
 	return _waiting.duplicate()
 
 
-## Remove every waiting card from the line (combat ended) and return them.
-func drop_waiting() -> Array:
-	var dropped := _waiting.duplicate()
-	_waiting.clear()
-	return dropped
+## Restore the same card directly to its hand slot. Finishing an active slide
+## wakes the action that was awaiting it when the fight ended.
+func return_to_hand(card: Control) -> void:
+	_waiting.erase(card)
+	var slide: Tween = _tweens.get(card)
+	if slide and slide.is_valid():
+		slide.custom_step(INF)
+	_layout_waiting()
+	_reset_for_pile(card)
+	_scene.hand.add_card(card)
+	# The framework ignores mouse input during a move. Snap the returned card
+	# into its slot so the player can pick it up again on this frame.
+	if card.move_tween and card.move_tween.is_valid():
+		card.move_tween.custom_step(INF)
 
 
 func _layout_waiting() -> void:
@@ -186,22 +195,6 @@ func burn_exhaust(card: Control) -> void:
 	var tween := create_tween()
 	tween.tween_property(card, "modulate:a", 0.0, 0.4)
 	await tween.finished
-
-
-## A card dropped from the queue (combat ended): it sinks and fades. The caller
-## parks it in the discard pile afterwards.
-func drop_card(card: Control) -> void:
-	if not is_instance_valid(card):
-		return
-	var tween := create_tween().set_parallel(true)
-	tween.tween_property(card, "global_position:y", card.global_position.y + 30.0, 0.5).set_ease(
-		Tween.EASE_OUT
-	).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(card, "modulate:a", 0.0, 0.5).set_ease(Tween.EASE_OUT).set_trans(
-		Tween.TRANS_CUBIC
-	)
-	await tween.finished
-	_reset_for_pile(card)
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────

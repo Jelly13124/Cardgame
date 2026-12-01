@@ -1,0 +1,6 @@
+keys,en,zh
+UI_VISIT_HEADING,Floor {floor} · {room},第 {floor} 层 · {room}
+UI_VISIT_HP,HP {before} → {after},生命 {before} → {after}
+UI_VISIT_UNRECORDED,No details recorded for this visit.,这一站未记录详情。
+UI_VISIT_UPGRADE,{card} upgrade,{card}升级
+UI_DRAFT_INSPECT_HINT,Right-click · F · Controller X to inspect,右键 / F / 手柄 X 查看卡牌与升级

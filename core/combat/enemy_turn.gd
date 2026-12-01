@@ -18,7 +18,7 @@ static func run(combat: Object) -> void:
 		return
 	var presenter = combat.presenter
 	presenter.turn_banner("enemy")
-	await presenter.wait(0.8)
+	await presenter.wait(0.24)
 	for enemy in combat.state.living_enemies():
 		if combat.is_game_over:
 			return
@@ -50,15 +50,16 @@ static func run(combat: Object) -> void:
 			await presenter.wait(0.4)
 			continue
 		var action: Dictionary = enemy.moves.consume()
-		enemy.intent_changed.emit()
+		enemy.moves.performing = action
 		await execute_action(combat, enemy, action)
+		enemy.moves.performing = {}
+		enemy.intent_changed.emit()
 		if enemy.is_alive():
 			enemy.end_turn()
 		await presenter.wait(0.25)
 	if combat.is_game_over:
 		return
-	combat.show_notification(_t("UI_COMBAT_YOUR_TURN"), Color(0.4, 0.8, 1.0))
-	await presenter.wait(0.4)
+	await presenter.wait(0.12)
 
 
 ## Run one enemy move. An interruptible attack is cancelled by spending one

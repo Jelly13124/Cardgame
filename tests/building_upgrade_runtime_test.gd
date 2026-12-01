@@ -324,6 +324,7 @@ func _test_forge_backdrop_lifecycle(home: Node) -> void:
 func _test_accepted_building_surfaces(home: Node) -> void:
 	var npc_hooks := {
 		"clinic": "ClinicCyberDoctorArt",
+		"market": "MarketShopClerkArt",
 	}
 	for building_id in ["clinic", "market", "job_board"]:
 		if MetaProgress.BUILDING_DEFS.has(building_id):
@@ -349,16 +350,18 @@ func _test_accepted_building_surfaces(home: Node) -> void:
 				"clinic keeps the max-HP and binary-cap cards"
 			)
 		elif building_id == "market":
+			var merchant_space := overlay.find_child("MarketMerchantSceneSpacer", true, false) as Control
 			_expect(
-				overlay.find_child("MarketMerchantSceneSpacer", true, false) is Control,
-				"market reserves the concept's left merchant scene inside the baked background"
+				merchant_space != null
+				and merchant_space.find_child("MarketShopClerkArt", true, false) != null,
+				"market stands the sales robot in the concept's left merchant scene"
 			)
 			var reroll_row := overlay.find_child("UpgradeRow_reroll_tokens", true, false)
 			_expect(reroll_row != null and reroll_row.get_parent().name == "MarketMerchantColumn",
 				"the shop sells reward reroll tokens at the foot of the clerk's column")
 			_expect(
 				overlay.find_child("MarketMutantVendorArt", true, false) == null,
-				"market does not layer a second merchant over the baked merchant-and-counter background"
+				"market has no leftover mutant vendor layer"
 			)
 			for shelf_contract in [
 				["MarketToolShelf", 329.0],

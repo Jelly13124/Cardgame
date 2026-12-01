@@ -98,21 +98,28 @@ func _run() -> void:
 	# Enemy breathing: the sprite stretches but its feet stay put.
 	var enemy = battle.enemy_container.get_child(0)
 	var sprite := enemy.get("_sprite") as AnimatedSprite2D
+	_expect(sprite != null and sprite.sprite_frames != null, "the enemy has a rendered rest pose")
 	if sprite != null and sprite.sprite_frames != null:
 		var base := float(enemy.get("_breath_scale"))
 		var tex := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
 		var half := float(tex.get_height()) * 0.5
 		var feet_rest := half * base
 		var seen_stretch := false
-		for i in 40:
-			await _frames(2)
+		var seen_rest := false
+		# Each enemy starts at a random phase. At headless frame rates, eighty
+		# frames can fit entirely in the trough of a 3.3-second breath.
+		var cycle := get_tree().create_timer(float(enemy.get("_breath_period")) + 0.1)
+		while cycle.time_left > 0.0:
+			await get_tree().process_frame
 			var feet := (half + sprite.offset.y) * sprite.scale.y
 			_expect(absf(feet - feet_rest) < 0.5, "breathing keeps the enemy's feet planted")
 			if sprite.scale.y > base * 1.004:
 				seen_stretch = true
-			if seen_stretch:
+			if sprite.scale.y < base * 1.001:
+				seen_rest = true
+			if seen_stretch and seen_rest:
 				break
-		_expect(seen_stretch, "an idle enemy breathes")
+		_expect(seen_stretch and seen_rest, "an idle enemy breathes")
 
 	# Energy denial: the orb shakes and returns exactly to rest.
 	var ui = battle.ui_manager
