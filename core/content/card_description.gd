@@ -119,10 +119,18 @@ static func colorize(text: String) -> String:
 	# translation rows, so they are NOT re-tinted here.)
 	# Longest term first so a short term can't pre-empt a longer one.
 	terms.sort_custom(func(a, b): return a[0].length() > b[0].length())
+	# A card title that contains a status name (Quick Charge) is a card, not the
+	# status: shield it from tinting while the terms are coloured.
+	var protected_title := _t("CARD_reload_TITLE")
+	var shielded: bool = protected_title != "CARD_reload_TITLE" and text.contains(protected_title)
+	if shielded:
+		text = text.replace(protected_title, "")
 	for pair in terms:
 		var term: String = pair[0]
 		if term != "" and text.contains(term):
 			text = text.replace(term, "[color=#%s]%s[/color]" % [pair[1], term])
+	if shielded:
+		text = text.replace("", protected_title)
 	return text
 
 

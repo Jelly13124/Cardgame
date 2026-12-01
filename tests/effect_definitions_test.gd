@@ -17,7 +17,7 @@ const OLD_CARD_TYPES := [
 	"apply_status_all", "apply_short_circuit_scaled", "apply_stun", "apply_stun_all",
 	"exhaust_self", "flip_polarity", "lose_hp", "double_strength", "overload",
 	"deal_damage_block_mult", "gain_gold", "heal", "gain_attack_allowance",
-	"restore_attack_allowance", "add_card_to_hand", "lose_gold", "add_curse_to_deck", "discover",
+	"restore_attack_allowance", "quick_charge_signal", "add_card_to_hand", "lose_gold", "add_curse_to_deck", "discover",
 ]
 
 var failures: PackedStringArray = []

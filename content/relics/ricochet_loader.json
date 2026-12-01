@@ -1,7 +1,7 @@
 {
 	"id": "ricochet_loader",
-	"title": "Ricochet Loader",
-	"description": "Whenever you Crit, add a Reload card to your hand.",
+	"title": "Refraction Lens",
+	"description": "Whenever you Crit, add a Quick Charge to your hand.",
 	"icon": "res://run_system/assets/images/relics/ricochet_loader.png",
 	"rarity": "rare",
 	"effects": [

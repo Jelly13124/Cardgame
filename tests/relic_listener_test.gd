@@ -8,6 +8,9 @@ extends Node
 const BATTLE_SCENE = preload("uid://dnhj5pp3c1v2l")  # res://ui/battle/battle_screen.tscn
 const MODEL_DB = preload("uid://8k42t37sefpw")  # res://core/content/model_db.gd
 const HOOK_VALUE = preload("uid://npewr2krgrm6")  # res://core/combat/hook_value.gd
+const FAKE_BATTLE = preload("uid://j25pi73kmisn")  # res://tests/support/fake_battle.gd
+const COMBAT_SOURCE = preload("uid://jgs131055xrk")  # res://core/combat/combat_source.gd
+const RELIC_EFFECT_SYSTEM = preload("uid://b4d2o08tofxey")  # res://core/combat/relic_listeners.gd
 
 var failures: PackedStringArray = []
 
@@ -105,6 +108,7 @@ func _run() -> void:
 	RunManager.is_run_active = false
 	RunManager.clear_run_save()
 	MODEL_DB.reset()
+	await _test_capacitor_coils()
 	if failures.is_empty():
 		print("[OK] relic listener passed")
 		get_tree().quit(0)
@@ -120,3 +124,116 @@ func _once_relic() -> String:
 			if bool(effect.get("once_per_combat", false)):
 				return str(id).trim_prefix("base:")
 	return ""
+
+
+## A fake battle holding `relic` (a base id) with three enemies on `charges`.
+func _coil_battle(relic: String, charges: Array, extra_relic := ""):
+	RunManager.is_run_active = true
+	RunManager.relics.clear()
+	if relic != "":
+		RunManager.relics.append(relic)
+	if extra_relic != "":
+		RunManager.relics.append(extra_relic)
+	var fake = FAKE_BATTLE.new()
+	add_child(fake)
+	var relics = RELIC_EFFECT_SYSTEM.new()
+	relics.setup(fake)
+	fake.relic_effect_system = relics
+	fake.setup()
+	for charge in charges:
+		fake.add_enemy().add_status("short_circuit", int(charge))
+	fake.state.current_round = 1
+	return fake
+
+
+func _overload(fake) -> void:
+	var source = COMBAT_SOURCE.make("card", "player", fake.player, null, "test:overload")
+	await fake.execute_effect({"type": "overload"}, null, source)
+
+
+func _coil_state(fake) -> Array:
+	var out: Array = []
+	for enemy in fake.state.enemies:
+		out.append([enemy.damage_received, enemy.get_status_stacks("short_circuit")])
+	return out
+
+
+func _test_capacitor_coils() -> void:
+	var plain = _coil_battle("", [10, 7, 1])
+	await _overload(plain)
+	_expect(_coil_state(plain) == [[10, 0], [7, 0], [1, 0]], "without a coil Overload keeps nothing: %s" % [_coil_state(plain)])
+	plain.free()
+
+	var coil = _coil_battle("base:capacitor_coil", [10, 7, 1])
+	await _overload(coil)
+	_expect(_coil_state(coil) == [[10, 5], [7, 3], [1, 0]], "Capacitor Coil keeps half rounded down: %s" % [_coil_state(coil)])
+	coil.free()
+
+	var surge = _coil_battle("base:capacitor_coil_surge", [10])
+	await _overload(surge)
+	var enemy = surge.state.enemies[0]
+	_expect(enemy.damage_received == 15 and enemy.get_status_stacks("short_circuit") == 5,
+		"Surge Coil: first Overload deals x1.5 (dealt %d, kept %d)" % [enemy.damage_received, enemy.get_status_stacks("short_circuit")])
+	await _overload(surge)
+	_expect(enemy.damage_received == 20 and enemy.get_status_stacks("short_circuit") == 2,
+		"Surge Coil: a second Overload the same round is x1 (total %d, kept %d)" % [enemy.damage_received, enemy.get_status_stacks("short_circuit")])
+	enemy.add_status("short_circuit", 8)
+	surge.state.current_round = 2
+	await _overload(surge)
+	_expect(enemy.damage_received == 35, "Surge Coil: the next round's first Overload is x1.5 again (total %d)" % enemy.damage_received)
+	surge.free()
+
+	var static_coil = _coil_battle("base:capacitor_coil_static", [0, 0])
+	await static_coil.combat_hooks.react("after_turn_start", "player", 1)
+	var charged: Array = static_coil.state.enemies.map(func(e): return e.get_status_stacks("short_circuit"))
+	_expect(charged == [4, 4], "Static Coil shocks every enemy at the start of round 1: %s" % [charged])
+	await static_coil.combat_hooks.react("after_turn_start", "player", 2)
+	charged = static_coil.state.enemies.map(func(e): return e.get_status_stacks("short_circuit"))
+	_expect(charged == [4, 4], "Static Coil does nothing on round 2: %s" % [charged])
+	static_coil.free()
+
+	var lethal = _coil_battle("base:capacitor_coil", [])
+	var doomed = lethal.add_enemy(5)
+	doomed.add_status("short_circuit", 10)
+	await _overload(lethal)
+	_expect(lethal.state.enemies.size() == 0 or doomed.get_status_stacks("short_circuit") == 0,
+		"a lethal Overload with Capacitor Coil leaves no Short Circuit on the dead enemy")
+	lethal.free()
+
+	var servo = _coil_battle("base:capacitor_coil", [10], "base:brutal_servo")
+	var servo_enemy = servo.state.enemies[0]
+	_expect(servo_enemy.get_status_stacks("short_circuit") == 10, "servo fixture starts on 10 stacks")
+	await _overload(servo)
+	_expect(servo_enemy.get_status_stacks("short_circuit") == 5, "Capacitor Coil + Surge Servo keeps exactly 5, not 7: %d" % servo_enemy.get_status_stacks("short_circuit"))
+	servo.free()
+
+	await _test_legacy_attack_limit()
+
+	var cowboy: Dictionary = MODEL_DB.data("character", "base:cowboy_bill")
+	_expect(cowboy.get("start_relics", []) == ["base:crit_clip", "base:capacitor_coil"], "Bill starts with Crit Lens + Capacitor Coil: %s" % [cowboy.get("start_relics")])
+	var pool: Array = MODEL_DB.data("relic_pool", str(cowboy.get("relic_pool"))).get("relics", [])
+	_expect(not pool.any(func(r): return str(r).begins_with("double_fire_clip") or str(r).begins_with("base:double_fire_clip")), "the cowboy pool dropped the Double-Fire Clips")  # bare-ok: retired relic id check
+	for id in ["base:capacitor_coil", "base:capacitor_coil_surge", "base:capacitor_coil_static"]:
+		_expect(_pool_has(pool, id), "the cowboy pool has %s" % id)
+	for offer in cowboy.get("act_start_upgrades", []):
+		_expect(not str(offer.get("offer", [])).contains("double_fire_clip"), "no act-start offer names the Double-Fire Clip")  # bare-ok: retired relic id check
+	_expect(not MODEL_DB.data("relic", "base:double_fire_clip").is_empty(), "old saves still find double_fire_clip")
+	RunManager.relics.clear()
+	RunManager.is_run_active = false
+
+
+## A legacy save holding double_fire_clip: Quick Charge hands the attack back.
+func _test_legacy_attack_limit() -> void:
+	var legacy = _coil_battle("base:double_fire_clip", [])
+	legacy.state.attack_limit_per_turn = int(legacy.combat_hooks.compute("modify_attack_limit", HOOK_VALUE.make(0, {"round": 1})))
+	_expect(legacy.state.attack_limit_per_turn == 1, "double_fire_clip still limits attacks to 1")
+	legacy.state.attacks_left_this_turn = 0
+	var source = COMBAT_SOURCE.make("card", "player", legacy.player, null, "test:quick_charge")
+	await legacy.execute_effect({"type": "quick_charge_signal"}, null, source)
+	_expect(legacy.state.attacks_left_this_turn == 1, "Quick Charge restores the attack allowance for legacy double_fire_clip saves")
+	legacy.free()
+
+
+## Pool entries are stored bare in the pool file; `id` may be a full base: id.
+func _pool_has(pool: Array, id: String) -> bool:
+	return pool.has(id) or pool.has(id.trim_prefix("base:"))

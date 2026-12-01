@@ -1,11 +1,11 @@
 {
   "id": "covering_reload",
-  "title": "Covering Reload",
+  "title": "Covering Charge",
   "rarity": "uncommon",
   "type": "ability",
   "cost": 1,
   "polarity": "neutral",
-  "description": "This combat, whenever you play a Reload, gain 3 Block.",
+  "description": "This combat, whenever you play Quick Charge, gain 3 Block.",
   "front_image": "player/covering_reload.png",
   "side": "player",
   "vars": {

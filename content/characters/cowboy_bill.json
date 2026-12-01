@@ -41,7 +41,7 @@
   ],
   "start_relics": [
     "crit_clip",
-    "double_fire_clip"
+    "capacitor_coil"
   ],
   "act_start_upgrades": [
     {
@@ -49,7 +49,7 @@
       "offer": [
         "crit_clip_volatile",
         "crit_clip_deadeye",
-        "double_fire_clip"
+        "capacitor_coil"
       ],
       "replaces": [
         "crit_clip_volatile",
@@ -57,13 +57,15 @@
       ]
     },
     {
-      "held": "double_fire_clip",
+      "held": "capacitor_coil",
       "offer": [
-        "double_fire_clip_burst",
+        "capacitor_coil_surge",
+        "capacitor_coil_static",
         "crit_clip"
       ],
       "replaces": [
-        "double_fire_clip_burst"
+        "capacitor_coil_surge",
+        "capacitor_coil_static"
       ]
     }
   ]

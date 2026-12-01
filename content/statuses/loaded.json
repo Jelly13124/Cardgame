@@ -3,6 +3,6 @@
   "kind": "buff",
   "decay": "none",
   "color": "#ffb23d",
-  "label": "L",
-  "description": "The next Attack that deals damage gains stacks additional damage, then remove all stacks."
+  "label": "C",
+  "description": "The next attack that deals damage deals extra damage equal to Charge and applies that much Short Circuit to each enemy it damaged, then all Charge is removed."
 }

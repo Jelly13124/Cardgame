@@ -1,0 +1,11 @@
+{
+  "id": "capacitor_coil_surge",
+  "title": "Surge Coil",
+  "description": "When you Overload, each enemy keeps half of its Short Circuit (rounded down). Your first Overload each turn deals x1.5.",
+  "icon": "res://run_system/assets/images/relics/capacitor_coil_surge.png",
+  "rarity": "unique",
+  "effects": [
+    { "trigger": "on_overload", "type": "retain_short_circuit", "percent": 50 },
+    { "trigger": "on_overload", "type": "first_overload_mult", "amount": 150 }
+  ]
+}

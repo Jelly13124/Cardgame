@@ -1,11 +1,11 @@
 {
   "id": "reload",
-  "title": "Reload",
+  "title": "Quick Charge",
   "rarity": "common",
   "type": "skill",
   "cost": 0,
   "polarity": "neutral",
-  "description": "Gain 2 Loaded. Draw 1 card. Refresh your attack this turn. Exhaust.",
+  "description": "Gain 2 Charge. Draw 1 card. Exhaust.",
   "front_image": "player/reload.png",
   "side": "player",
   "vars": {
@@ -23,7 +23,7 @@
       "amount": "$draw"
     },
     {
-      "type": "restore_attack_allowance"
+      "type": "quick_charge_signal"
     },
     {
       "type": "exhaust_self"

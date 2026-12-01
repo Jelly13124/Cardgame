@@ -1,11 +1,11 @@
 {
   "id": "load_up",
-  "title": "Load Up",
+  "title": "Spare Cells",
   "rarity": "uncommon",
   "type": "skill",
   "cost": 1,
   "polarity": "neutral",
-  "description": "Put 2 Reload cards into your hand.",
+  "description": "Put 2 Quick Charge into your hand.",
   "front_image": "player/load_up.png",
   "side": "player",
   "vars": {

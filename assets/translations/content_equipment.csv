@@ -44,11 +44,11 @@ EQUIP_gear_chest_uncommon_NAME,Ranger Tactical Vest,游骑兵战术背心
 EQUIP_gear_chest_uncommon_DESC,"Rolls 2 affixes, incl. 1 attribute.",随机 2 条词条(含 1 属性)。
 EQUIP_gear_chest_rare_NAME,Officer's Heavy Armor,军官重甲
 EQUIP_gear_chest_rare_DESC,"Rolls 3 affixes, incl. 1 attribute.",随机 3 条词条(含 1 属性)。
-EQUIP_gear_weapon_common_NAME,Scavenger Revolver,拾荒者左轮
+EQUIP_gear_weapon_common_NAME,Scavenger Laser,拾荒者激光枪
 EQUIP_gear_weapon_common_DESC,"Rolls 1 affix (an attribute).",随机 1 条词条(1 属性)。
-EQUIP_gear_weapon_uncommon_NAME,Ranger Revolver,游骑兵左轮
+EQUIP_gear_weapon_uncommon_NAME,Ranger Laser,游骑兵激光枪
 EQUIP_gear_weapon_uncommon_DESC,"Rolls 2 affixes, incl. 1 attribute.",随机 2 条词条(含 1 属性)。
-EQUIP_gear_weapon_rare_NAME,Officer's Charged Revolver,军官蓄能左轮
+EQUIP_gear_weapon_rare_NAME,Officer's Charged Laser,军官蓄能激光枪
 EQUIP_gear_weapon_rare_DESC,"Rolls 3 affixes, incl. 1 attribute.",随机 3 条词条(含 1 属性)。
 EQUIP_gear_hands_common_NAME,Scavenger Gauntlet,拾荒者护手
 EQUIP_gear_hands_common_DESC,"Rolls 1 affix (an attribute).",随机 1 条词条(1 属性)。

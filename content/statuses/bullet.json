@@ -4,5 +4,5 @@
   "decay": "none",
   "color": "#ffc759",
   "label": "●",
-  "description": "Ammo for attacks (double-fire clip). 1 at the start of each turn, max 1; spent by attacking, restored by Reload."
+  "description": "Ammo for attacks (double-fire clip). 1 at the start of each turn, max 1; spent by attacking, restored by Quick Charge."
 }

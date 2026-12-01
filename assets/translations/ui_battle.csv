@@ -1,6 +1,6 @@
 keys,en,zh
 UI_BATTLE_MUST_TARGET_ENEMY,MUST TARGET ENEMY,必须选择敌人
-UI_BATTLE_NO_ATTACKS_LEFT,No attacks left this turn — Reload to fire again,本回合没有攻击次数了 —— 装弹才能再开火
+UI_BATTLE_NO_ATTACKS_LEFT,No attacks left this turn,本回合没有攻击次数了
 UI_BATTLE_ATTACKS_LEFT,Attacks left: {n},剩余攻击次数：{n}
 UI_BATTLE_NOT_ENOUGH_ENERGY,NOT ENOUGH ENERGY,能量不足
 UI_BATTLE_NO_TARGET,NO TARGET,没有目标
@@ -35,10 +35,10 @@ UI_BATTLE_DESC_DRAW,Draw {n} cards,抽 {n} 张牌
 UI_BATTLE_DESC_APPLY_STATUS,Apply {status} x{n},施加 {status} x{n}
 UI_BATTLE_DESC_APPLY_STATUS_ALL,Apply {status} x{n} to all enemies,对所有敌人施加 {status} x{n}
 UI_BATTLE_DESC_APPLY_STATUS_SELF,Gain {status} x{n},获得 {status} x{n}
-UI_BATTLE_DESC_POWER_HOT_STREAK,"Whenever you Crit, gain 2 Loaded.",每当你暴击，获得 2 层上膛。
-UI_BATTLE_DESC_POWER_ALL_IN,"Crits deal double damage. Non-Crit attacks deal normal damage and grant 2 Loaded.",暴击造成双倍伤害；未暴击时正常造成伤害，并获得 2 层上膛。
+UI_BATTLE_DESC_POWER_HOT_STREAK,"Whenever you Crit, gain 2 Charge.",每当你暴击，获得 2 层充能。
+UI_BATTLE_DESC_POWER_ALL_IN,"Crits deal double damage. Non-Crit attacks deal normal damage and grant 2 Charge.",暴击造成双倍伤害；未暴击时正常造成伤害，并获得 2 层充能。
 UI_BATTLE_DESC_POWER_OVERLOAD_PROTOCOL,Your Overloads can Crit.,你的过载可以暴击。
-UI_BATTLE_DESC_POWER_COVERING_RELOAD,"Whenever you Reload, gain 3 Block.",每当你装弹，获得 3 点格挡。
+UI_BATTLE_DESC_POWER_COVERING_RELOAD,"Whenever you play Quick Charge, gain 3 Block.",每当你打出快充，获得 3 点格挡。
 UI_BATTLE_DESC_POWER_REACTIVE_PLATING,"Whenever a card grants Block, gain 1 Thorns.",每当一张牌给予你格挡，获得 1 层荆棘。
 UI_BATTLE_DESC_ADD_CARD,Add {n} {card} to your hand,将 {n} 张「{card}」置入手牌
 UI_BATTLE_DESC_SHORT_CIRCUIT_SCALED,Apply {base} (+{attr}) Short Circuit,施加 {base}（+{attr}）层短路

@@ -70,7 +70,7 @@ RELIC_crit_plating_TITLE,Crit Plating,暴击镀层
 
 RELIC_crit_plating_DESC,"Whenever you gain Block, a luck-scaled chance to gain 1.5x as much.",每当你获得格挡时，有受幸运影响的几率改为获得1.5倍格挡。
 
-RELIC_crit_clip_TITLE,Crit Clip,暴击弹夹
+RELIC_crit_clip_TITLE,Crit Lens,暴击透镜
 
 RELIC_crit_clip_DESC,"Bill's attack cards have a luck-scaled chance to deal 1.5x damage.",比尔的攻击牌有受幸运影响的几率造成1.5倍伤害。
 
@@ -98,15 +98,15 @@ RELIC_vampiric_coupler_TITLE,"Vampiric Coupler","吸血联结器"
 
 RELIC_vampiric_coupler_DESC,"On your first turn, gain 8 Block. At the start of combat, gain 2 Thorns.","首个回合开始时，获得 8 点格挡。战斗开始时，获得 2 层荆棘。"
 
-RELIC_ricochet_loader_TITLE,Ricochet Loader,跳弹供弹器
+RELIC_ricochet_loader_TITLE,Refraction Lens,折射透镜
 
-RELIC_ricochet_loader_DESC,"Whenever you Crit, add a Reload card to your hand.",每当你暴击时，将一张「装弹」置入手牌。
+RELIC_ricochet_loader_DESC,"Whenever you Crit, add a Quick Charge to your hand.",每当你暴击时，将一张「快充」置入手牌。
 
-RELIC_crit_clip_volatile_TITLE,Volatile Crit Clip,易爆暴击弹夹
+RELIC_crit_clip_volatile_TITLE,Overheated Crit Lens,过热暴击透镜
 
-RELIC_crit_clip_volatile_DESC,"Bill's attack cards have a luck-scaled chance to Crit. Crits now deal 1.75x damage (upgraded Crit Clip).","比尔的攻击牌有受幸运影响的暴击几率。暴击现在造成 1.75 倍伤害（暴击弹夹·升级）。"
+RELIC_crit_clip_volatile_DESC,"Bill's attack cards have a luck-scaled chance to Crit. Crits now deal 1.75x damage (upgraded Crit Lens).","比尔的攻击牌有受幸运影响的暴击几率。暴击现在造成 1.75 倍伤害（暴击透镜·升级）。"
 
-RELIC_crit_clip_deadeye_TITLE,Deadeye Crit Clip,神射暴击弹夹
+RELIC_crit_clip_deadeye_TITLE,Deadeye Crit Lens,神射暴击透镜
 
 RELIC_crit_clip_deadeye_DESC,"Bill's attack cards have a luck-scaled chance to Crit (1.5x). The first attack you play each turn always Crits.","比尔的攻击牌有受幸运影响的暴击几率（1.5 倍）。你每回合打出的第一张攻击牌必定暴击。"
 
@@ -119,3 +119,15 @@ RELIC_intimidator_plate_DESC,"Whenever you play an attack card, apply 1 Weak to 
 
 RELIC_tool_belt_TITLE,Tool Belt,工具腰带
 RELIC_tool_belt_DESC,+1 tool slot — carry one more tool into battle.,+1 工具槽 —— 多带一件工具上战场。
+
+RELIC_capacitor_coil_TITLE,Capacitor Coil,电容线圈
+
+RELIC_capacitor_coil_DESC,"When you Overload, each enemy keeps half of its Short Circuit (rounded down).","当你过载时，每个敌人保留一半短路层数（向下取整）。"
+
+RELIC_capacitor_coil_surge_TITLE,Surge Coil,浪涌线圈
+
+RELIC_capacitor_coil_surge_DESC,"When you Overload, each enemy keeps half of its Short Circuit (rounded down). Your first Overload each turn deals x1.5.","当你过载时，每个敌人保留一半短路层数（向下取整）。你每回合的第一次过载伤害 x1.5。"
+
+RELIC_capacitor_coil_static_TITLE,Static Coil,静电线圈
+
+RELIC_capacitor_coil_static_DESC,"When you Overload, each enemy keeps half of its Short Circuit (rounded down). At the start of each combat, apply 4 Short Circuit to ALL enemies.","当你过载时，每个敌人保留一半短路层数（向下取整）。每场战斗开始时，对所有敌人施加 4 层短路。"

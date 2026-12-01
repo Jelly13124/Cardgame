@@ -1,6 +1,6 @@
 {
   "id": "crit_clip_deadeye",
-  "title": "Deadeye Crit Clip",
+  "title": "Deadeye Crit Lens",
   "description": "Bill's attack cards have a luck-scaled chance to Crit (1.5x). The first attack you play each turn always Crits.",
   "icon": "res://run_system/assets/images/relics/crit_clip_deadeye.png",
   "rarity": "unique",
