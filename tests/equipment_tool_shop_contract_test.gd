@@ -8,6 +8,7 @@ const MARKET_SCREEN = preload("uid://5n0ylol4ybmn")  # res://ui/base/market_scre
 const MERCHANT_INVENTORY = preload("uid://dgj1md8jt0tg7")  # res://core/run/merchant/merchant_inventory.gd
 const MERCHANT_SLOT = preload("uid://b8xlpnq6b5osf")  # res://ui/shop/merchant_slot.gd
 const RUN_TOP_BAR = preload("uid://dd4fkkrkiwgrj")  # res://ui/common/run_top_bar.gd
+const HUD = preload("uid://bce7d8t1gx9nr")  # res://ui/common/theme/bureau_hud.gd
 
 const GENERIC_EQUIPMENT_DIR := "res://battle_scene/assets/images/ui/equipment/"
 const GENERIC_EQUIPMENT_SLOTS := ["head", "chest", "weapon", "hands", "accessory"]
@@ -474,11 +475,7 @@ func _test_deck_icon() -> void:
 	_expect(deck_button != null, "top bar exposes the run-deck button")
 	if deck_button != null:
 		_expect(deck_button.tooltip_text.is_empty(), "run-deck hints use the shared tooltip overlay")
-		var path := deck_button.icon.resource_path if deck_button.icon else ""
-		_expect(
-			path.ends_with("/iconb_deck_stack.png"),
-			"run-deck button uses iconb_deck_stack.png (got %s)" % path
-		)
+		_expect(deck_button.icon == HUD.symbol("deck"), "run-deck button uses the shared Bureau deck glyph")
 	host.queue_free()
 	await get_tree().process_frame
 

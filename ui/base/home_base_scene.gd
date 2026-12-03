@@ -25,17 +25,14 @@ const BUILDING_ACCENTS := {
 }
 ## Old forge backdrop, used only when the workshop painting is missing.
 const FORGE_BACKDROP_PATH := "res://run_system/assets/images/buildings/forge_bg.png"
-const BASE_HUD_ICON_DIR := "res://run_system/assets/images/home/base_hud/"
-const MODEL_DB = preload("uid://8k42t37sefpw")  # res://core/content/model_db.gd
+const CARD_ARCHIVE = preload("uid://ctyn64p7cwnl5")  # res://ui/base/card_archive.gd
 const MODEL_ID = preload("uid://ddtqasxna3kbq")  # res://core/content/model_id.gd
-const CARD_DESCRIPTION = preload("uid://b4fkwjpel7452")  # res://core/content/card_description.gd
-## Locked-gallery slot art: the same card back battle uses (play_card.gd).
-const GALLERY_CARD_BACK := "res://battle_scene/assets/images/cards/ui/card_back.png"
 const TOP_HUD_LAYER := 70
 ## Room screens sit above the bridge HUD; the ship bar sits above them and the
 ## floating windows (WindowLayer 130) but below modal popups (140+).
 const BUILDING_OVERLAY_LAYER := 100
 const SHIP_BAR_LAYER := 135
+const ARCHIVE_LAYER := 132
 const ROOM_SLIDE_TIME := 0.28
 ## Layers a room may own; leaving the room slides these out and frees them.
 const ROOM_LAYER_NAMES := ["BuildingOverlay", "LockedRoomLayer", "WindowLayer"]
@@ -49,6 +46,7 @@ var _base_hud_root: Control = null
 var _base_hud_layer: CanvasLayer = null
 var _slide_tween: Tween = null
 var _slide_finish: Callable = Callable()
+var _retained_shop_visit: Dictionary = {}
 
 
 ## Ship skin (2026-11-27): while the base is in the tree, the shared UI kit draws
@@ -89,7 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var gallery_layer := get_node_or_null("CardGalleryLayer")
 	if gallery_layer != null:
 		get_viewport().set_input_as_handled()
-		gallery_layer.queue_free()
+		_close_card_gallery(gallery_layer)
 		return
 	if get_node_or_null("RulesLayer") != null:
 		return
@@ -156,6 +154,9 @@ func _room_index(room_id: String) -> int:
 func select_room(room_id: String) -> void:
 	if _room_index(room_id) < 0:
 		return
+	var gallery := get_node_or_null("CardGalleryLayer")
+	if gallery != null:
+		_close_card_gallery(gallery, false)
 	_finish_slide()
 	if room_id == current_room and room_id == "bridge":
 		return
@@ -267,30 +268,24 @@ func _open_locked_room(room_id: String, building_id: String) -> CanvasLayer:
 	var bg := TextureRect.new()
 	bg.name = "LockedRoomBackground"
 	bg.texture = S.room_art(room_id)
-	bg.modulate = Color(0.32, 0.34, 0.38)
+	bg.modulate = Color(0.71, 0.74, 0.80)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_STOP
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(bg)
-	layer.add_child(_make_repair_center(room_id, building_id, func() -> void: select_room(room_id)))
-	return layer
-
-
-func _make_repair_center(room_id: String, building_id: String, on_repaired: Callable) -> Control:
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.offset_top = S.BAR_HEIGHT
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var panel = ROOM_REPAIR_PANEL.new()
+	var inset := MarginContainer.new()
+	inset.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	inset.offset_top = S.BAR_HEIGHT
+	inset.add_theme_constant_override("margin_left", 76)
+	inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(inset)
+	var panel := ROOM_REPAIR_PANEL.new()
 	panel.building_id = building_id
-	panel.room_name = (
-		tr("UI_SHIP_ROOM_%s" % room_id.to_upper()) if room_id != ""
-		else tr("UI_BUILD_%s_NAME" % building_id.to_upper())
-	)
-	panel.repaired.connect(on_repaired)
-	center.add_child(panel)
-	return center
+	panel.room_id = room_id
+	panel.repaired.connect(select_room.bind(room_id))
+	inset.add_child(panel)
+	return layer
 
 
 ## Job board click: the bounty shelf over the bridge. The board is always open
@@ -342,6 +337,9 @@ func _open_building_screen(building_id: String) -> void:
 			select_room("bridge")
 		elif is_instance_valid(overlay_layer):
 			overlay_layer.queue_free()
+	if building_id == "market" and not _retained_shop_visit.is_empty():
+		screen.restore_visit(_retained_shop_visit)
+		_retained_shop_visit = {}
 	screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay_layer.add_child(screen)
 
@@ -385,13 +383,38 @@ func _on_room_window_closed(room_id: String, wl: CanvasLayer) -> void:
 func _open_forge_windows() -> void:
 	var wl = load("uid://brmgvym4d5nfq").ensure(self)  # res://ui/windows/window_layer.gd
 	var backdrop := _ensure_room_backdrop(wl, "ForgeBackdrop", "workshop", FORGE_BACKDROP_PATH)
+	backdrop.modulate = Color.WHITE
 	var fw = wl.get_node_or_null("ForgeWindow")
 	if fw == null or fw.is_queued_for_deletion():
 		fw = load("uid://bdye5reaoadyn").new()  # res://ui/windows/forge_window.gd
 		fw.name = "ForgeWindow"
 		fw.ship_room = true
 		wl.open(fw)
-		fw.position = Vector2(120, S.BAR_HEIGHT + 20)  # forge on the LEFT, tops level with the character window
+		fw.position = Vector2(28, S.BAR_HEIGHT + 24)
+		var bench := Control.new()
+		bench.name = "WorkshopInspectionPad"
+		bench.anchor_left = 0.35
+		bench.anchor_right = 0.66
+		bench.anchor_top = 0.40
+		bench.anchor_bottom = 0.89
+		bench.mouse_filter = Control.MOUSE_FILTER_PASS
+		bench.set_drag_forwarding(Callable(), fw.can_bench_drop, fw.accept_bench_drop)
+		backdrop.add_child(bench)
+		var ghost := TextureRect.new()
+		ghost.name = "InspectionProjection"
+		ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ghost.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ghost.anchor_left = 0.07
+		ghost.anchor_right = 0.50
+		ghost.anchor_top = 0.45
+		ghost.anchor_bottom = 0.81
+		var hologram := ShaderMaterial.new()
+		hologram.shader = preload("uid://blswyvtmhy0ng")  # res://ui/base/inspection_projection.gdshader
+		ghost.material = hologram
+		bench.add_child(ghost)
+		fw.preview_changed.connect(func(tex: Texture2D): ghost.texture = tex)
 		fw.tree_exited.connect(
 			func() -> void:
 				if is_instance_valid(backdrop):
@@ -407,26 +430,17 @@ func _open_forge_windows() -> void:
 		cw.mode = "base"
 		cw.ship_room = true
 		wl.open(cw)
-		cw.position = Vector2(800, S.BAR_HEIGHT + 20)  # character window on the RIGHT
+		cw.position = Vector2(get_viewport_rect().size.x - cw.size.x - 28, S.BAR_HEIGHT + 24)
 	else:
 		wl.bring_to_front(cw)
 
 
-## Storage: the stash window beside the character window over the storage room.
+## Storage owns a single console so the equipment, bag and stash stay aligned.
 func _open_storage_windows() -> void:
 	var wl = load("uid://brmgvym4d5nfq").ensure(self)  # res://ui/windows/window_layer.gd
 	_ensure_room_backdrop(wl, "StorageBackdrop", "storage", "")
-	if wl.get_node_or_null("CharacterWindow") == null:
-		var cw = CHARACTER_WINDOW.new()
-		cw.name = "CharacterWindow"
-		cw.mode = "base"
-		cw.ship_room = true
-		wl.open(cw)
 	var win = STASH_WINDOW.open_window(self, true)
 	if win != null:
-		for w in [win, wl.get_node_or_null("CharacterWindow")]:
-			if w is Control:
-				w.position.y = maxf(w.position.y, S.BAR_HEIGHT + 20)
 		win.tree_exited.connect(func() -> void: _on_room_window_closed("storage", wl))
 
 
@@ -487,310 +501,64 @@ func _show_home_toast(text: String) -> void:
 	tween.tween_callback(holder.queue_free)
 
 
-func _make_icon_rect(path: String, size: Vector2) -> TextureRect:
-	var icon := TextureRect.new()
-	icon.custom_minimum_size = size
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.texture = _load_home_texture(path)
-	return icon
-
-
 func _home_text(zh: String, en: String) -> String:
 	return zh if Settings.language == "zh" else en
 
 
-func _daily_divider() -> Control:
-	var line := T.ui_divider()
-	line.custom_minimum_size = Vector2(0, 1)
-	return line
-
-
-func _home_panel_style() -> StyleBox:
-	return T.kit_box("panel_hard_9slice")
-
-
-func _load_home_texture(path: String) -> Texture2D:
-	if ResourceLoader.exists(path):
-		var tex = load(path)
-		if tex is Texture2D:
-			return tex
-	if path.begins_with("res://"):
-		var image := Image.new()
-		var err := image.load(ProjectSettings.globalize_path(path))
-		if err == OK:
-			return ImageTexture.create_from_image(image)
-	return null
-
-
-## Settings overlay (Language / Fullscreen / Volume). Language change reloads
-## the home base so all labels pick up the new locale.
-## Open the unified pause panel (the ⚙ gear). No run is active at the base, so the
-## Abandon option auto-hides (PAUSE_PANEL.open is passed is_run_active = false here).
+## Reopen the same terminal in the selected language. The shop's prices and
+## sold items belong to this visit and must survive the UI rebuild.
 func _open_pause() -> void:
-	PAUSE_PANEL.open(self, RunManager.is_run_active)
+	PAUSE_PANEL.open(self, RunManager.is_run_active, _resume_ship.bind(Settings.language))
+
+
+func _resume_ship(previous_locale: String) -> void:
+	if previous_locale == Settings.language or get_tree().current_scene != self:
+		return
+	var overlay := ""
+	if current_room == "bridge":
+		if has_node("CardGalleryLayer"):
+			overlay = "gallery"
+		elif has_node("BuildingOverlay"):
+			overlay = "board"
+		elif has_node("WindowLayer/CharacterWindow"):
+			overlay = "staff"
+		elif _bridge.get_node("CommandPopup").visible:
+			overlay = "command"
+	var home = load("uid://c6bvuu6kbx0pq").instantiate()  # res://ui/base/home_base_scene.tscn
+	if current_room == "shop" and has_node("BuildingOverlay"):
+		home._retained_shop_visit = get_node("BuildingOverlay").get_child(0).current_visit()
+	home.ready.connect(home._reopen_localized_room.bind(current_room, overlay), CONNECT_ONE_SHOT)
+	get_tree().change_scene_to_node(home)
+
+
+func _reopen_localized_room(room_id: String, overlay: String) -> void:
+	select_room(room_id)
+	match overlay:
+		"gallery": _open_card_gallery()
+		"board": _on_board_pressed()
+		"staff": _open_character_window()
+		"command": (_bridge.get_node("CommandKey") as Button).pressed.emit()
 
 
 func _open_card_gallery() -> void:
-	if get_node_or_null("CardGalleryLayer") != null:
+	if _overlay_blocking() or current_room != "bridge":
 		return
 	var layer := CanvasLayer.new()
 	layer.name = "CardGalleryLayer"
-	layer.layer = 145
+	layer.layer = ARCHIVE_LAYER
 	add_child(layer)
+	var page := CARD_ARCHIVE.new()
+	page.dismissed.connect(_close_card_gallery.bind(layer))
+	layer.add_child(page)
 
-	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.58)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	dim.gui_input.connect(
-		func(ev: InputEvent) -> void:
-			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-				AudioManager.play_sfx("ui_back")
-				layer.queue_free()
-	)
-	layer.add_child(dim)
 
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(1210, 820)
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.add_theme_stylebox_override("panel", _home_panel_style())
-	center.add_child(panel)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 24)
-	margin.add_theme_constant_override("margin_bottom", 24)
-	panel.add_child(margin)
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 16)
-	margin.add_child(box)
-
-	var card_ids := _gallery_card_ids()
-	var seen_count := 0
-	for cid in card_ids:
-		if MetaProgress.cards_seen.has(str(cid)):
-			seen_count += 1
-
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 12)
-	box.add_child(header)
-	header.add_child(_make_icon_rect(BASE_HUD_ICON_DIR + "icon_gallery.png", Vector2(42, 42)))
-
-	var title := Label.new()
-	title.text = _home_text("卡牌图鉴", "CARD GALLERY")
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_override("font", T.display_font(700))
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.58, 1.0))
-	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.90))
-	title.add_theme_constant_override("outline_size", 3)
-	header.add_child(title)
-
-	var counter := Label.new()
-	counter.text = (_home_text("已收录 %d / %d", "Collected %d / %d") % [seen_count, card_ids.size()])
-	counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	counter.add_theme_font_override("font", T.display_font(600))
-	counter.add_theme_font_size_override("font_size", 21)
-	counter.add_theme_color_override("font_color", Color(0.80, 0.70, 0.52, 1.0))
-	counter.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.90))
-	counter.add_theme_constant_override("outline_size", 2)
-	header.add_child(counter)
-
-	var close := T.ll_close_button(48.0)
-	close.pressed.connect(func() -> void: AudioManager.play_sfx("ui_back"))
-	close.pressed.connect(layer.queue_free)
-	header.add_child(close)
-
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 700)
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(scroll)
-
-	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 16)
-	scroll.add_child(grid)
-
-	if card_ids.is_empty():
-		var empty := Label.new()
-		empty.text = _home_text("暂无卡牌数据", "No card data found.")
-		empty.add_theme_font_size_override("font_size", 22)
-		empty.add_theme_color_override("font_color", Color(0.78, 0.68, 0.52, 1.0))
-		grid.add_child(empty)
+func _close_card_gallery(layer: CanvasLayer, restore_key := true) -> void:
+	if layer.is_queued_for_deletion():
 		return
-	for card_id in card_ids:
-		grid.add_child(_make_gallery_card_slot(str(card_id)))
-
-
-## Every card in ModelDb — basics (strike/defend), curses, and ALL heroes'
-## exclusives included; the codex shows the full set whether seen or not.
-## Sort: type attack → skill → ability → curse, then rarity common → uncommon
-## → rare → curse/special, then alphabetical by id.
-func _gallery_card_ids() -> Array:
-	var type_order := {"attack": 0, "skill": 1, "ability": 2, "curse": 3}
-	var rarity_order := {"common": 0, "uncommon": 1, "rare": 2, "curse": 3, "special": 4}
-	var entries: Array = []
-	for card_id in MODEL_DB.ids("card"):
-		var data: Dictionary = MODEL_DB.data("card", card_id)
-		(
-			entries
-			. append(
-				{
-					"id": card_id,
-					"type_rank": int(type_order.get(str(data.get("type", "")), 99)),
-					"rarity_rank": int(rarity_order.get(str(data.get("rarity", "")), 99)),
-				}
-			)
-		)
-	entries.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool:
-			if a["type_rank"] != b["type_rank"]:
-				return a["type_rank"] < b["type_rank"]
-			if a["rarity_rank"] != b["rarity_rank"]:
-				return a["rarity_rank"] < b["rarity_rank"]
-			return str(a["id"]) < str(b["id"])
-	)
-	var ids: Array = []
-	for entry in entries:
-		ids.append(str(entry["id"]))
-	return ids
-
-
-func _make_gallery_card_slot(card_id: String) -> Control:
-	if not MetaProgress.cards_seen.has(card_id):
-		return _make_gallery_locked_slot()
-	var slot := PanelContainer.new()
-	slot.custom_minimum_size = Vector2(214, 300)
-	slot.add_theme_stylebox_override(
-		"panel",
-		T.panel_flat(Color(0.045, 0.036, 0.026, 0.88), Color(0.26, 0.20, 0.12, 1.0), 6, 1)
-	)
-
-	var data: Dictionary = MODEL_DB.data("card", card_id)
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	slot.add_child(margin)
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 9)
-	margin.add_child(box)
-
-	var title := Label.new()
-	title.text = Settings.t("CARD_%s_TITLE" % MODEL_ID.key_entry(card_id), str(data.get("title", card_id))).to_upper()
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_override("font", T.display_font(700))
-	title.add_theme_font_size_override("font_size", 21)
-	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.55, 1.0))
-	title.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
-	title.add_theme_constant_override("outline_size", 2)
-	box.add_child(title)
-
-	var meta := HBoxContainer.new()
-	meta.add_theme_constant_override("separation", 8)
-	box.add_child(meta)
-
-	var cost := Label.new()
-	cost.text = str(int(data["cost"])) if data.has("cost") else "-"
-	cost.custom_minimum_size = Vector2(34, 30)
-	cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cost.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cost.add_theme_font_override("font", T.display_font(700))
-	cost.add_theme_font_size_override("font_size", 20)
-	cost.add_theme_color_override("font_color", Color(0.85, 0.95, 1.0, 1.0))
-	cost.add_theme_stylebox_override(
-		"normal",
-		T.panel_flat(Color(0.06, 0.09, 0.10, 0.96), Color(0.18, 0.62, 0.72, 1.0), 5, 1)
-	)
-	meta.add_child(cost)
-
-	var type_id := str(data.get("type", "card")).to_upper()
-	var type_label := Label.new()
-	type_label.text = Settings.t("UI_BATTLE_CARD_TYPE_%s" % type_id, type_id)
-	type_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	type_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	type_label.add_theme_font_override("font", T.display_font(600))
-	type_label.add_theme_font_size_override("font_size", 17)
-	type_label.add_theme_color_override("font_color", Color(0.76, 0.66, 0.48, 1.0))
-	meta.add_child(type_label)
-
-	box.add_child(_daily_divider())
-
-	# Same generated text (and keyword colours) as the card face.
-	var desc := RichTextLabel.new()
-	desc.name = "GalleryCardText"
-	desc.bbcode_enabled = true
-	desc.fit_content = true
-	desc.scroll_active = false
-	desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	desc.text = CARD_DESCRIPTION.colorize(CARD_DESCRIPTION.build(data))
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("normal_font_size", 16)
-	desc.add_theme_color_override("default_color", Color(0.88, 0.80, 0.66, 1.0))
-	desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(desc)
-	return slot
-
-
-## Locked codex slot: the battle card back (dark glass fallback while the
-## Codex asset regenerates) + a centered "???". Deliberately NO card name and
-## NO tooltip — unseen cards stay unspoiled.
-func _make_gallery_locked_slot() -> Control:
-	var slot := PanelContainer.new()
-	slot.custom_minimum_size = Vector2(214, 300)
-	slot.add_theme_stylebox_override(
-		"panel",
-		T.panel_flat(Color(0.030, 0.026, 0.020, 0.88), Color(0.17, 0.14, 0.10, 1.0), 6, 1)
-	)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	slot.add_child(margin)
-
-	if ResourceLoader.exists(GALLERY_CARD_BACK):
-		var back := TextureRect.new()
-		back.texture = load(GALLERY_CARD_BACK)
-		back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		back.modulate = Color(0.58, 0.58, 0.58, 0.80)
-		margin.add_child(back)
-	else:
-		# Codex asset may still be regenerating — warn only, keep the dark glass.
-		push_warning("CardGallery: missing card back texture %s" % GALLERY_CARD_BACK)
-		var placeholder := ColorRect.new()
-		placeholder.color = Color(0.055, 0.048, 0.038, 0.75)
-		margin.add_child(placeholder)
-
-	var center := CenterContainer.new()
-	margin.add_child(center)
-	var mark := Label.new()
-	mark.text = "???"
-	mark.add_theme_font_override("font", T.display_font(700))
-	mark.add_theme_font_size_override("font_size", 32)
-	mark.add_theme_color_override("font_color", Color(0.74, 0.66, 0.52, 0.92))
-	mark.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.90))
-	mark.add_theme_constant_override("outline_size", 3)
-	center.add_child(mark)
-	return slot
+	layer.queue_free()
+	AudioManager.play_sfx("ui_back")
+	if restore_key:
+		(_bridge.get_node("GalleryKey") as Button).grab_focus()
 
 
 func _open_character_window() -> void:

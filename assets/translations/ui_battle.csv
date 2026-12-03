@@ -10,7 +10,7 @@ UI_BATTLE_EXHAUST_PILE,Exhaust Pile,消耗牌堆
 UI_BATTLE_EXHAUST_SHORT,✕ {n},消耗 {n}
 UI_BATTLE_RUN_DECK,Run Deck,本局牌组
 UI_BATTLE_VIEW_RUN_DECK,View run deck,查看本局牌组
-UI_BATTLE_RUN_STATUS,HP {hp}/{max}    Caps {gold}    Floor {floor},生命 {hp}/{max}    瓶盖 {gold}    层 {floor}
+UI_BATTLE_RUN_STATUS,HP {hp}/{max}    Credits {gold}    Floor {floor},生命 {hp}/{max}    信用点 {gold}    层 {floor}
 UI_BATTLE_NO_RELICS,No relics,无遗物
 UI_BATTLE_END_ROUND,END ROUND,结束回合
 UI_BATTLE_ENERGY,Energy: 3 / 3,能量：3 / 3

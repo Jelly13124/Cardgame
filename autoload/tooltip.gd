@@ -120,7 +120,7 @@ func bind_hover(control: Control, text: String) -> void:
 		if text.is_empty():
 			hide_if_owner(owner_id)
 		elif control.is_inside_tree():
-			show(text, control.global_position + Vector2(control.size.x * 0.5, 0), owner_id)
+			_show_bound_hover(weakref(control), owner_id)
 	if bool(control.get_meta(TOOLTIP_BOUND_META, false)):
 		return
 	control.set_meta(TOOLTIP_BOUND_META, true)
@@ -136,14 +136,15 @@ func _show_bound_hover(control_ref: WeakRef, owner_id: int) -> void:
 	var text := str(control.get_meta(TOOLTIP_TEXT_META, ""))
 	if text.is_empty():
 		return
-	show(text, control.global_position + Vector2(control.size.x * 0.5, 0), owner_id)
+	var rect := control.get_global_rect()
+	show(text, Vector2(rect.get_center().x, rect.position.y), owner_id, rect.end.y)
 
 
 ## Show tooltip with `text`. If `anchor_global_pos` is Vector2.ZERO the
 ## tooltip follows the mouse; otherwise it anchors above that position.
 ## `owner_id` is the calling node's instance_id — pass it so hide_if_owner
 ## can avoid clobbering this tooltip from a sibling widget's stale callback.
-func show(text: String, anchor_global_pos: Vector2 = Vector2.ZERO, owner_id: int = 0) -> void:
+func show(text: String, anchor_global_pos: Vector2 = Vector2.ZERO, owner_id: int = 0, control_bottom: float = -1.0) -> void:
 	if not _panel:
 		return
 	_owner_id = owner_id
@@ -167,7 +168,7 @@ func show(text: String, anchor_global_pos: Vector2 = Vector2.ZERO, owner_id: int
 		# The rich label needs one layout pass before the panel reports its real
 		# height. Positioning immediately used the previous/zero size and could
 		# place a card glossary directly over the hovered card.
-		call_deferred("_position_panel", anchor_global_pos)
+		call_deferred("_position_panel", anchor_global_pos, control_bottom)
 
 
 func hide() -> void:
@@ -188,14 +189,14 @@ func hide_if_owner(owner_id: int) -> void:
 		hide()
 
 
-func _position_panel(anchor: Vector2) -> void:
+func _position_panel(anchor: Vector2, control_bottom: float = -1.0) -> void:
 	_panel.reset_size()
 	var size: Vector2 = _panel.size
 	var viewport_size: Vector2 = _layer.get_viewport().get_visible_rect().size
 	# Place ABOVE the anchor by default; flip below if it would clip off the top.
 	var pos := anchor + OFFSET_FROM_ANCHOR - Vector2(size.x * 0.5, size.y)
 	if pos.y < 4:
-		pos.y = anchor.y - OFFSET_FROM_ANCHOR.y
+		pos.y = maxf(anchor.y, control_bottom) - OFFSET_FROM_ANCHOR.y
 	# Clamp horizontally inside the viewport.
 	pos.x = clampf(pos.x, 4, maxf(4, viewport_size.x - size.x - 4))
 	pos.y = clampf(pos.y, 4, maxf(4, viewport_size.y - size.y - 4))

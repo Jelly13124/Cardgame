@@ -14,6 +14,8 @@ var play = null  # card_play.gd for card plays, else null
 var services: Object = null
 ## Wait the short pacing timers after notifications (card and tool use only).
 var pace: bool = false
+## This effect is the first target contact of a directed attack's current pass.
+var shot_contact := false
 
 
 static func make(

@@ -1,0 +1,23 @@
+{
+  "contact": [149, 230], "plant": [276, 322],
+  "bones": [
+    {"name":"Base","pivot":[189,372]},
+    {"name":"Spine","parent":"Base","pivot":[192,272],"pins":[[193,172],[187,194],[193,221],[203,236],[197,260]]},
+    {"name":"Mask","parent":"Spine","pivot":[201,157],"pins":[[200,102],[177,119],[189,143],[221,115]]},
+    {"name":"Shield","parent":"Spine","pivot":[168,195],"pins":[[146,164],[159,176],[133,204],[157,218],[137,246],[151,267],[121,281]]},
+    {"name":"Arm","parent":"Spine","pivot":[229,175],"pins":[[227,175],[238,195],[248,217]]},
+    {"name":"Forearm","parent":"Arm","pivot":[246,219],"pins":[[240,234],[238,246],[233,256]]},
+    {"name":"Baton","parent":"Forearm","pivot":[235,265],"pins":[[196,264],[214,264],[234,269]]},
+    {"name":"Cape","parent":"Spine","pivot":[232,161],"pins":[[255,178],[266,193],[274,211],[269,235]]}
+  ],
+  "poses": {
+    "idle":{"Spine":[0,-1,0.6],"Mask":-1.1,"Baton":2,"Cape":-2.8},
+    "windup":{"Spine":[2,0,3],"Mask":-4,"Arm":-9,"Forearm":-12,"Baton":13,"Cape":3},
+    "attack":{"Spine":[-3,-2,-3],"Mask":3,"Shield":-1,"Arm":8,"Forearm":8,"Baton":-10,"Cape":-6},
+    "recoil":{"Spine":[1,1,1],"Mask":-2,"Arm":8,"Forearm":3,"Baton":-9,"Cape":7},
+    "reflective_plating":{"Spine":[0,3,-3],"Mask":-5,"Shield":[-3,-7,13],"Arm":10,"Forearm":6,"Baton":-9,"Cape":-5},
+    "interrupt":{"Spine":[2,3,4],"Mask":6,"Shield":-6,"Arm":-7,"Cape":6},
+    "hit":{"Spine":[2,2,3],"Mask":6,"Shield":-4,"Forearm":-4,"Cape":7},
+    "blocked":{"Spine":1,"Mask":2,"Shield":[1,2,-5],"Baton":3}
+  }
+}

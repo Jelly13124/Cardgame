@@ -1,7 +1,7 @@
 {
   "id": "lucky_cog",
   "title": "Lucky Cog",
-  "description": "After combat, gain 5 Gold.",
+  "description": "After combat, gain 5 Credits.",
   "icon": "res://run_system/assets/images/relics/lucky_cog.png",
   "rarity": "common",
   "effects": [

@@ -105,7 +105,7 @@ func _check_card_fit() -> void:
 				_expect(label.get_rect().is_equal_approx(fitted), "%s keeps its fitted position on refresh" % key)
 				if locale == "zh" and card_id == "base:arc_flash":
 					_expect(label.get_line_count() == 2, "Arc Flash keeps its damage phrase together")
-					_expect(label.get_theme_font_size("normal_font_size") == 17, "Arc Flash keeps large text")
+					_expect(label.get_theme_font_size("normal_font_size") == 16, "Arc Flash uses full-size rule text")
 			card.free()
 	factory.queue_free()
 

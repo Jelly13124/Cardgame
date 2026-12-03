@@ -25,6 +25,7 @@ func _run() -> void:
 	_test_same_seed_same_order()
 	_test_reshuffle_once()
 	_test_hand_limit()
+	_test_full_hand_preserves_discard()
 	_test_discard_hand_keeps_retain()
 	_test_card_costs()
 	if failures.is_empty():
@@ -83,6 +84,21 @@ func _test_hand_limit() -> void:
 	var events: Array = p.draw_cards(12)
 	_expect(p.size("hand") == PILES.HAND_LIMIT, "the hand stops at %d cards" % PILES.HAND_LIMIT)
 	_expect(events[events.size() - 1]["kind"] == "hand_full", "a draw past the limit reports a full hand")
+
+
+func _test_full_hand_preserves_discard() -> void:
+	for reserved in [0, 1]:
+		var p = _piles(7, PILES.HAND_LIMIT - reserved + 3)
+		p.draw_cards(PILES.HAND_LIMIT - reserved - 1)
+		for i in range(3):
+			p.move(p.draw.top(), "discard")
+		var before: Array = p.discard.cards.duplicate()
+		var last = p.draw.top()
+		var rng_before: int = p.rng.counter
+		var events: Array = p.draw_cards(2, reserved)
+		_expect(events == [{"kind": "draw", "card": last}, {"kind": "hand_full"}], "drawing the last available card stops at hand capacity before shuffling")
+		_expect(p.draw_cards(1, reserved) == [{"kind": "hand_full"}], "another draw with a full or reserved hand leaves the pile alone")
+		_expect(p.draw.is_empty() and p.discard.cards == before and p.rng.counter == rng_before, "blocked draws preserve discard order and shuffle RNG")
 
 
 func _test_discard_hand_keeps_retain() -> void:

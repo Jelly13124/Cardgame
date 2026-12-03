@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3 uid="uid://q0yorlq37idb"]
+
+[ext_resource type="Script" path="res://tests/ship_settings_return_test.gd" id="1"]
+
+[node name="Boot" type="Node"]
+
+[node name="ShopVisit" type="Node" parent="."]
+script = ExtResource("1")

@@ -266,8 +266,8 @@ func _build_legend() -> void:
 	card.anchor_top = 1.0
 	card.anchor_right = 1.0
 	card.anchor_bottom = 1.0
-	card.offset_left = -230.0
-	card.offset_top = -330.0
+	card.offset_left = -241.0
+	card.offset_top = -369.0
 	card.offset_right = -24.0
 	card.offset_bottom = -24.0
 	var style := StyleBoxFlat.new()
@@ -300,15 +300,16 @@ func _build_legend() -> void:
 		row.add_theme_constant_override("separation", 8)
 		var icon := TextureRect.new()
 		icon.texture = MAP_NODE_BUTTON._load(ICON_DIR + t + ".png")
-		icon.custom_minimum_size = Vector2(28, 28)
+		icon.custom_minimum_size = Vector2(32, 32)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		icon.modulate = Color("#3a2f27")
 		row.add_child(icon)
 		var label := Label.new()
 		label.text = tr("UI_MAP_LEGEND_%s" % t.to_upper())
 		label.add_theme_color_override("font_color", Color("#3a2f27"))
-		label.add_theme_font_size_override("font_size", 18)
+		label.add_theme_font_size_override("font_size", 23)
 		row.add_child(label)
 		_legend_entries.add_child(row)
 

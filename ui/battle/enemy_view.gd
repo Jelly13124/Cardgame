@@ -5,6 +5,10 @@ extends Node2D
 class_name EnemyEntity
 
 const HUD_SCRIPT = preload("uid://dqn0nfitycf2d")  # res://ui/battle/character_hud.gd
+const ENEMY_RIG = preload("uid://bqjtf7p8n6hga")  # res://ui/battle/enemy_rig.gd
+const CONTACT_SHADOW = preload("uid://c7ej2f8wl1jkk")  # res://ui/battle/contact_shadow.gd
+const LASER_CONTACT_SHADER := preload("res://ui/battle/laser_contact.gdshader")
+const LASER_CONTACT_SECONDS := 0.10
 const COMBAT_SOURCE = preload("uid://jgs131055xrk")  # res://core/combat/combat_source.gd
 const MODEL_DB = preload("uid://8k42t37sefpw")  # res://core/content/model_db.gd
 const MODEL_ID = preload("uid://ddtqasxna3kbq")  # res://core/content/model_id.gd
@@ -17,6 +21,8 @@ const CREATURE = preload("uid://kab2636ev63e")  # res://core/combat/creature.gd
 const SELECTION_RETICLE = preload("uid://c6dicaops28n6")  # res://ui/battle/selection_reticle.gd
 const COMBAT_EFFECTS = preload("uid://do16of5onpg33")  # res://core/combat/combat_effects.gd
 const COMBAT_FEEDBACK_CONTROLLER = preload("uid://po237gnjpbo0")  # res://ui/battle/combat_feedback_controller.gd
+const COMBAT_FX = preload("uid://dx2h4lk8uoasg")  # res://ui/battle/combat_fx.gd
+const HIT_SPARK = preload("uid://c81e6d5uadhem")  # res://ui/battle/hit_spark_vfx.gd
 const DAMAGE_NUMBER = preload("uid://clps6my10jkri")  # res://ui/battle/damage_number_vfx.gd
 const ENEMY_DEATH_VFX = preload("uid://cayme2wbim86o")  # res://ui/battle/enemy_death_vfx.gd
 
@@ -47,14 +53,12 @@ const CREATURE_LAYOUT = preload("uid://bnx6w7s37vqt7")  # res://ui/battle/sts2_c
 const NORMAL_DISPLAY_HEIGHT := 256.0 * CREATURE_LAYOUT.CREATURE_SCALE
 const ELITE_DISPLAY_HEIGHT := 320.0 * CREATURE_LAYOUT.CREATURE_SCALE
 const BOSS_DISPLAY_HEIGHT := 384.0 * CREATURE_LAYOUT.CREATURE_SCALE
-const NORMAL_HUD_SIZE := Vector2i(250, 16)
-const ELITE_HUD_SIZE := Vector2i(250, 16)
-const BOSS_HUD_SIZE := Vector2i(250, 16)
 ## Seconds each frame of a standard four-frame attack holds: rest, a held
 ## wind-up, a held hit, recoil. Even 12 fps flashed the hit frame for 83 ms.
 const ATTACK_FRAME_SECONDS := [0.08, 0.22, 0.16, 0.2]
 const ATTACK_FPS := 100.0
 const ATTACK_CONTACT_FRAME := 2
+const CHARGED_THROW := &"charged_throw"
 ## Code motion over the frames: lean back on the wind-up, lunge on the hit.
 const WINDUP_PIXELS := 10.0
 const LUNGE_PIXELS := 30.0
@@ -160,6 +164,10 @@ signal attack_contact
 var _hud: Node
 ## Reference to the animated sprite (replaces old ColorRect body)
 var _sprite: AnimatedSprite2D
+var _rig: ENEMY_RIG
+var _contact_shadow: CONTACT_SHADOW
+var _laser_contact: ShaderMaterial
+var _laser_contact_tween: Tween
 var _sprite_rest_x := 0.0
 var _breath_scale := 0.0
 var _breath_period := 2.8
@@ -208,9 +216,23 @@ func _init() -> void:
 
 func _ready() -> void:
 	creature.healed.connect(_on_healed)
+	creature.phase_entered.connect(func():
+		if _rig:
+			_rig.enter_phase()
+	)
+	creature.block_changed.connect(func(amount: int):
+		if amount == 0 and _rig and _rig.action in ["block", "breakable_block", "reflective_plating"]:
+			_rig.play("idle")
+	)
 	creature.status_changed.connect(func(): status_changed.emit())
 	creature.intent_changed.connect(_update_intent_display)
 	_build_visual()
+	# A rebuilt view can first encounter the creature already holding the bomb.
+	if (not _rig and _sprite and _sprite.sprite_frames.has_animation(&"charge")
+			and peek_next_action().get("interruptible", false)):
+		_sprite.animation = &"charge"
+		_sprite.frame = _sprite.sprite_frames.get_frame_count(&"charge") - 1
+		_sprite.pause()
 	_update_intent_display()
 	_start_intent_float_anim()
 	# Refresh intent whenever this enemy's own status changes (e.g. stun /
@@ -224,12 +246,23 @@ func _build_visual() -> void:
 		_build_sprite_visual(sprite_id)
 	else:
 		_build_placeholder_visual()
+	var stance := _display_size.x * 0.5
+	var soles := 0.0
+	if _sprite and _sprite.sprite_frames:
+		var rest := _first_frame_texture(_sprite.sprite_frames)
+		stance = CONTACT_SHADOW.stance_width(rest, _sprite.scale.x)
+		soles = CONTACT_SHADOW.sole_offset(rest, _sprite.scale.y)
+	_contact_shadow = CONTACT_SHADOW.new()
+	_contact_shadow.attach(self, Vector2(0, soles), stance)
 
 
 ## Build an AnimatedSprite2D from generated attack frames.
 ## Frame files must be: enemies/{sid}/attack/{sid}_attack_N.png
 func _build_sprite_visual(sid: String) -> void:
 	_sprite = AnimatedSprite2D.new()
+	_laser_contact = ShaderMaterial.new()
+	_laser_contact.shader = LASER_CONTACT_SHADER
+	_sprite.material = _laser_contact
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_sprite.scale = Vector2.ONE
 	_sprite.position = Vector2(0, -96)
@@ -250,7 +283,7 @@ func _build_sprite_visual(sid: String) -> void:
 		return null
 
 	# Per-enemy subfolder, animations live in attack/ subfolders
-	# (and charge/ for bosses with a telegraph wind-up animation):
+	# (and charge/ for a painted telegraph):
 	#   enemies/{sprite_id}/attack/{sprite_id}_attack_N.png
 	#   enemies/{sprite_id}/charge/{sprite_id}_charge_N.png  (optional)
 	var dir = ENEMIES_DIR + sid + "/"
@@ -266,7 +299,7 @@ func _build_sprite_visual(sid: String) -> void:
 		elif idx > 0:
 			break
 
-	# ── Charge (optional, one-shot — used by boss telegraph) ─────────────────
+	# ── Charge (optional, one-shot held until release or interruption) ──────
 	var charge_frames: Array[Texture2D] = []
 	for idx in range(MAX_ANIMATION_FRAMES):
 		var tex = _load_tex.call(dir + "charge/%s_charge_%d.png" % [sid, idx], false)
@@ -286,12 +319,36 @@ func _build_sprite_visual(sid: String) -> void:
 		for idx in range(ATTACK_FRAME_SECONDS.size()):
 			var duration := float(ATTACK_FRAME_SECONDS[idx]) * ATTACK_FPS
 			frames.set_frame("attack", idx, frames.get_frame_texture("attack", idx), duration)
+		if not charge_frames.is_empty():
+			# Release from the raised pose. Keep contact and recoil on the same
+			# frames as the regular throw, without briefly lowering the bomb.
+			frames.add_animation(CHARGED_THROW)
+			frames.set_animation_loop(CHARGED_THROW, false)
+			frames.set_animation_speed(CHARGED_THROW, ATTACK_FPS)
+			for idx in ATTACK_FRAME_SECONDS.size():
+				var cel: Texture2D = frames.get_frame_texture(&"attack", idx)
+				if idx < ATTACK_CONTACT_FRAME:
+					cel = charge_frames.back()
+				frames.add_frame(CHARGED_THROW, cel, frames.get_frame_duration(&"attack", idx))
 
 	# Hurt frames are no longer used — hit feedback is a red flash (see _hit_flash).
 
 	var display_height := _apply_display_scale(frames)
-	add_child(_sprite)
+	COMBAT_FX.add_actor_visual(self, _sprite)
 	_show_rest_pose()
+	var rig_path: String = dir + "rig.json"
+	if FileAccess.file_exists(rig_path) and frames.get_frame_count("attack") > 0:
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(rig_path))
+		if data is Dictionary:
+			var texture := frames.get_frame_texture("attack", 0)
+			_rig = ENEMY_RIG.new()
+			COMBAT_FX.add_actor_visual(self, _rig)
+			_rig.position = _sprite.position - texture.get_size() * _sprite.scale * 0.5
+			_rig.scale = _sprite.scale
+			_rig.build(texture, data, _laser_contact)
+			_rig.attack_contact.connect(_send_contact)
+			_rig.attack_finished.connect(func(): attack_animation_finished.emit())
+			_sprite.hide()
 
 	_build_intent_badge(Vector2(-INTENT_BADGE_WIDTH * 0.5, -display_height - INTENT_BADGE_HEIGHT - 10.0))
 	_build_health_bar(Vector2(-112.5, 28))
@@ -345,15 +402,45 @@ func _first_frame_texture(frames: SpriteFrames) -> Texture2D:
 	return null
 
 
+static var _contact_pixels := {}
+
+
 func get_hit_global_position() -> Vector2:
+	if _rig:
+		return _rig.hit_position()
 	if not _sprite or not is_instance_valid(_sprite):
 		return global_position + Vector2(-60, -100)
-	var tex := _first_frame_texture(_sprite.sprite_frames)
+	var tex := _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
 	if not tex:
 		return global_position + Vector2(-60, -100)
-	var native_origin := Vector2(tex.get_width(), tex.get_height()) * 0.5
-	var native_hit := Vector2(tex.get_width() * 0.34, tex.get_height() * 0.54)
-	return _sprite.to_global(native_hit - native_origin)
+	var key := tex.get_rid()
+	if not _contact_pixels.has(key):
+		_contact_pixels[key] = _body_contact_pixel(tex)
+	return _sprite.to_global(_contact_pixels[key] - tex.get_size() * 0.5 + _sprite.offset)
+
+
+## Aim just inside a broad, solid cross-section of the chest. A weapon tip or
+## detached scrap is a much shorter run of paint. Each texture is sampled once.
+static func _body_contact_pixel(texture: Texture2D) -> Vector2:
+	var image := texture.get_image()
+	if image == null or image.is_empty():
+		return texture.get_size() * 0.5
+	var bounds := image.get_used_rect()
+	var best := Vector2(bounds.get_center())
+	var best_score := -INF
+	for height: float in [0.43, 0.38, 0.48, 0.33, 0.53, 0.58]:
+		var y := bounds.position.y + floori((bounds.size.y - 1) * height)
+		var start := bounds.position.x
+		for x in range(start, bounds.end.x + 1):
+			if x < bounds.end.x and image.get_pixel(x, y).a >= 0.85:
+				continue
+			var width := x - start
+			var score := width - absf(height - 0.43) * bounds.size.x
+			if width > 0 and score > best_score:
+				best_score = score
+				best = Vector2(start + floori(width * 0.35) + 0.5, y + 0.5)
+			start = x + 1
+	return best
 
 
 ## Target reticle (STS2 NSelectionReticle) around the targeting rect; created
@@ -445,7 +532,7 @@ func _build_intent_badge(intent_pos: Vector2) -> void:
 
 
 ## Builds the health bar (CharacterHUD) below the sprite. Every enemy uses the
-## same lightweight 250x16 footprint as the player; encounter weight stays in
+## same health-bar footprint as the player; encounter weight stays in
 ## sprite scale and intent presentation rather than HUD chrome.
 func _build_health_bar(hud_pos: Vector2) -> void:
 	var hud_size := _health_bar_size()
@@ -461,11 +548,7 @@ func _build_health_bar(hud_pos: Vector2) -> void:
 
 
 func _health_bar_size() -> Vector2i:
-	if is_boss:
-		return BOSS_HUD_SIZE
-	if is_elite:
-		return ELITE_HUD_SIZE
-	return NORMAL_HUD_SIZE
+	return Vector2i(HUD_SCRIPT.HP_SIZE)
 
 
 # ─── Action Pattern ───────────────────────────────────────────────────────────
@@ -597,7 +680,7 @@ func _add_intent_cell(entry: Dictionary, index: int) -> Control:
 		label.size = Vector2(120, 36)
 		label.add_theme_font_override("font", T.combat_font(700))
 		label.add_theme_font_size_override("font_size", 26)
-		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
+		label.add_theme_color_override("font_outline_color", Color("#203645") if entry["kind"] == "Block" else Color(0, 0, 0, 0.5))
 		label.add_theme_color_override("font_color", Color("#FFF6E2"))
 	else:
 		label.position = Vector2(-12, 42)
@@ -607,7 +690,7 @@ func _add_intent_cell(entry: Dictionary, index: int) -> Control:
 		label.add_theme_color_override("font_color", Color.WHITE)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_constant_override("outline_size", 12)
+	label.add_theme_constant_override("outline_size", 4 if entry["kind"] == "Block" else 12)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	floating.add_child(label)
 
@@ -641,9 +724,14 @@ func _retire_intent_cells() -> void:
 
 
 func _update_intent_display() -> void:
+	var next := peek_next_action()
+	if next.get("type") != "telegraph" and not next.get("interruptible", false):
+		if _rig and _rig.action == "telegraph":
+			_rig.play("idle")
+		elif _sprite and _sprite.animation == &"charge":
+			_show_rest_pose()
 	if not _intent_cells:
 		return
-	var next := peek_next_action()
 	var entries := _intent_entries(next)
 	# A move change reveals a new ordered group even when its kinds match.
 	# Status-only prediction refreshes keep the current slots and fade progress.
@@ -687,11 +775,13 @@ func _process(delta: float) -> void:
 
 
 ## Rest-pose breathing: stretch scale.y and shift the texture offset so the feet
-## (the canvas bottom) stay planted. Paused while an attack plays.
+## (the canvas bottom) stay planted. Paused while authored frames play.
 func _breathe(delta: float) -> void:
+	if _rig:
+		return
 	if _breath_scale <= 0.0 or not is_instance_valid(_sprite) or _sprite.sprite_frames == null:
 		return
-	if _sprite.animation == "attack" and _sprite.is_playing():
+	if _sprite.is_playing():
 		_sprite.scale.y = _breath_scale
 		_sprite.offset.y = 0.0
 		return
@@ -754,17 +844,65 @@ func play_hit(result: Object, feedback_tags: Dictionary = {}) -> void:
 				bool(feedback_tags.get("critical", false))
 			)
 		)
+		var contact := get_hit_global_position()
+		var hit_vfx := str(feedback_tags.get("vfx", HIT_SPARK.KIND_SHOT))
 		if result.blocked > 0 and is_instance_valid(_hud):
-			_hud.play_block_impact(result.block_broken, feedback_tags.get("source", "") != "status")
+			_hud.play_block_impact(result.block_broken, feedback_tags.get("source", "") != "status", result.hp_lost)
 		if result.hp_lost > 0:
 			_play_hit_audio(profile, feedback_tags)
+		var source = result.source
+		if (hit_vfx == HIT_SPARK.KIND_SHOT and feedback_tags.get("source") == "player"
+				and source and source.is_card() and source.card_type() == "attack"
+				and source.card.requires_enemy_target()):
+			if result.hp_lost > 0:
+				hit_vfx = HIT_SPARK.KIND_LASER
+				_play_laser_contact(contact)
+			elif result.blocked > 0:
+				hit_vfx = HIT_SPARK.KIND_DEFLECTION
 		var reaction_target: Node2D = _sprite if is_instance_valid(_sprite) else self
+		if _rig:
+			reaction_target = _rig
+			if result.armor_broken:
+				_rig.react("armor_break")
+			elif result.hp_lost > 0:
+				_rig.react("hit")
+			elif result.blocked > 0:
+				_rig.react("blocked")
 		await controller.call(
-			"play_hit", scene, reaction_target, get_hit_global_position(), result.hp_lost, result.blocked, profile, func(): pass,
-			str(feedback_tags.get("vfx", "shot")), result.killed and is_finishing_blow()
+			"play_hit", scene, reaction_target, contact, result.hp_lost, result.blocked, profile, func(): pass,
+			hit_vfx, result.killed and is_finishing_blow(), controller.outward_for(scene, self, result, 1.0), self
 		)
 	if result.armor_broken and not result.killed and is_instance_valid(self):
 		_play_armor_break_reaction()
+
+
+## A status-only shot marks the applied effect without inventing an HP hit.
+func play_status_contact(status: String) -> void:
+	var scene := COMBAT_FEEDBACK_CONTROLLER.scene_root_for(self)
+	var kind := HIT_SPARK.KIND_SHOCK if status == "short_circuit" else HIT_SPARK.KIND_LASER
+	var spark := HIT_SPARK.spawn(scene, get_hit_global_position(), kind, 0.45)
+	HIT_SPARK.follow_surface(spark, self, _rig if _rig else _sprite)
+
+
+## A company laser briefly lights the paint around its contact point. The
+## material follows the live frame and recoil, including during repeated hits.
+func _play_laser_contact(contact: Vector2) -> void:
+	if Settings.reduce_flash or not is_instance_valid(_sprite) or _laser_contact == null:
+		return
+	var frame := _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
+	if frame == null:
+		return
+	if _laser_contact_tween:
+		_laser_contact_tween.kill()
+	if _rig:
+		_laser_contact.set_shader_parameter("on_skinned_painting", true)
+		_laser_contact.set_shader_parameter("contact_local", _rig.contact_on_painting())
+	else:
+		_laser_contact.set_shader_parameter("contact_local", _sprite.to_local(contact))
+	_laser_contact.set_shader_parameter("radius", minf(frame.get_width(), frame.get_height()) * 0.34)
+	_laser_contact.set_shader_parameter("phase", 0.0)
+	_laser_contact_tween = _sprite.create_tween()
+	_laser_contact_tween.tween_property(_laser_contact, "shader_parameter/phase", 1.0, LASER_CONTACT_SECONDS)
 
 
 ## True when this enemy dying ends the fight's big beat: it is a boss, or no other
@@ -804,11 +942,21 @@ func play_death() -> void:
 		return
 	_death_settled = true
 	AudioManager.play_sfx("enemy_death")
-	ENEMY_DEATH_VFX.spawn(self, _sprite)
+	if _rig:
+		ENEMY_DEATH_VFX.spawn_painting(self, _rig.frozen_painting(), _rig.global_transform)
+	else:
+		ENEMY_DEATH_VFX.spawn(self, _sprite)
+	# The shadow stays on the floor and fades with the dissolving body.
+	if is_instance_valid(_contact_shadow) and get_parent():
+		_contact_shadow.leave_behind(
+			get_parent().get_parent(), ENEMY_DEATH_VFX.DELAY_SECONDS + ENEMY_DEATH_VFX.DISSOLVE_SECONDS
+		)
 	queue_free()
 
 
 func _play_armor_break_reaction() -> void:
+	if _rig:
+		return  # Its shield already opened at the hit boundary.
 	if not _sprite or not is_instance_valid(_sprite):
 		return
 	var tw := create_tween()
@@ -840,6 +988,20 @@ func get_status_stacks(status_name: String) -> int:
 # ─── Animation Helpers ────────────────────────────────────────────────────────
 
 
+func play_body_action(kind: String) -> bool:
+	if _rig:
+		if not _rig.can_play(kind):
+			return false
+		_rig.play(kind)
+		return true
+	if _sprite and kind == "telegraph" and _sprite.sprite_frames.has_animation(&"charge"):
+		_sprite.play(&"charge")
+		return true
+	if _sprite and kind == "interrupt" and _sprite.animation == &"charge":
+		_show_rest_pose()
+	return false
+
+
 func has_attack_animation() -> bool:
 	return (
 		_sprite
@@ -851,6 +1013,10 @@ func has_attack_animation() -> bool:
 
 ## Play the attack animation once, then return to the static rest pose.
 func play_attack() -> void:
+	if _rig:
+		_contact_sent = false
+		_rig.play("attack")
+		return
 	if not has_attack_animation():
 		emit_signal("attack_animation_finished")
 		return
@@ -859,15 +1025,15 @@ func play_attack() -> void:
 	if not _sprite.frame_changed.is_connected(_on_attack_frame_changed):
 		_sprite.frame_changed.connect(_on_attack_frame_changed)
 	_contact_sent = false
+	var animation := &"attack"
+	if _sprite.animation == &"charge" and _sprite.sprite_frames.has_animation(CHARGED_THROW):
+		animation = CHARGED_THROW
 	_sprite.stop()
-	_sprite.animation = "attack"
-	_sprite.frame = 0
-	_sprite.frame_progress = 0.0
-	_sprite.play("attack")
+	_sprite.play(animation)
 
 
 func _on_attack_frame_changed() -> void:
-	if _sprite.animation != "attack" or not _sprite.is_playing():
+	if _sprite.animation not in [&"attack", CHARGED_THROW] or not _sprite.is_playing():
 		return
 	var frame := _sprite.frame
 	if frame == ATTACK_CONTACT_FRAME - 1:

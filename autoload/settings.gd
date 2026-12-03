@@ -108,8 +108,7 @@ func save_settings() -> void:
 
 
 func _apply_all() -> void:
-	TranslationServer.set_locale(language)
-	T.apply_locale_fonts(language)
+	_apply_language()
 	_apply_fullscreen()
 	apply_audio()
 	_apply_frame_pacing()
@@ -129,9 +128,14 @@ func _apply_frame_pacing() -> void:
 
 func set_language(loc: String) -> void:
 	language = loc
-	TranslationServer.set_locale(loc)
-	T.apply_locale_fonts(loc)
+	_apply_language()
 	save_settings()
+
+
+func _apply_language() -> void:
+	TranslationServer.set_locale(language)
+	T.apply_locale_fonts(language)
+	get_window().title = t("MENU_TITLE", str(ProjectSettings.get_setting("application/config/name")))
 
 
 func set_fullscreen(on: bool) -> void:

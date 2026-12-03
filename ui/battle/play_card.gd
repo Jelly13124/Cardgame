@@ -37,9 +37,8 @@ const GENERATED_TYPE_TINT_PATH = GENERATED_UI_PATH + "card_type_tint_fill.png"
 const GENERATED_CURSE_SHELL_PATH = GENERATED_UI_PATH + "card_shell_curse_unified.png"
 const GENERATED_COST_POSITION := Vector2(5, 3)
 const GENERATED_COST_SIZE := Vector2(35, 35)
-const GENERATED_COST_FONT_SIZE := 25
-const GENERATED_COST_FONT_EMBOLDEN := 0.9
-const GENERATED_DESCRIPTION_MAX_FONT_SIZE := 17
+const GENERATED_COST_FONT_SIZE := 26
+const GENERATED_DESCRIPTION_MAX_FONT_SIZE := 16
 const GENERATED_DESCRIPTION_MIN_FONT_SIZE := 12
 
 ## Discover candidates aren't hand cards — suppress the "can I afford it" glow.
@@ -60,13 +59,13 @@ var _upgrade_preview_base: Dictionary = {}
 ## set_card_data: the legacy face never re-styles the title on its own.
 var _title_colors_before_preview: Dictionary = {}
 
-# Legacy fallback-frame colors. The unified generated battle face intentionally
-# omits rarity decoration so profession color and card content remain dominant.
-## Card title outlines by rarity, from Slay the Spire 2's StsColors (2026-11-29).
-const TITLE_OUTLINE_BY_RARITY := {
-	"basic": Color("#4D4B40"), "common": Color("#4D4B40"), "uncommon": Color("#005C75"),
-	"rare": Color("#6B4B00"), "curse": Color("#550B9E"),
-}
+# Cached faces and tokens used by every generated card, including pile previews.
+static var _numeral_font := T.combat_font(700)
+static var _latin_rules_font := T.combat_font(500)
+static var _rules_tokens := RegEx.create_from_string("\\[[^\\]]+\\]|[0-9]+")
+const TITLE_INKS := {"common": Color("#4a2c23"), "uncommon": Color("#20535e"),
+	"rare": Color("#654019"), "curse": Color("#f4ddee")}
+
 ## Upgraded title and changed numbers in an upgrade preview (STS2 green).
 const UPGRADED_TEXT := Color("#7FFF00")
 const UPGRADED_TITLE_OUTLINE := Color("#1B6131")
@@ -91,8 +90,21 @@ const GENERATED_TYPE_TINT_COLORS: Dictionary = {
 }
 
 
+## The battle face contains artwork, labels and a playable outline in addition
+## to the base texture. Flip both complete faces together.
+func _update_face_visibility() -> void:
+	var front := get_node_or_null("FrontFace") as Control
+	var back := get_node_or_null("BackFace") as Control
+	if front != null and back != null:
+		front.visible = show_front
+		back.visible = not show_front
+
+
 func _ready() -> void:
 	super._ready()
+	# The card handles presses and hover. Its two faces are purely visual.
+	$FrontFace.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	$BackFace.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	highlight = CARD_HIGHLIGHT.new()
 	$FrontFace.add_child(highlight)
 	$FrontFace.move_child(highlight, 0)
@@ -211,9 +223,7 @@ func _configure_generated_skin(data: Dictionary) -> bool:
 	# an empty strip when 512x320 art is aspect-covered.
 	art_container.position = Vector2(15, 38)
 	art_container.size = Vector2(180, 123)
-	# The display font's CJK fallback sits visually low inside a centered Label.
-	# Lift the shared title baseline by two pixels so both profession and curse
-	# titles land on the optical center of their authored banner.
+	# Align the serif title with the center of the painted banner.
 	name_label.position = Vector2(15, 8) if is_curse else Vector2(42, 8)
 	name_label.size = Vector2(180, 31) if is_curse else Vector2(152, 31)
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -227,25 +237,14 @@ func _configure_generated_skin(data: Dictionary) -> bool:
 	cost_label.position = Vector2.ZERO
 	cost_label.size = cost_badge.size
 
-	# Chinese uses the bundled Noto fallback, whose only face is Regular. Apply a
-	# small glyph embolden here so card text keeps the intended hierarchy instead
-	# of becoming thin and soft after hand rotation.
-	var generated_title_font := T.display_font(700)
-	generated_title_font.variation_embolden = 0.58
-	# Use the CJK face directly for the compact type tag. Going through the Latin
-	# display font's fallback gives the two-character label awkward line metrics.
-	# Source Han Serif Bold (2026-11-29) is a real bold, so only a light embolden.
 	var generated_type_font := T.cjk_font(true)
 	generated_type_font.variation_embolden = 0.2
-	var generated_description_font := T.display_font(600)
-	generated_description_font.variation_embolden = 0.22
-	name_label.add_theme_font_override("font", generated_title_font)
-	# STS2 card title (2026-11-29): cream game text outlined in the rarity colour.
+	name_label.add_theme_font_override("font", T.CJK_SERIF_BOLD)
 	var rarity := "curse" if is_curse else str(data.get("rarity", "common")).to_lower()
-	T.game_text(
-		name_label, 17, T.GAME_TEXT,
-		TITLE_OUTLINE_BY_RARITY.get(rarity, TITLE_OUTLINE_BY_RARITY["common"]), 7, false
-	)
+	name_label.add_theme_color_override("font_color", TITLE_INKS.get(rarity, TITLE_INKS["common"]))
+	name_label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	name_label.add_theme_constant_override("outline_size", 0)
+	_fit_title()
 	type_label.add_theme_font_override("font", generated_type_font)
 	type_label.add_theme_font_size_override("font_size", 13)
 	type_label.add_theme_color_override("font_color", Color.WHITE)
@@ -255,25 +254,46 @@ func _configure_generated_skin(data: Dictionary) -> bool:
 	type_label.modulate = GENERATED_TYPE_TEXT_COLORS.get(
 		card_type, GENERATED_TYPE_TEXT_COLORS["skill"]
 	)
-	desc_label.add_theme_font_override("normal_font", generated_description_font)
+	var chinese := TranslationServer.get_locale().begins_with("zh")
+	desc_label.add_theme_font_override("normal_font", T.CJK_SERIF_MEDIUM if chinese else _latin_rules_font)
+	desc_label.add_theme_font_override("bold_font", _numeral_font)
 	desc_label.add_theme_color_override(
-		"default_color", Color("#d8ccdf") if is_curse else Color("#f0d4a1")
+		"default_color", Color("#d8ccdf") if is_curse else Color("#f5e7c9")
 	)
 	desc_label.add_theme_color_override("font_outline_color", Color.TRANSPARENT)
 	desc_label.add_theme_constant_override("outline_size", 0)
-	desc_label.add_theme_constant_override("line_separation", 1)
-	# Keep the compact serif numeral from the approved concept, but embolden the
-	# actual glyph so the cost stays dominant after cards shrink into the hand.
-	# Kreon's useful weight range tops out below the former 800 request, which
-	# made the rendered numeral look thinner than intended.
-	var generated_cost_font := T.display_font(700)
-	generated_cost_font.variation_embolden = GENERATED_COST_FONT_EMBOLDEN
-	cost_label.add_theme_font_override("font", generated_cost_font)
+	cost_label.add_theme_font_override("font", _numeral_font)
 	cost_label.add_theme_font_size_override("font_size", GENERATED_COST_FONT_SIZE)
 	cost_label.add_theme_color_override("font_color", Color("#241711"))
 	cost_label.add_theme_color_override("font_outline_color", Color("#f7dfaa"))
 	cost_label.add_theme_constant_override("outline_size", 1)
 	return true
+
+
+func _fit_title() -> void:
+	var width := T.CJK_SERIF_BOLD.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	name_label.add_theme_font_size_override("font_size", clampi(floori(20 * (name_label.size.x - 4) / maxf(1, width)), 10, 20))
+
+
+## Keep BBCode intact, especially green and red values from the combat preview.
+func _style_rule_values(text: String) -> String:
+	var result := ""
+	var cursor := 0
+	var color_depth := 0
+	for hit in _rules_tokens.search_all(text):
+		result += text.substr(cursor, hit.get_start() - cursor)
+		var token := hit.get_string()
+		if token.begins_with("[color="):
+			color_depth += 1
+		elif token == "[/color]":
+			color_depth -= 1
+		elif token.is_valid_int():
+			if color_depth == 0:
+				token = "[color=#ffe2a3]%s[/color]" % token
+			token = "[b]%s[/b]" % token
+		result += token
+		cursor = hit.get_end()
+	return result + text.substr(cursor)
 
 
 ## Card colors belong to the active profession, not the individual card. A card
@@ -377,12 +397,12 @@ func set_card_data(data: Dictionary) -> void:
 	# Typesetting and fitting is the costly part of a refresh: skip it when the
 	# text and skin are what the label already shows.
 	var desc = _build_description(data)
-	var shown_key := "%s|%s" % [uses_generated_skin, desc]
+	var shown_key := "%s|%s|%s" % [TranslationServer.get_locale(), uses_generated_skin, desc]
 	if shown_key != _shown_description_key:
 		_shown_description_key = shown_key
 		description_builds += 1
 		if uses_generated_skin:
-			desc_label.parse_bbcode("[center]" + _colorize_keywords(desc) + "[/center]")
+			desc_label.parse_bbcode("[center]" + _style_rule_values(_colorize_keywords(desc)) + "[/center]")
 			call_deferred("_fit_and_center_description")
 		else:
 			desc_label.parse_bbcode(
@@ -445,6 +465,9 @@ func show_upgrade_preview(base_info: Dictionary) -> void:
 			)
 	if not name_label.text.ends_with("+"):
 		name_label.text += "+"
+	if generated_shell.visible:
+		_fit_title()
+		name_label.add_theme_constant_override("outline_size", 2)
 	name_label.add_theme_color_override("font_color", UPGRADED_TEXT)
 	name_label.add_theme_color_override("font_outline_color", UPGRADED_TITLE_OUTLINE)
 	var before := _build_description(base_info)
@@ -452,7 +475,8 @@ func show_upgrade_preview(base_info: Dictionary) -> void:
 	var marked := mark_changed_numbers(before, after, UPGRADED_TEXT)
 	if marked == after:
 		return
-	desc_label.parse_bbcode("[center]" + _colorize_keywords(marked) + "[/center]")
+	var rich := _colorize_keywords(marked)
+	desc_label.parse_bbcode("[center]" + (_style_rule_values(rich) if generated_shell.visible else rich) + "[/center]")
 	_shown_description_key = ""
 	call_deferred("_fit_and_center_description")
 
@@ -506,8 +530,10 @@ func _fit_and_center_description() -> void:
 	desc_label.position = Vector2(8, top_clearance)
 	desc_label.size = Vector2(available_width, available_height)
 	for font_size in range(GENERATED_DESCRIPTION_MAX_FONT_SIZE, GENERATED_DESCRIPTION_MIN_FONT_SIZE - 1, -1):
+		desc_label.add_theme_constant_override("line_separation", clampi(font_size - 13, 0, 3))
 		desc_label.add_theme_font_size_override("normal_font_size", font_size)
 		desc_label.add_theme_font_size_override("italics_font_size", font_size)
+		desc_label.add_theme_font_size_override("bold_font_size", font_size + 3)
 		desc_label.size = Vector2(available_width, available_height)
 		if desc_label.get_content_height() <= available_height:
 			break

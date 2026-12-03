@@ -10,7 +10,16 @@ config_version=5
 
 [application]
 
-config/name="CardFramework"
+config/name="Galactic Colonization Bureau"
+config/name_localized={
+"en": "Galactic Colonization Bureau",
+"zh": "银河殖民局"
+}
+; Retain the original desktop profile and settings directory on each platform.
+config/use_custom_user_dir=true
+config/custom_user_dir_name="godot/app_userdata/CardFramework"
+config/custom_user_dir_name.windows="Godot/app_userdata/CardFramework"
+config/custom_user_dir_name.macos="Godot/app_userdata/CardFramework"
 run/main_scene="res://ui/menus/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 

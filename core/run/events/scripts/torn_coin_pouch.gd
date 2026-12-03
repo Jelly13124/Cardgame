@@ -1,6 +1,6 @@
 extends "res://core/run/events/event_model.gd"
 
-## Torn Coin Pouch (text: EVENT_TORN_COIN_POUCH_* in assets/translations/ui_events.csv).
+## Torn Scrip Pouch (text: EVENT_TORN_COIN_POUCH_* in assets/translations/ui_events.csv).
 
 
 func generate_initial_options() -> Array:

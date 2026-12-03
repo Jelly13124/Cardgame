@@ -1,25 +1,10 @@
-## CharacterWindow — the character / equipment / backpack page as a floating
-## DraggableWindow (replaces the old fullscreen equipment_panel.gd for map and
-## battle). v2-mockup layout shared by all three modes:
-##   TITLE   charcoal header (gear medallion · recessed 角色 titleplate · square
-##           red ✕) — the strip doubles as the drag handle in every mode
-##   MIDDLE  the D4 zone — equip slots flanking the unframed paper doll:
-##           LEFT head / chest / hands · CENTER doll (+ hero switcher) · RIGHT
-##           weapon / accessory + the tool-slot row
-##   BOTTOM  the fixed 21-cell backpack grid (7×3) — cells beyond the unlocked
-##           capacity render LOCKED with a flat padlock in every mode
-## Modes:
-##   MODE_MAP    — in-run map: RunManager.backpack, full editable (drag/drop/click)
-##   MODE_BATTLE — in battle: the same layout, read-only (cells locked)
-##   MODE_BASE   — home base: the grid shows the player-owned base backpack
-##                 (RunManager.pending_loadout), persisted separately from the
-##                 permanent stash. Stash ↔ backpack drags transfer ownership;
-##                 backpack → slot moves into pending_equipped. Equip slots NEVER
-##                 accept a raw stash payload — gear must pass through the bag.
-## Listens to RunManager / MetaProgress state signals for live refresh; the
-## window is freed on close, which drops the connections.
+## Employee equipment and carried backpack. Base storage embeds this sheet beside the
+## permanent stash. The workshop stacks it beside its bench. Map and merchant modes
+## allow run inventory edits, while the battle inspection uses the same cells read-only.
 extends "res://ui/windows/draggable_window.gd"
 
+const TERMINAL = preload("uid://df3b8ac6rsn2e")  # res://ui/windows/inventory_terminal.gd
+const RUN_BAR = preload("uid://dd4fkkrkiwgrj")  # res://ui/common/run_top_bar.gd
 const BASE_INVENTORY = preload("uid://p4f5t8025pe2")  # res://core/meta/base_inventory.gd
 const EQUIPMENT_ICON = preload("uid://c6mjhfe52nqj5")  # res://ui/common/equipment_icon.gd
 const BACKPACK_CELL = preload("uid://dmuvktofnybnk")  # res://ui/common/backpack_cell.gd
@@ -34,36 +19,23 @@ const MODE_BASE := "base"
 const MODE_MAP := "map"
 const MODE_BATTLE := "battle"
 
-## Run window keeps the compact map/battle footprint; base mode uses the taller
-## concept-layout character sheet with backpack, attributes and tabs.
-const WIN_SIZE := Vector2(580, 930)
-# 1000: portrait + attrs + backpack grid + return button; the draggable_window
-# viewport cap + content scroll absorb anything beyond the screen
-# (2026-07-08 overflow fix).
-const BASE_WIN_SIZE := Vector2(680, 1000)
-const BACKPACK_GRID_COLUMNS := 7
-## Every character-window backpack renders a 7×3 board. RunManager still caps usable inventory
-## at 20, so the final visual cell remains locked at maximum capacity.
-const BACKPACK_DISPLAY_CELLS := 21
-const SLOT_CELL_SIZE := Vector2(84, 84)  # equipment slots + tool cells
-const BASE_SLOT_CELL_SIZE := Vector2(66, 66)
-const GRID_CELL_SIZE := Vector2(64, 64)  # backpack grid cells; matches EquipmentIcon minimum
-const BASE_GRID_CELL_SIZE := Vector2(68, 68)
-const DOLL_SIZE := Vector2(220, 320)  # center paper-doll portrait
-const BASE_DOLL_SIZE := Vector2(220, 300)
+const SHEET_SIZE := Vector2(1190, 806)
+const COMPANION_SIZE := Vector2(600, 910)
+const WAREHOUSE_SHEET_WIDTH := 946.0
+const BACKPACK_GRID_COLUMNS := 4
+const SLOT_CELL_SIZE := Vector2(84, 84)
+const GRID_CELL_SIZE := Vector2(92, 92)
+const COMPACT_GRID_SIZE := Vector2(66, 66)
+const DOLL_SIZE := Vector2(218, 360)
+const COMPACT_DOLL_SIZE := Vector2(185, 230)
+
+
 const SLOT_LETTERS := {"head": "H", "chest": "C", "weapon": "W", "hands": "Hd", "accessory": "Ac"}
 ## Empty-slot silhouettes (2026-11-29, tools/svg_icons/gen.py): white shapes
 ## tinted over the light slot box. They replace the dark riveted ghost boards.
 const SLOT_GLYPH_DIR := "res://run_system/assets/images/ui_v2/icons/"
-const SLOT_GLYPH_TINT := Color(0.11, 0.07, 0.04, 0.26)
+const SLOT_GLYPH_TINT := Color("#ffeccc")
 const ATTR_ORDER: Array[String] = ["strength", "constitution", "intelligence", "luck", "charm"]
-const ATTR_ICON_PATHS := {
-	"strength": "res://battle_scene/assets/images/ui/attributes/strength.png",
-	"constitution": "res://battle_scene/assets/images/ui/attributes/constitution.png",
-	"intelligence": "res://battle_scene/assets/images/ui/attributes/intelligence.png",
-	"luck": "res://battle_scene/assets/images/ui/attributes/luck.png",
-	"charm": "res://battle_scene/assets/images/ui/attributes/charm.png",
-}
 const ATTR_LABEL_KEYS := {
 	"strength": "UI_EQUIP_ATTR_SHORT_STRENGTH",
 	"constitution": "UI_EQUIP_ATTR_SHORT_CONSTITUTION",
@@ -71,20 +43,14 @@ const ATTR_LABEL_KEYS := {
 	"luck": "UI_EQUIP_ATTR_SHORT_LUCK",
 	"charm": "UI_EQUIP_ATTR_SHORT_CHARM",
 }
-## Lightline stat-icon names for the attribute chips (charcoal concept
-## 2026-07-08); ATTR_ICON_PATHS stays as the pre-kit fallback per icon.
-const ATTR_LL_ICONS := {
-	"strength": "icon_fist",
-	"constitution": "icon_torso",
-	"intelligence": "icon_brain",
-	"luck": "icon_clover",
-	"charm": "icon_star",
-}
 ## D4 split: slots flank the doll (left column / right column).
 const LEFT_SLOTS: Array[String] = ["head", "chest", "hands"]
 const RIGHT_SLOTS: Array[String] = ["weapon", "accessory"]
 
 var mode: String = MODE_MAP
+var warehouse_sheet := false
+var _compact := false
+static var _portraits: Dictionary[String, Texture2D] = {}
 
 var _read_only := false
 var _slot_icons: Dictionary = {}  # slot → EquipmentIcon
@@ -121,16 +87,28 @@ static func open_window(host: Node, p_mode: String) -> Control:
 
 
 func _ready() -> void:
-	var is_base_mode := mode == MODE_BASE
-	# Every mode builds its own charcoal header (medallion + titleplate + ✕), so
-	# the stock title bar stays off; the charcoal riveted frame replaces both the
-	# old glass panel (map/battle) and the brown stash outer frame (base).
-	init_window(tr("UI_EQUIP_TITLE_CHARACTER"), BASE_WIN_SIZE if is_base_mode else WIN_SIZE, false)
-	add_theme_stylebox_override("panel", T.ll_charcoal_panel())
+	_compact = ship_room and not warehouse_sheet
+	if warehouse_sheet:
+		# The storage console owns the outer frame, scrollbar and close action.
+		content_root = VBoxContainer.new()
+		content_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		content_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		add_child(content_root)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		custom_minimum_size.x = WAREHOUSE_SHEET_WIDTH
+		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	else:
+		var win_size := COMPANION_SIZE if _compact else SHEET_SIZE
+		win_size.y = minf(win_size.y, get_viewport_rect().size.y - _top_limit() - 12)
+		init_window(tr("UI_SHIP_KEY_CHARACTER"), win_size, false)
+		add_theme_stylebox_override("panel", TERMINAL.box(TERMINAL.NAVY, TERMINAL.CREAM, 24, 3, 16))
+		_mount_header()
 	_read_only = mode == MODE_BATTLE
 	match mode:
 		MODE_BASE:
 			_build_base()
+			MetaProgress.upgrades_changed.connect(_refresh_base)
 			# Stash / building mutations surface through these MetaProgress signals
 			# (there is no dedicated stash_changed signal; the forge mutates the
 			# stash and emits scrap_changed). Guarded against duplicate connects;
@@ -169,12 +147,12 @@ func refresh() -> void:
 		_refresh()
 
 
-## Window-body drop target (base mode only): the whole window accepts a stash
-## entry (→ carry it in the backpack) or a queued slot item (→ back into the
-## backpack). Equip slot cells sit ABOVE this handler and STOP the drop walk, so
-## their own can_accept (which rejects stash payloads) still rules the slots.
-func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+## The carried-bag section accepts transfers between its individual cells, too.
+func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 	if mode != MODE_BASE or typeof(data) != TYPE_DICTIONARY:
+		return false
+	var bag := find_child("BackpackSection", true, false) as Control
+	if bag == null or not bag.get_global_rect().has_point(get_global_transform() * at_position):
 		return false
 	var src := str(data.get("src", ""))
 	return src == "stash" or src == "slot"
@@ -188,22 +166,20 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 # --- base mode ---------------------------------------------------------------
 
 
-## Home-base variant — the pre-run loadout board:
-##   MIDDLE D4 zone: slots (→ RunManager.pending_equipped) flanking the doll;
-##          the hero switcher (→ RunManager.pending_hero_id) sits under the doll
-##   BOTTOM the next-run backpack: RunManager.pending_loadout entries, padded to
-##          effective_backpack_size with empty drop frames + locked cells to 30.
-##          Filled by dragging from the StashWindow; drag a cell onto a matching
-##          slot to wear it.
+func _top_limit() -> float:
+	return super() if ship_room else (S.BAR_HEIGHT if mode == MODE_BASE else RUN_BAR.BAR_HEIGHT) + 8.0
+
+
+func _on_title_input(event: InputEvent, area: Control) -> void:
+	super(event, area)
+	if event is InputEventMouseMotion and _drag_active:
+		position.y = maxf(position.y, _top_limit())
+
+
 func _build_base() -> void:
-	var margin := MarginContainer.new()
-	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 18)
-	content_root.add_child(margin)
 	_base_box = VBoxContainer.new()
-	_base_box.add_theme_constant_override("separation", 12)
-	margin.add_child(_base_box)
+	_base_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content_root.add_child(_base_box)
 	_refresh_base()
 
 
@@ -224,95 +200,161 @@ func _refresh_base() -> void:
 		child.queue_free()
 	_slot_parts.clear()  # the layered slot visuals died with the old children
 
-	_mount_header()
-
-	# ── MIDDLE: the D4 zone (slots flanking the doll + hero switcher) ──
-	_base_box.add_child(_build_d4_middle_base())
-
-	var hero_data := _load_hero(_effective_hero_id())
-	_base_box.add_child(_build_attribute_strip(hero_data.get("starting_attributes", {})))
-
-	# ── BOTTOM: next-run backpack (pending_loadout), locked cells to 7×3 ──
+	_build_sheet(_base_box)
 	var cap := RunManager.effective_backpack_size()
-	var visible_cap = mini(cap, BACKPACK_DISPLAY_CELLS)
-	var grid := _build_base_backpack_panel(RunManager.pending_loadout.size(), cap)
-	var shown := 0
-	for entry in RunManager.pending_loadout:
-		if shown >= BACKPACK_DISPLAY_CELLS:
-			break
-		grid.add_child(_make_carry_cell(entry))
-		shown += 1
-	for _e in range(maxi(0, visible_cap - shown)):
-		grid.add_child(_make_carry_empty_cell())
-	for _l in range(maxi(0, BACKPACK_DISPLAY_CELLS - visible_cap)):
-		grid.add_child(_make_locked_cell(BASE_GRID_CELL_SIZE))
-
-	_status_label = Label.new()
-	_status_label.add_theme_font_size_override("font_size", 13)
-	_status_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3))
-	_base_box.add_child(_status_label)
-	if not ship_room:  # in a ship room the tabs and Esc leave; no Back plate
-		_base_box.add_child(_make_base_back_button())
+	var safe := MetaProgress.effective_safe_cells()
+	var used := RunManager.pending_loadout.size()
+	_inv_title.text = "%d / %d" % [used, cap]
+	for index in range(_display_cell_count(cap)):
+		var cell: Control
+		if index < used:
+			cell = _make_carry_cell(RunManager.pending_loadout[index])
+		elif index < cap:
+			cell = _make_carry_empty_cell()
+		else:
+			cell = _make_locked_cell(_bag_cell_size())
+		if index < mini(safe, cap):
+			_add_safe_border(cell)
+		_grid.add_child(cell)
 
 
-## The base-mode middle zone: LEFT head/chest/hands · CENTER the pending hero's
-## paper-doll in its inset well + the ‹name› switcher + the stat line · RIGHT
-## weapon/accessory + (cosmetic) tool slots. Slots read RunManager.pending_equipped.
-func _build_d4_middle_base() -> Control:
+func _bag_cell_size() -> Vector2:
+	return COMPACT_GRID_SIZE if _compact else GRID_CELL_SIZE
+
+
+func _display_cell_count(cap: int) -> int:
+	return ceili(float(cap) / _grid.columns) * _grid.columns
+
+
+func _build_sheet(parent: VBoxContainer) -> void:
+	var sections: BoxContainer = VBoxContainer.new() if _compact else HBoxContainer.new()
+	sections.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sections.add_theme_constant_override("separation", 9 if _compact else 14)
+	parent.add_child(sections)
+	var gear := TERMINAL.section(sections, "EquipmentSection", _compact)
+	gear.add_child(TERMINAL.tab(tr("UI_EQUIP_TAB_EQUIPMENT"), _compact))
+	gear.add_child(_build_doll_stage())
+	gear.add_child(_build_tools())
+	var base := mode == MODE_BASE
+	var attrs := RunManager.player_attributes
+	if base:
+		attrs = RunManager.starting_attributes_for(_load_hero(_effective_hero_id()), RunManager.pending_equipped)
+	gear.add_child(_build_attribute_strip(attrs, not base))
+
+	var bag := TERMINAL.section(sections, "BackpackSection", _compact)
+	var title := HBoxContainer.new()
+	title.add_theme_constant_override("separation", 12)
+	title.add_child(TERMINAL.tab(tr("UI_EQUIP_CARRIED_BAG"), _compact))
+	_inv_title = TERMINAL.label("", 22 if _compact else 30)
+	_inv_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_inv_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	title.add_child(_inv_title)
+	bag.add_child(title)
+	var well := VBoxContainer.new()
+	well.alignment = BoxContainer.ALIGNMENT_CENTER
+	well.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	well.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	well.add_theme_constant_override("separation", 4)
+	bag.add_child(well)
+	var safe := PanelContainer.new()
+	safe.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var safe_style := TERMINAL.box(TERMINAL.GOLD, TERMINAL.INK, 12, 1, 1)
+	safe_style.content_margin_left = 14
+	safe_style.content_margin_right = 14
+	safe.add_theme_stylebox_override("panel", safe_style)
+	safe.add_child(TERMINAL.label(tr("UI_EQUIP_SAFE_CELLS"), 15 if _compact else 21, TERMINAL.INK))
+	safe.visible = MetaProgress.effective_safe_cells() > 0
+	well.add_child(safe)
+	_grid = _make_backpack_grid()
+	well.add_child(_grid)
+	if not _compact:
+		var hint := TERMINAL.label(tr("UI_EQUIP_TRANSFER_HINT") if base else tr("UI_EQUIP_BACKPACK_HINT"), 16, TERMINAL.MUTED)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hint.visible = not _read_only
+		bag.add_child(hint)
+	_status_label = TERMINAL.label("", 16, TERMINAL.GOLD)
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bag.add_child(_status_label)
+
+
+func _build_doll_stage() -> Control:
 	var row := HBoxContainer.new()
+	row.name = "PortraitStage"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 4 if warehouse_sheet else 10)
+	var base := mode == MODE_BASE
 	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 10)
-	for slot in LEFT_SLOTS:
-		left.add_child(_make_base_slot_column(slot))
+	left.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_theme_constant_override("separation", 5 if _compact else 12)
 	row.add_child(left)
-
-	var frame := PanelContainer.new()
-	frame.custom_minimum_size = Vector2(340, 350)
-	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	frame.add_theme_stylebox_override("panel", T.ll_inset_thin())
-	var pad := MarginContainer.new()
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		pad.add_theme_constant_override(side, 10)
-	frame.add_child(pad)
-	var inner := VBoxContainer.new()
-	inner.add_theme_constant_override("separation", 8)
-	inner.alignment = BoxContainer.ALIGNMENT_CENTER
-	pad.add_child(inner)
+	for slot in LEFT_SLOTS:
+		left.add_child(_make_base_slot_column(slot) if base else _make_run_slot_column(slot))
+	var center := VBoxContainer.new()
+	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(center)
 	var hero_id := _effective_hero_id()
-	var hero_data := _load_hero(hero_id)
-	var tex := _load_portrait(str(hero_data.get("sprite_id", hero_id)))
-	inner.add_child(
-		_make_doll_stack(tex, _parse_tint(str(hero_data.get("tint", "#ffffff"))), BASE_DOLL_SIZE)
-	)
-	inner.add_child(_build_hero_switcher(hero_id, hero_data))
-	row.add_child(frame)
-
+	var hero := _load_hero(hero_id) if base else RunManager.current_hero_data
+	var sprite_id := str(hero.get("sprite_id", MODEL_ID.key_entry(hero_id)))
+	var doll := _make_doll_stack(_load_portrait(sprite_id), _parse_tint(str(hero.get("tint", "#ffffff"))),
+		COMPACT_DOLL_SIZE if _compact else DOLL_SIZE)
+	doll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_portrait_rect = doll.get_meta("doll_rect")
+	var bio_key := "HERO_%s_DESC" % MODEL_ID.key_entry(hero_id)
+	var bio := Settings.t(bio_key, str(hero.get("description", "")))
+	if not bio.is_empty() and bio != bio_key:
+		_portrait_rect.mouse_filter = Control.MOUSE_FILTER_PASS
+		_portrait_rect.accessibility_description = bio
+		Tooltip.bind_hover(_portrait_rect, bio)
+	center.add_child(doll)
+	if base:
+		center.add_child(_build_hero_switcher(hero_id, hero))
+	else:
+		var name_label := TERMINAL.label(Settings.t("HERO_%s_NAME" % MODEL_ID.key_entry(hero_id), str(hero.get("name", ""))), 18)
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		center.add_child(name_label)
 	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 10)
-	for slot in RIGHT_SLOTS:
-		right.add_child(_make_base_slot_column(slot))
-	right.add_child(_make_base_tool_slot_column())
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	right.add_theme_constant_override("separation", 5 if _compact else 12)
 	row.add_child(right)
+	for slot in RIGHT_SLOTS:
+		right.add_child(_make_base_slot_column(slot) if base else _make_run_slot_column(slot))
 	return row
 
 
-# --- base mode: hero switcher -------------------------------------------------
+func _build_tools() -> Control:
+	var strip := HBoxContainer.new()
+	strip.name = "EquippedTools"
+	strip.add_theme_constant_override("separation", 10)
+	strip.alignment = BoxContainer.ALIGNMENT_CENTER
+	strip.add_child(TERMINAL.label(tr("UI_EQUIP_TOOLS_TITLE"), 17 if _compact else 23, TERMINAL.GOLD))
+	_tool_row = HBoxContainer.new()
+	_tool_row.add_theme_constant_override("separation", 6)
+	strip.add_child(_tool_row)
+	if mode == MODE_BASE:
+		# Run consumables never become permanent equipment. Show the purchased sockets.
+		var slots := RunManager.tool_slots() - RunManager.relic_tool_slot_bonus()
+		for i in range(slots):
+			_tool_row.add_child(_make_tool_board(Vector2(48, 48) if _compact else Vector2(62, 62)))
+	return strip
 
 
 ## The hero the base-mode doll/nameplate should show. Pre-run, NOTHING has set
 ## RunManager.current_hero_id yet (only start_new_run / load_run write it), so
 ## a bare read renders an empty id ("HERO__NAME" nameplate + blank doll).
-## Resolution order: current_hero_id (in/after a run) → pending_hero_id (a
-## base-mode switcher pick) → the first roster entry (fresh save default).
+## The base shows a confirmed deployment pick first. A live run shows its own employee.
 func _effective_hero_id() -> String:
+	if mode == MODE_BASE and not RunManager.pending_hero_id.is_empty():
+		return RunManager.pending_hero_id
 	var id := str(RunManager.current_hero_id)
 	if id == "":
 		id = str(RunManager.pending_hero_id)
 	if id == "":
-		var roster := _hero_roster()
+		var roster := ACTS.selectable_heroes()
 		if not roster.is_empty():
 			id = roster[0]
 	return id
@@ -327,19 +369,19 @@ func _build_hero_switcher(hero_id: String, hero_data: Dictionary) -> Control:
 	row.name = "HeroSwitcher"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
-	var multi := _hero_roster().size() > 1
+	var multi := ACTS.selectable_heroes().size() > 1
 	if multi:
 		row.add_child(_make_hero_arrow("‹", "icon_arrow_left", -1))
 	var plate := PanelContainer.new()
 	plate.custom_minimum_size = Vector2(90, 26)
-	plate.add_theme_stylebox_override("panel", T.ui_nameplate_box())
-	var name_lbl := Label.new()
+	plate.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var name_lbl := TERMINAL.label("", 17)
 	name_lbl.text = Settings.t(
 		"HERO_%s_NAME" % MODEL_ID.key_entry(hero_id), str(hero_data.get("name", hero_data.get("title", hero_id)))
 	)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_size_override("font_size", 13)
-	name_lbl.add_theme_color_override("font_color", T.PANEL_INK)
+	name_lbl.add_theme_font_size_override("font_size", 17)
+	name_lbl.add_theme_color_override("font_color", TERMINAL.CREAM)
 	plate.add_child(name_lbl)
 	row.add_child(plate)
 	if multi:
@@ -369,23 +411,11 @@ func _make_hero_arrow(glyph: String, kit_icon: String, step: int) -> Button:
 	return b
 
 
-## The selectable roster: every character in ModelDb, demo-filtered (the same
-## rule the old picker strip applied). The full roster returns when
-## the active run configuration is not the demo one.
-func _hero_roster() -> Array[String]:
-	var ids: Array[String] = []
-	for hero_id in _list_hero_ids():
-		if RunManager.is_demo() and not (hero_id in ACTS.heroes()):
-			continue
-		ids.append(hero_id)
-	return ids
-
-
 ## Step the hero selection ±1 with wraparound. Persists the pick exactly like
 ## the old picker tiles: start_new_run reads pending_hero_id when no explicit
 ## hero is passed; current_hero_id makes the doll/name reflect it immediately.
 func _cycle_hero(step: int) -> void:
-	var roster := _hero_roster()
+	var roster := ACTS.selectable_heroes()
 	if roster.size() <= 1:
 		return
 	var idx := maxi(roster.find(_effective_hero_id()), 0)
@@ -396,96 +426,24 @@ func _cycle_hero(step: int) -> void:
 	_refresh_base()
 
 
-## (Re)build the charcoal header into the base-class header_root — the fixed
-## strip ABOVE the content scroll, so the drag handle can neither scroll away
-## nor lose the pointer mid-drag. Clears first: base mode re-mounts on every
-## _refresh_base without stacking; map/battle mounts once. The margin mirrors
-## the body's 18px side padding (bottom stays 0 — the body margin provides the
-## gap below).
 func _mount_header() -> void:
-	for child in header_root.get_children():
-		header_root.remove_child(child)
-		child.queue_free()
-	var m := MarginContainer.new()
-	for side in ["margin_left", "margin_right", "margin_top"]:
-		m.add_theme_constant_override(side, 18)
-	m.add_child(_build_charcoal_header())
-	header_root.add_child(m)
-
-
-## The charcoal window header (all modes, concept 2026-07-08): round gear
-## medallion on the LEFT, the recessed 角色 titleplate in the CENTER, the square
-## red ✕ on the RIGHT. The strip AND the plate double as drag handles. Every
-## texture degrades silently: missing medallion → omitted, missing plate PNG →
-## ll_titleplate's glass fallback, missing ✕ art → themed text button.
-func _build_charcoal_header() -> Control:
 	var row := HBoxContainer.new()
-	row.name = "CharcoalHeader"
-	row.custom_minimum_size = Vector2(0, 64)
-	row.add_theme_constant_override("separation", 8)
-	bind_drag_area(row)
-
-	# Balance the close button so the title plate sits in the true centre (the
-	# old gear medallion here read as a stray ring; owner, 2026-11-29).
-	var balance := Control.new()
-	balance.custom_minimum_size = Vector2(40, 40)
-	balance.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(balance)
-
-	var center := CenterContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(center)
-	var plate := PanelContainer.new()
-	# 60 = the titleplate art's top+bottom 9-slice margins — shorter squashes it.
-	plate.custom_minimum_size = Vector2(300, 60)
-	plate.add_theme_stylebox_override("panel", T.ll_titleplate())
-	bind_drag_area(plate)
-	center.add_child(plate)
-	var label := Label.new()
-	label.text = tr("UI_EQUIP_TITLE_CHARACTER")
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_override("font", T.display_font(700))
-	label.add_theme_font_size_override("font_size", 28)
-	# Both titleplates are light paper: ink text, no outline (AGENTS.md UI gate).
-	label.add_theme_color_override("font_color", T.PANEL_INK)
-	label.add_theme_constant_override("outline_size", 0)
-	plate.add_child(label)
-
-	var close_btn := T.ll_close_button(40.0)
-	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	close_btn.pressed.connect(close)
-	close_btn.visible = not ship_room
-	row.add_child(close_btn)
-	return row
-
-
-func _build_base_backpack_panel(used: int, cap: int) -> GridContainer:
-	var panel := PanelContainer.new()
-	panel.name = "BaseBackpackPanel"
-	panel.custom_minimum_size = Vector2(628, 298)
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", T.ll_inset_thin())
-	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_left", 12)
-	pad.add_theme_constant_override("margin_right", 12)
-	pad.add_theme_constant_override("margin_top", 10)
-	pad.add_theme_constant_override("margin_bottom", 12)
-	panel.add_child(pad)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
-	pad.add_child(box)
-	box.add_child(_build_backpack_header(used, cap, ""))
-
-	var center := CenterContainer.new()
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(center)
-	var grid := _make_backpack_grid()
-	center.add_child(grid)
-	_base_box.add_child(panel)
-	return grid
+	row.custom_minimum_size.y = 38 if _compact else 57
+	if not ship_room:
+		bind_drag_area(row)
+	var title := TERMINAL.label(tr("UI_SHIP_KEY_CHARACTER"), 26 if _compact else 36)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(title)
+	if not ship_room:
+		var close_button := Button.new()
+		close_button.text = "×"
+		close_button.add_theme_font_size_override("font_size", 28)
+		close_button.custom_minimum_size = Vector2(42, 40)
+		close_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		TERMINAL.button(close_button)
+		close_button.pressed.connect(close)
+		row.add_child(close_button)
+	header_root.add_child(row)
 
 
 ## Use the same named attributes in the base preview and the live run window.
@@ -493,11 +451,12 @@ func _build_attribute_strip(attrs: Variant, live := false) -> Control:
 	var values: Dictionary = attrs if attrs is Dictionary else {}
 	if live:
 		_attr_value_labels.clear()
-	var holder := CenterContainer.new()
+	var holder := PanelContainer.new()
+	holder.add_theme_stylebox_override("panel", TERMINAL.box(TERMINAL.NAVY, TERMINAL.EDGE, 12, 1, 3))
 	holder.name = "RunAttributeStrip" if live else "BaseAttributeStrip"
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 2)
 	holder.add_child(row)
 	for attr in ATTR_ORDER:
 		var pill := _make_attribute_pill(attr, int(values.get(attr, 0)), live)
@@ -508,12 +467,13 @@ func _build_attribute_strip(attrs: Variant, live := false) -> Control:
 func _make_attribute_pill(attr: String, value: int, live: bool) -> Control:
 	var chip := PanelContainer.new()
 	chip.name = "AttrPill_%s" % attr
-	chip.custom_minimum_size = Vector2(88, 52)
+	chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chip.custom_minimum_size = Vector2(57, 48 if _compact else 61)
 	chip.mouse_filter = Control.MOUSE_FILTER_STOP
 	var attribute_name := tr(str(ATTR_LABEL_KEYS[attr]))
 	var detail := tr("UI_BATTLE_KEYWORD_%s_DESC" % attr.to_upper())
 	Tooltip.bind_hover(chip, "%s\n%s" % [attribute_name, detail])
-	chip.add_theme_stylebox_override("panel", T.ll_inset_thin())
+	chip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
 	var body := VBoxContainer.new()
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -526,56 +486,36 @@ func _make_attribute_pill(attr: String, value: int, live: bool) -> Control:
 	pill.add_theme_constant_override("separation", 6)
 	body.add_child(pill)
 
-	var tex := T.lightline_tex(str(ATTR_LL_ICONS.get(attr, "")))
-	if tex == null:
-		var tex_path := str(ATTR_ICON_PATHS.get(attr, ""))
-		if tex_path != "" and ResourceLoader.exists(tex_path):
-			tex = load(tex_path) as Texture2D
+	var tex := T.attribute_icon(attr)
 	if tex != null:
 		var icon := TextureRect.new()
 		icon.texture = tex
 		icon.custom_minimum_size = Vector2(24, 24)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pill.add_child(icon)
 
-	var label := Label.new()
-	label.text = str(value)
+	var label := TERMINAL.label(str(value), 20)
 	label.add_theme_font_size_override("font_size", 20)
-	label.add_theme_color_override("font_color", T.PANEL_INK)
+	label.add_theme_color_override("font_color", TERMINAL.CREAM)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(label)
 	if live:
 		_attr_value_labels[attr] = label
-	var caption := Label.new()
-	caption.text = attribute_name
+	var caption := TERMINAL.label(attribute_name, 21)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caption.add_theme_font_size_override("font_size", 13)
-	caption.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
+	caption.add_theme_font_size_override("font_size", 17)
+	caption.add_theme_color_override("font_color", TERMINAL.MUTED)
 	body.add_child(caption)
 	return chip
 
 
-func _make_base_back_button() -> Button:
-	var b := Button.new()
-	b.name = "CharacterBackButton"
-	b.text = tr("PAUSE_BACK")
-	b.custom_minimum_size = Vector2(0, 68)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.focus_mode = Control.FOCUS_NONE
-	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_style_base_back_button(b)
-	b.pressed.connect(close)
-	return b
 
-
-func _list_hero_ids() -> Array[String]:
-	return MODEL_DB.ids("character")
 
 
 func _load_hero(hero_id: String) -> Dictionary:
@@ -604,6 +544,21 @@ func _make_slot_cell_parts(slot: String, cell_size: Vector2 = SLOT_CELL_SIZE) ->
 	icon.visible = false
 	cell.add_child(icon)
 
+	var caption := TERMINAL.label(_slot_label(slot), 14 if _compact else 18)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	caption.offset_left = 3
+	caption.offset_right = -3
+	caption.offset_top = -30 if not _compact else -24
+	caption.offset_bottom = -5
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.clip_text = true
+	cell.add_child(caption)
+	_slot_labels[slot] = caption
+	var silhouette := ph.get_node_or_null("SlotGlyph") as TextureRect
+	if silhouette:
+		silhouette.offset_top = 4
+		silhouette.offset_bottom = caption.offset_top + 2
+	icon.offset_bottom = caption.offset_top + 3
 	var dot := Panel.new()
 	dot.anchor_left = 1.0
 	dot.anchor_right = 1.0
@@ -631,7 +586,7 @@ func _style_slot_empty(slot: String) -> void:
 	(parts["dot"] as Control).visible = false
 	var label: Label = _slot_labels[slot]
 	label.text = _slot_label(slot)
-	label.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
+	label.add_theme_color_override("font_color", TERMINAL.MUTED)
 
 
 ## Flip a slot cell to the FILLED v2 look: EquipmentIcon restyled onto the flat
@@ -649,7 +604,7 @@ func _style_slot_filled(slot: String, item_name: String, sprite: String, rarity:
 	# Override the icon's own chunky style with the v2 filled box (2px rarity rim).
 	icon.add_theme_stylebox_override(
 		"panel",
-		_base_slot_box_style("filled") if mode == MODE_BASE else T.ui_slot_box("filled", rc)
+		TERMINAL.box(TERMINAL.WELL, rc, 12, 2)
 	)
 	var dot := parts["dot"] as Panel
 	dot.visible = true
@@ -658,7 +613,7 @@ func _style_slot_filled(slot: String, item_name: String, sprite: String, rarity:
 	dot.add_theme_stylebox_override("panel", dsb)
 	var label: Label = _slot_labels[slot]
 	label.text = item_name
-	label.add_theme_color_override("font_color", EQUIPMENT_ICON.paper_rarity_color(rarity))
+	label.add_theme_color_override("font_color", rc)
 
 
 # --- base mode: equipment slots (→ pending_equipped) ------------------------
@@ -669,23 +624,13 @@ func _style_slot_filled(slot: String, item_name: String, sprite: String, rarity:
 ## a matching-slot item dragged from this window's backpack grid (src "carry")
 ## — never a raw stash payload. Click or drag-off returns the item to the backpack.
 func _make_base_slot_column(slot: String) -> Control:
-	var frame := PanelContainer.new()
-	frame.custom_minimum_size = Vector2(98, 104)
-	frame.add_theme_stylebox_override("panel", _base_slot_holder_style())
-	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_left", 8)
-	pad.add_theme_constant_override("margin_right", 8)
-	pad.add_theme_constant_override("margin_top", 8)
-	pad.add_theme_constant_override("margin_bottom", 8)
-	frame.add_child(pad)
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 3)
-	pad.add_child(col)
+	col.add_theme_constant_override("separation", 0)
 
 	var center := CenterContainer.new()
 	col.add_child(center)
-	var parts := _make_slot_cell_parts(slot, BASE_SLOT_CELL_SIZE)
+	var parts := _make_slot_cell_parts(slot, Vector2(70, 70) if _compact else SLOT_CELL_SIZE)
 	var cell = parts["cell"]
 	center.add_child(cell)
 
@@ -693,14 +638,6 @@ func _make_base_slot_column(slot: String) -> Control:
 	# Equip only from the backpack (src "carry"); stash payloads are REJECTED.
 	cell.can_accept = func(data): return data.get("src") == "carry" and data.get("slot") == s
 	cell.perform_drop = func(data): _equip_from_carry(s, data.get("entry"))
-
-	var label := Label.new()
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.clip_text = true
-	label.custom_minimum_size = Vector2(80, 0)
-	label.add_theme_font_size_override("font_size", 10)
-	col.add_child(label)
-	_slot_labels[slot] = label
 
 	var queued: Variant = RunManager.pending_equipped.get(slot, null)
 	var inst: Dictionary = RunManager.equip_instance(queued) if queued != null else {}
@@ -730,7 +667,7 @@ func _make_base_slot_column(slot: String) -> Control:
 		cell.click_handler = func(btn):
 			if btn == MOUSE_BUTTON_LEFT:
 				_unassign_slot_to_carry(s)
-	return frame
+	return col
 
 
 # --- base mode: backpack grid (→ pending_loadout) ----------------------------
@@ -739,34 +676,7 @@ func _make_base_slot_column(slot: String) -> Control:
 ## One next-run backpack cell showing a pending_loadout entry. Drag source
 ## (src "carry") for the equip slots and the StashWindow; drop target for stash
 ## entries and queued slot items.
-func _make_base_tool_slot_column() -> Control:
-	var frame := PanelContainer.new()
-	frame.custom_minimum_size = Vector2(98, 104)
-	frame.add_theme_stylebox_override("panel", _base_slot_holder_style())
-	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_left", 8)
-	pad.add_theme_constant_override("margin_right", 8)
-	pad.add_theme_constant_override("margin_top", 8)
-	pad.add_theme_constant_override("margin_bottom", 8)
-	frame.add_child(pad)
-	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 4)
-	pad.add_child(col)
 
-	var center := CenterContainer.new()
-	col.add_child(center)
-	center.add_child(_make_tool_board(BASE_SLOT_CELL_SIZE))
-
-	var label := Label.new()
-	label.text = tr("UI_EQUIP_TOOLS_TITLE")
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.clip_text = true
-	label.custom_minimum_size = Vector2(90, 0)
-	label.add_theme_font_size_override("font_size", 11)
-	label.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
-	col.add_child(label)
-	return frame
 
 
 func _make_carry_cell(entry: Variant) -> Control:
@@ -776,7 +686,7 @@ func _make_carry_cell(entry: Variant) -> Control:
 	var slot := str(data.get("slot", "head"))
 	var item_name := Settings.t("EQUIP_%s_NAME" % MODEL_ID.key_entry(base_id), str(data.get("name", base_id)))
 
-	var cell = _new_cell(BASE_GRID_CELL_SIZE)
+	var cell = _new_cell(_bag_cell_size())
 	cell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var icon = EQUIPMENT_ICON.new()
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -784,7 +694,7 @@ func _make_carry_cell(entry: Variant) -> Control:
 	icon.set_equipment(
 		slot, item_name, str(data.get("sprite", "")), str(data.get("rarity", "common"))
 	)
-	icon.add_theme_stylebox_override("panel", _base_slot_box_style("filled"))
+	icon.add_theme_stylebox_override("panel", TERMINAL.tile())
 	cell.add_child(icon)
 
 	cell.hover_tip = _build_equipment_tooltip(data, slot, inst)
@@ -802,11 +712,11 @@ func _make_carry_cell(entry: Variant) -> Control:
 ## A recessed empty backpack frame — still a live drop target so the whole grid
 ## reads as the backpack area.
 func _make_carry_empty_cell() -> Control:
-	var cell = _new_cell(BASE_GRID_CELL_SIZE)
+	var cell = _new_cell(_bag_cell_size())
 	var blank := Panel.new()
 	blank.set_anchors_preset(Control.PRESET_FULL_RECT)
 	blank.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	blank.add_theme_stylebox_override("panel", T.ll_slot("normal"))
+	blank.add_theme_stylebox_override("panel", TERMINAL.tile())
 	cell.add_child(blank)
 	_wire_base_backpack_drop(cell)
 	return cell
@@ -815,41 +725,17 @@ func _make_carry_empty_cell() -> Control:
 # --- shared: backpack grid chrome (header / locked cells / lock glyph) --------
 
 
-## Fixed 7×3 display grid shared by all three modes.
+## Warehouse and employee pages have four bag columns, the forge companion seven.
 func _make_backpack_grid() -> GridContainer:
 	var grid := GridContainer.new()
 	grid.name = "BackpackGrid"
-	grid.columns = BACKPACK_GRID_COLUMNS
+	grid.columns = 7 if _compact else BACKPACK_GRID_COLUMNS
 	grid.add_theme_constant_override("h_separation", 8 if mode == MODE_BASE else 6)
 	grid.add_theme_constant_override("v_separation", 8 if mode == MODE_BASE else 6)
 	return grid
 
 
-## Backpack header row: gold 背包 title + dim `n / cap` count + the
-## right-aligned usage hint (merged up from the old footer hint row). Pass
-## hint_text "" to omit the hint (battle mode). The count Label is kept in
-## _inv_title so map/battle _refresh can live-update it.
-func _build_backpack_header(used: int, cap: int, hint_text: String) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.add_child(_section_title(tr("UI_EQUIP_BACKPACK_TITLE")))
-	_inv_title = Label.new()
-	_inv_title.text = "%d / %d" % [used, cap]
-	_inv_title.add_theme_font_size_override("font_size", 12)
-	_inv_title.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
-	_inv_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(_inv_title)
-	var hint := Label.new()
-	hint.text = hint_text
-	hint.visible = hint_text != ""
-	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.clip_text = true
-	hint.add_theme_font_size_override("font_size", 11)
-	hint.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
-	row.add_child(hint)
-	return row
+
 
 
 ## One LOCKED backpack cell (index >= effective capacity): inert in every mode —
@@ -865,7 +751,7 @@ func _make_locked_cell(cell_size: Vector2 = GRID_CELL_SIZE) -> Control:
 	var panel := Panel.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", T.ll_slot("locked"))
+	panel.add_theme_stylebox_override("panel", TERMINAL.box(TERMINAL.NAVY, Color("#647187"), 12, 2))
 	cell.add_child(panel)
 	# ll_slot is a thin flat box since 2026-07-08 (no padlock baked in), so the
 	# lock glyph ALWAYS overlays — it resolves to the lightline icon_lock first.
@@ -987,23 +873,12 @@ func _sanitize_pending() -> void:
 		MetaProgress.save_progress()
 
 
-## Toggle the StashWindow beside this one (base context only).
-func _toggle_stash_window() -> void:
-	var wl := get_parent()
-	if wl == null:
-		return
-	var host := wl.get_parent()
-	if host == null:
-		return
-	load("uid://cgyuqu543lioh").open_window(host)  # res://ui/windows/stash_window.gd
-
-
 ## Rebuild the sibling StashWindow (if open) after a cross-window move.
 func _refresh_sibling_stash() -> void:
 	var wl := get_parent()
 	if wl == null:
 		return
-	var sw = wl.get_node_or_null("StashWindow")
+	var sw = find_parent("StashWindow") if warehouse_sheet else wl.get_node_or_null("StashWindow")
 	if sw and not sw.is_queued_for_deletion() and sw.has_method("refresh"):
 		sw.refresh()
 
@@ -1025,87 +900,13 @@ func _on_resources_changed(_gold: int, _scrap: int) -> void:
 	_refresh()
 
 
-## The map/battle body — vitals, slots flanking the unframed doll, then the
-## 7×3 backpack grid. Sets and relics intentionally live outside this window.
+## The run sheet adds live vitals above the shared equipment and backpack sections.
 func _build_map_battle() -> void:
-	var margin := MarginContainer.new()
-	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 18)
-	content_root.add_child(margin)
-
-	var vroot := VBoxContainer.new()
-	vroot.add_theme_constant_override("separation", 14)
-	margin.add_child(vroot)
-
-	# ── Header: the charcoal chrome strip (drag + ✕) mounts into the FIXED
-	# header_root above the scroll; the scrolled body starts at the vitals line ──
-	_mount_header()
-	_vitals_label = Label.new()
-	_vitals_label.add_theme_font_size_override("font_size", 15)
-	_vitals_label.add_theme_color_override("font_color", T.PANEL_INK)
-	vroot.add_child(_vitals_label)
-
-	# ── MIDDLE: the D4 zone ──
-	vroot.add_child(_build_d4_middle_run())
-	vroot.add_child(_build_attribute_strip(RunManager.player_attributes, true))
-
-	# ── BOTTOM: backpack header + fixed 7×3 grid (hint hidden in battle) ──
-	vroot.add_child(T.ui_divider())
-	vroot.add_child(
-		_build_backpack_header(0, 0, "" if _read_only else tr("UI_EQUIP_BACKPACK_HINT"))
-	)
-	_grid = _make_backpack_grid()
-	var grid_center := CenterContainer.new()
-	grid_center.name = "BackpackGridCenter"
-	grid_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid_center.add_child(_grid)
-	vroot.add_child(grid_center)
-
-	_status_label = Label.new()
-	_status_label.add_theme_font_size_override("font_size", 13)
-	_status_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3))
-	vroot.add_child(_status_label)
-
-
-## The run-mode middle zone: LEFT head/chest/hands · CENTER doll ·
-## RIGHT weapon/accessory + the equipped tool row. Slot cells are persistent
-## (refilled by _refresh), matching the old equipment-zone behavior.
-func _build_d4_middle_run() -> Control:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 14)
-
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 8)
-	for slot in LEFT_SLOTS:
-		left.add_child(_make_run_slot_column(slot))
-	row.add_child(left)
-
-	var portrait_stage := VBoxContainer.new()
-	portrait_stage.name = "PortraitStage"
-	portrait_stage.custom_minimum_size = Vector2(DOLL_SIZE.x, 0)
-	portrait_stage.add_theme_constant_override("separation", 6)
-	portrait_stage.alignment = BoxContainer.ALIGNMENT_CENTER
-
-	var stack := _make_doll_stack(null, Color.WHITE)
-	_portrait_rect = stack.get_meta("doll_rect")
-	portrait_stage.add_child(stack)
-
-	row.add_child(portrait_stage)
-
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 8)
-	for slot in RIGHT_SLOTS:
-		right.add_child(_make_run_slot_column(slot))
-	# Equipped tool slots — tools are HELD in the backpack and equipped into a
-	# slot here (click a backpack tool to equip; click an equipped tool to unequip).
-	right.add_child(_section_title(tr("UI_EQUIP_TOOLS_TITLE")))
-	_tool_row = HBoxContainer.new()
-	_tool_row.add_theme_constant_override("separation", 6)
-	right.add_child(_tool_row)
-	row.add_child(right)
-	return row
+	_vitals_label = TERMINAL.label("", 21, TERMINAL.MINT)
+	_vitals_label.name = "EmployeeVitals"
+	_vitals_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content_root.add_child(_vitals_label)
+	_build_sheet(content_root)
 
 
 ## One run-mode equip slot column (cell over a name label). The BackpackCell
@@ -1126,19 +927,12 @@ func _make_run_slot_column(slot: String) -> Control:
 		return (
 			data.get("src") == "backpack" and data.get("kind") == "equip" and data.get("slot") == s  # bare-ok: drag source
 		)
-	cell.perform_drop = func(data): _on_equip_pressed(str(data.get("item_id", "")), s, -1)
+	cell.perform_drop = func(data): _on_equip_pressed(str(data.get("item_id", "")), s, int(data.get("index", -1)))
 	if not _read_only:
 		cell.click_handler = func(btn):
 			if btn == MOUSE_BUTTON_LEFT:
 				_on_unequip_pressed(s)
 
-	var label := Label.new()
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.clip_text = true
-	label.custom_minimum_size = Vector2(96, 0)
-	label.add_theme_font_size_override("font_size", 11)
-	col.add_child(label)
-	_slot_labels[slot] = label
 	return col
 
 
@@ -1149,8 +943,6 @@ func _make_doll_stack(tex: Texture2D, tint: Color, doll_size: Vector2 = DOLL_SIZ
 	var holder := Control.new()
 	holder.custom_minimum_size = doll_size
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# No ground-shadow pill: the portrait is aspect-fitted, so a pill at the
-	# holder's foot floated far below the feet as a grey bar (2026-11-29).
 	var doll := TextureRect.new()
 	doll.name = "HeroPortrait"
 	doll.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1163,6 +955,17 @@ func _make_doll_stack(tex: Texture2D, tint: Color, doll_size: Vector2 = DOLL_SIZ
 		doll.texture = tex
 	doll.modulate = tint
 	holder.add_child(doll)
+	holder.draw.connect(func():
+		if not doll.texture:
+			return
+		var source := doll.texture.get_size()
+		var scale_factor := minf(holder.size.x / source.x, holder.size.y / source.y)
+		var fitted := source * scale_factor
+		var foot := Vector2(holder.size.x * 0.5, (holder.size.y + fitted.y) * 0.5 - 5)
+		holder.draw_set_transform(foot, 0, Vector2(1, 0.105))
+		holder.draw_circle(Vector2.ZERO, fitted.x * 0.43, Color("#53637f"))
+		holder.draw_set_transform(Vector2.ZERO)
+	)
 	holder.set_meta("doll_rect", doll)
 	return holder
 
@@ -1173,11 +976,12 @@ func _new_cell(cell_size: Vector2):
 	var cell = BACKPACK_CELL.new()
 	cell.custom_minimum_size = cell_size
 	cell.locked = _read_only
+	TERMINAL.watch_cell(cell)
 	return cell
 
 
 func _refresh() -> void:
-	# Vitals (floor is 0-indexed internally; display 1-based)
+	# The field HUD and employee file show the same persisted floor.
 	if _vitals_label:
 		_vitals_label.text = (
 			tr("UI_EQUIP_VITALS")
@@ -1187,7 +991,7 @@ func _refresh() -> void:
 					"max": RunManager.max_health,
 					"gold": RunManager.gold,
 					"act": RunManager.current_act,
-					"floor": max(1, RunManager.current_floor + 1),
+					"floor": RunManager.current_floor,
 				}
 			)
 		)
@@ -1240,6 +1044,7 @@ func _refresh() -> void:
 	# Equipped tool slots (filled from tool_inventory; the rest show empty slots).
 	if is_instance_valid(_tool_row):
 		for child in _tool_row.get_children():
+			_tool_row.remove_child(child)
 			child.queue_free()
 		var inv: Array = RunManager.tool_inventory
 		var slots: int = RunManager.tool_slots()
@@ -1249,16 +1054,16 @@ func _refresh() -> void:
 			else:
 				_tool_row.add_child(_make_empty_tool_cell(i))
 
-	# Backpack grid (rebuild every refresh): unlocked cells, then locked padding
-	# up to the fixed 7×3 display.
+	# Pad the last grid row with locked cells beyond the current capacity.
 	var cap := RunManager.effective_backpack_size()
 	if _inv_title:
 		_inv_title.text = "%d / %d" % [RunManager.backpack_count_used(), cap]
 	for child in _grid.get_children():
+		_grid.remove_child(child)
 		child.queue_free()
-	for i in range(mini(cap, BACKPACK_DISPLAY_CELLS)):
+	for i in range(cap):
 		_grid.add_child(_make_grid_cell(i))
-	for _l in range(maxi(0, BACKPACK_DISPLAY_CELLS - cap)):
+	for _l in range(_display_cell_count(cap) - cap):
 		_grid.add_child(_make_locked_cell())
 
 	_status_label.text = ""
@@ -1305,7 +1110,7 @@ func _build_cell_content(index: int) -> Control:
 	var blank := Panel.new()
 	blank.set_anchors_preset(Control.PRESET_FULL_RECT)
 	blank.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	blank.add_theme_stylebox_override("panel", T.ll_slot("normal"))
+	blank.add_theme_stylebox_override("panel", TERMINAL.tile())
 	wrapper.add_child(blank)
 	_wire_backpack_drop(wrapper, index)
 	return wrapper
@@ -1317,7 +1122,7 @@ func _add_safe_border(cell: Control) -> void:
 	border.name = "SafeCellBorder"
 	border.set_anchors_preset(Control.PRESET_FULL_RECT)
 	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := T.semantic_outline(Color(1.0, 0.82, 0.3), 3, 2)
+	var sb := TERMINAL.box(Color.TRANSPARENT, TERMINAL.GOLD, 12, 4)
 	border.add_theme_stylebox_override("panel", sb)
 	cell.add_child(border)
 
@@ -1362,6 +1167,7 @@ func _make_equip_cell(item_id: String, index: int, instance: Dictionary = {}) ->
 	icon.set_equipment(
 		slot, item_name, str(data.get("sprite", "")), str(data.get("rarity", "common"))
 	)
+	icon.add_theme_stylebox_override("panel", TERMINAL.tile())
 	cell.add_child(icon)
 	cell.hover_tip = _build_equipment_tooltip(data, slot, instance)
 	cell.drag_payload = {
@@ -1394,7 +1200,7 @@ func _make_tool_cell(tool_id: String, index: int) -> Control:
 	var panel := Panel.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", T.icon_frame_style())
+	panel.add_theme_stylebox_override("panel", TERMINAL.tile())
 	cell.add_child(panel)
 
 	var icon_path := str(data.get("icon", ""))
@@ -1463,7 +1269,7 @@ func _make_equipped_tool_cell(index: int, tool_id: String) -> Control:
 	var frame := Panel.new()
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := T.state_box("normal", 2.0, T.ACCENT_NEON_BLUE)
+	var sb := TERMINAL.box(TERMINAL.WELL, TERMINAL.MINT, 12, 2)
 	frame.add_theme_stylebox_override("panel", sb)
 	cell.add_child(frame)
 
@@ -1547,7 +1353,7 @@ func _make_empty_slot_box(slot: String, cell_size: Vector2) -> Control:
 	box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_stylebox_override(
-		"panel", _base_slot_box_style("empty") if mode == MODE_BASE else T.ui_slot_box("empty")
+		"panel", TERMINAL.tile()
 	)
 	var glyph_path := SLOT_GLYPH_DIR + "slot_%s.png" % slot
 	if ResourceLoader.exists(glyph_path):
@@ -1626,10 +1432,11 @@ func _make_resource_cell(
 	label_text: String, amount: int, tint: Color, index: int, kind: String
 ) -> Control:
 	var cell = _new_cell(GRID_CELL_SIZE)
+	cell.accessibility_name = "%s × %d" % [label_text, amount]
 	var panel := Panel.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", T.icon_frame_style())
+	panel.add_theme_stylebox_override("panel", TERMINAL.tile())
 	cell.add_child(panel)
 
 	var box := VBoxContainer.new()
@@ -1638,6 +1445,9 @@ func _make_resource_cell(
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(box)
 
+	var icon := TERMINAL.HUD.icon(TERMINAL.HUD.symbol("caps" if kind == "gold" else "scrap"), Vector2(30, 30))
+	icon.name = "ResourceIcon"
+	box.add_child(icon)
 	var kind_lbl := Label.new()
 	kind_lbl.name = "ResourceKind"
 	kind_lbl.text = label_text
@@ -1651,7 +1461,7 @@ func _make_resource_cell(
 	amount_lbl.text = "x%d" % amount
 	amount_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	amount_lbl.add_theme_font_size_override("font_size", 18)
-	amount_lbl.add_theme_color_override("font_color", T.PANEL_INK)
+	amount_lbl.add_theme_color_override("font_color", TERMINAL.CREAM)
 	box.add_child(amount_lbl)
 
 	cell.drag_payload = {"src": "backpack", "index": index, "kind": kind}  # bare-ok: drag source
@@ -1689,10 +1499,10 @@ func _first_empty_in_range(lo: int, hi: int) -> int:
 	return -1
 
 
-func _on_equip_pressed(item_id: String, slot: String, _index: int) -> void:
+func _on_equip_pressed(item_id: String, slot: String, index: int) -> void:
 	if _read_only:
 		return
-	if not RunManager.equip_to_slot(item_id, slot):
+	if not RunManager.equip_to_slot(item_id, slot, index):
 		_status_label.text = tr("UI_EQUIP_FULL_SWAP")
 
 
@@ -1706,14 +1516,24 @@ func _on_unequip_pressed(slot: String) -> void:
 
 
 func _load_portrait(sprite_id: String) -> Texture2D:
+	if _portraits.has(sprite_id):
+		return _portraits[sprite_id]
 	var path := "%s%s/%s_portrait.png" % [HERO_SPRITE_DIR, sprite_id, sprite_id]
-	if ResourceLoader.exists(path):
-		return load(path)
-	if FileAccess.file_exists(path):
-		var img := Image.load_from_file(path)
-		if img:
-			return ImageTexture.create_from_image(img)
-	return null
+	if not ResourceLoader.exists(path):
+		return null
+	var texture := load(path) as Texture2D
+	var source := texture.get_image()
+	if source == null:
+		return texture
+	var region := source.get_used_rect()
+	if not region.has_area():
+		return null
+	var cropped := AtlasTexture.new()
+	cropped.atlas = texture
+	cropped.region = region.grow(3).intersection(Rect2i(Vector2i.ZERO, source.get_size()))
+	cropped.filter_clip = true
+	_portraits[sprite_id] = cropped
+	return cropped
 
 
 func _parse_tint(hex: String) -> Color:
@@ -1744,34 +1564,3 @@ func _slot_label(slot: String) -> String:
 			return tr("UI_EQUIP_SLOT_ACCESSORY")
 		_:
 			return slot.to_upper()
-
-
-func _base_slot_holder_style() -> StyleBox:
-	return StyleBoxEmpty.new()
-
-
-## Base and run equipment cells share the same skin and keep their existing padding.
-func _base_slot_box_style(state: String = "cell_empty") -> StyleBox:
-	var style := T.ui_slot_box(state)
-	style.set_content_margin_all(4.0)
-	return style
-
-
-func _base_back_button_style(state: String) -> StyleBox:
-	return T.ll_button(state)  # lightline orange primary (glass-brass fallback)
-
-
-func _style_base_back_button(button: Button) -> void:
-	button.add_theme_stylebox_override("normal", _base_back_button_style("normal"))
-	button.add_theme_stylebox_override("hover", _base_back_button_style("hover"))
-	button.add_theme_stylebox_override("pressed", _base_back_button_style("pressed"))
-	button.add_theme_color_override("font_color", T.UI_HEADER_GOLD)
-	button.add_theme_color_override("font_hover_color", T.UI_BRASS_LIGHT)
-	button.add_theme_color_override("font_pressed_color", T.UI_HEADER_GOLD)
-	button.add_theme_font_override("font", T.display_font(700))
-	button.add_theme_font_size_override("font_size", 22)
-
-
-## Gold v2 section header (display font, wide glyph spacing).
-func _section_title(text: String) -> Label:
-	return T.ui_header_label(text)

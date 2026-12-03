@@ -186,7 +186,8 @@ func sync_state(immediate: bool = false) -> void:
 		next_state = "disabled"
 	elif _pressed or (_button.toggle_mode and _button.button_pressed):
 		next_state = "pressed"
-	elif _mouse_inside or _focused:
+	# A click can retain logical focus after the pointer leaves the turn key.
+	elif _mouse_inside or (_button.has_focus(true) if role == "end_turn" else _focused):
 		next_state = "hover"
 	if next_state == feedback_state and not immediate and not disabled_changed:
 		return
@@ -202,6 +203,9 @@ func _present_state(immediate: bool, previous_state: String) -> void:
 		target_scale = float(_profile["hover_scale"])
 	elif feedback_state == "pressed":
 		target_scale = float(_profile["pressed_scale"])
+	var visual_scale := Vector2.ONE * target_scale
+	if feedback_state == "pressed":
+		visual_scale.y = float(_profile.get("pressed_scale_y", target_scale))
 	var face_tints: Dictionary = _profile["face_tints"]
 	var face_tint: Color = face_tints[feedback_state]
 	var state_textures: Dictionary = _profile.get("state_textures", {})
@@ -225,7 +229,7 @@ func _present_state(immediate: bool, previous_state: String) -> void:
 	_face.visible = bool(_profile["show_face"])
 	_outline.visible = outline_tint.a > 0.0 or _outline.modulate.a > 0.0
 	if immediate:
-		scale = Vector2.ONE * target_scale
+		scale = visual_scale
 		position = target_offset
 		_face.modulate = face_tint
 		_outline.modulate = outline_tint
@@ -248,7 +252,7 @@ func _present_state(immediate: bool, previous_state: String) -> void:
 	elif previous_state == "pressed":
 		seconds = float(_profile["release_seconds"])
 	_motion = create_tween().set_parallel(true).set_trans(transition).set_ease(easing)
-	_motion.tween_property(self, "scale", Vector2.ONE * target_scale, seconds)
+	_motion.tween_property(self, "scale", visual_scale, seconds)
 	_motion.tween_property(self, "position", target_offset, seconds)
 	_motion.tween_property(_face, "modulate", face_tint, seconds)
 	_motion.tween_property(_outline, "modulate", outline_tint, seconds)

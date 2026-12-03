@@ -1,5 +1,5 @@
 keys,en,zh
-UI_CLINIC_CAPS,Caps: {n},瓶盖：{n}
+UI_CLINIC_CAPS,Credits: {n},信用点：{n}
 UI_CLINIC_ATTR_TITLE,Attribute Augments,属性强化
 UI_CLINIC_HP_TITLE,Vitality,生命强化
 UI_CLINIC_CAP_TITLE,Augment Cap,强化上限
@@ -9,7 +9,7 @@ UI_CLINIC_PERK_CYBER_INT,Intelligence Augment (+INT),智力强化（+智力）
 UI_CLINIC_PERK_CYBER_LUCK,Luck Augment (+LUCK),幸运强化（+幸运）
 UI_CLINIC_PERK_CYBER_CHARM,Charm Augment (+CHARM),魅力强化（+魅力）
 UI_CLINIC_PERK_LEVEL,Lv {cur}/{max},等级 {cur}/{max}
-UI_CLINIC_PERK_COST,Cost: {n} Caps,花费：{n} 瓶盖
+UI_CLINIC_PERK_COST,Cost: {n} Credits,花费：{n} 信用点
 UI_CLINIC_PERK_MAX,MAX,满级
 UI_CLINIC_BUY,Buy,购买
 UI_CLINIC_COMING,Coming,即将到来

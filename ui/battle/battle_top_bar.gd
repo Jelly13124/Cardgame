@@ -4,6 +4,7 @@ extends Control
 
 const PAUSE_PANEL = preload("uid://dggg8eoy0notq")  # res://ui/menus/pause_panel.gd
 const RUN_TOP_BAR = preload("uid://dd4fkkrkiwgrj")  # res://ui/common/run_top_bar.gd
+const CHARACTER_WINDOW = preload("uid://ba0f3y5ua1p6o")  # res://ui/windows/character_window.gd
 
 var main: Node
 
@@ -24,14 +25,15 @@ func _setup() -> void:
 	bar.name = "RunTopBar"
 	bar.hp_from_player = true
 	bar.player_source = main.player.creature if (main and "player" in main and main.player) else null
-	bar.show_character_button = false
+	bar.show_character_button = true
 	bar.show_settings_button = true
 	bar.show_tools = true
 	bar.deck_pressed.connect(_on_deck_pressed)
+	bar.character_pressed.connect(_on_character_pressed)
 	bar.settings_pressed.connect(_show_settings)
 	bar.tool_used.connect(
 		func(i: int) -> void:
-			if main and main.has_method("use_tool"):
+			if not main.has_battle_overlay():
 				main.use_tool(i)
 	)
 	add_child(bar)
@@ -40,11 +42,20 @@ func _setup() -> void:
 
 
 func _on_deck_pressed() -> void:
-	if main and main.ui_manager:
-		main.ui_manager.show_run_deck_viewer()
+	# The deck key also closes its own page.
+	if main.has_battle_overlay() and not main.ui_manager.pile_viewer_layer.visible:
+		return
+	main.ui_manager.show_run_deck_viewer()
+
+
+func _on_character_pressed() -> void:
+	if main.is_targeting or main.has_battle_overlay():
+		return
+	CHARACTER_WINDOW.open_window(main, CHARACTER_WINDOW.MODE_BATTLE)
 
 
 func _show_settings() -> void:
 	# Open the unified pause panel (settings / how-to / abandon / quit) on the battle
 	# scene — the same panel ESC, the map gear, and the base gear all use.
-	PAUSE_PANEL.open(main, RunManager.is_run_active)
+	if not main.has_battle_overlay():
+		PAUSE_PANEL.open(main, RunManager.is_run_active)

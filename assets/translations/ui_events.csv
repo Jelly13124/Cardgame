@@ -3,19 +3,19 @@ UI_EVENT_CONTINUE,Continue,继续
 UI_EVENT_RESUMED_DONE,This encounter is behind you.,这件事已经过去了。
 EVENT_STRANDED_TRADER_TITLE,Stranded Trader,困在荒野的商人
 EVENT_STRANDED_TRADER_PAGE_INITIAL,"A merchant's rig sits dead in the cracked salt-flat, one wheel buried. He squints at you over a dust-caked scarf, hand never far from his holster.",一辆商队车死在龟裂的盐碱地上，一只轮子陷进沙里。他从蒙尘的围巾上方眯眼打量你，手始终没离开枪套。
-EVENT_STRANDED_TRADER_OPT_DIG,Help dig the rig free (he pays you +40 Caps),帮他把车挖出来（他付你 +40 瓶盖）
-EVENT_STRANDED_TRADER_PAGE_DIG,Hours of shoveling later the rig lurches loose. He counts forty into your palm and rolls off into the haze.,铲了几个钟头，车终于猛地松脱。他数了四十枚塞进你掌心，碾着尘雾扬长而去。
+EVENT_STRANDED_TRADER_OPT_DIG,Help dig the rig free (he pays you +40 Credits),帮他把车挖出来（他付你 +40 信用点）
+EVENT_STRANDED_TRADER_PAGE_DIG,Hours of shoveling later the rig lurches loose. He counts forty Credits into your palm and rolls off into the haze.,铲了几个钟头，车终于猛地松脱。他数出四十信用点塞进你掌心，碾着尘雾扬长而去。
 EVENT_STRANDED_TRADER_OPT_TALK,Sweet-talk a parting gift from his crate,甜言蜜语，从他的货箱里讨件临别礼
 EVENT_STRANDED_TRADER_PAGE_TALK,Your easy smile wins him over. He digs out a Lucky Cog and presses it into your hand for the company.,你随和的笑容打动了他。他翻出一枚幸运齿轮，塞进你手里，谢你一路作伴。
 EVENT_STRANDED_TRADER_OPT_ROLL,Roll his weighted dice for the strongbox,用他灌了铅的骰子赌那只保险箱
-EVENT_STRANDED_TRADER_PAGE_ROLL_OK,The bones come up sevens. He grumbles and tosses you a bundle of clean scrap from the strongbox.,骰子掷出七点。他嘟囔着，把保险箱里的一捆精炼废料抛给你。
+EVENT_STRANDED_TRADER_PAGE_ROLL_OK,The bones come up sevens. He grumbles and tosses you a bundle of clean materials from the strongbox.,骰子掷出七点。他嘟囔着，把保险箱里的一捆精炼材料抛给你。
 EVENT_STRANDED_TRADER_PAGE_ROLL_FAIL,"Snake eyes. He laughs, draws iron, and clips your shoulder before you back off.",两个一点。他大笑，拔枪，在你退开前擦伤了你的肩膀。
 EVENT_BURIED_CACHE_TITLE,Buried Cache,埋藏的暗格
 EVENT_BURIED_CACHE_PAGE_INITIAL,"A rusted hatch juts from the dune, half-swallowed by sand. Old militia markings warn of a sealed supply vault beneath. The lock looks ready to give.",一扇锈蚀的舱盖从沙丘里探出，半埋在沙中。旧民兵的标记警告下方封着一座补给库。那把锁看起来快撑不住了。
 EVENT_BURIED_CACHE_OPT_PRY,Pry it open and grab the gear,撬开它，把装备拿走
 EVENT_BURIED_CACHE_PAGE_PRY,"The hatch shrieks open. Inside, vacuum-sealed and waiting, sits a piece of pre-collapse equipment.",舱盖刺耳地弹开。里头真空封存着一件大崩溃前的装备，静静等着。
 EVENT_BURIED_CACHE_OPT_DIVE,Trust the rotting floor and dive deep,赌那腐朽的地板，深入下去
-EVENT_BURIED_CACHE_PAGE_DIVE_OK,The boards hold. In the deepest locker you find a rare relic of the old world and a cache of coin.,木板撑住了。在最深处的储物柜里，你找到一件旧世界的稀有遗物，还有一小笔藏起来的钱。
+EVENT_BURIED_CACHE_PAGE_DIVE_OK,The boards hold. In the deepest locker you find a rare relic of the old world and a cache of Credit Chips.,木板撑住了。在最深处的储物柜里，你找到一件旧世界的稀有遗物，还有一小摞藏起来的信用点芯片。
 EVENT_BURIED_CACHE_PAGE_DIVE_FAIL,"The floor caves. You crash through onto twisted rebar and crawl out empty-handed, leaking coolant.",地板塌了。你摔在扭曲的钢筋上，空着手、漏着冷却液爬了出来。
 EVENT_HOODED_STRANGER_TITLE,The Hooded Stranger,兜帽下的陌生人
 EVENT_HOODED_STRANGER_PAGE_INITIAL,"By a guttering fire sits a figure swathed in grey rags, face lost in shadow. A cracked deck of fortune cards waits face-down on a flat stone between you.",将熄的篝火旁坐着一个裹着灰布的身影，脸隐在阴影里。你们之间的一块平石上，扣着一副残破的命运卡。
@@ -25,16 +25,16 @@ EVENT_HOODED_STRANGER_OPT_READ,Read the future in their cards,请他用卡牌为
 EVENT_HOODED_STRANGER_PAGE_READ,"They deal three cards, nod slowly, and trace your fortune. You leave feeling the dice will fall your way.",他发出三张牌，缓缓点头，为你描出命数。你离开时，只觉骰子都会向着你落。
 EVENT_HOODED_STRANGER_OPT_CUT,Cut the deck and take what fate gives,切牌，听凭命运给什么就拿什么
 EVENT_HOODED_STRANGER_PAGE_CUT_OK,You turn the Sun. The stranger gifts you a keen Scavenger Lens and vanishes into the dark.,你翻出『太阳』。陌生人赠你一具精良的拾荒者透镜，随即没入黑暗。
-EVENT_HOODED_STRANGER_PAGE_CUT_FAIL,"You turn the Tower. A cold dread bleeds your vigor, though a few coins spill from the deck as consolation.",你翻出『高塔』。一阵彻骨的不安抽走你的精气，所幸牌堆里散落几枚硬币，权当安慰。
+EVENT_HOODED_STRANGER_PAGE_CUT_FAIL,"You turn the Tower. A cold dread bleeds your vigor, though a few Credit Chips spill from the deck as consolation.",你翻出『高塔』。一阵彻骨的不安抽走你的精气，所幸牌堆里散落几枚信用点芯片，权当安慰。
 EVENT_RAD_STORM_TITLE,Rad Storm,辐射风暴
 EVENT_RAD_STORM_PAGE_INITIAL,The sky bruises green and a screaming wind drives glowing dust toward you. There is no outrunning it — only a choice of how to weather the surge.,天空泛起淤青般的绿，呼啸的狂风卷着发光的尘埃扑面而来。你跑不赢它——只能选择如何熬过这阵浪潮。
 EVENT_RAD_STORM_OPT_HUNKER,Hunker down and ride it out (lose 4 HP),蜷下身子硬扛过去（失去 4 点生命）
 EVENT_RAD_STORM_PAGE_HUNKER,You wrap up tight and breathe through your scarf. The storm flays your skin raw but passes you by.,你裹紧自己，隔着围巾呼吸。风暴把你的皮肤刮得生疼，但终究放过了你。
 EVENT_RAD_STORM_OPT_CONVOY,Wave down a passing convoy for shelter,拦下过路的车队求个庇护
-EVENT_RAD_STORM_PAGE_CONVOY,"Your frantic charm earns a wave back. They haul you into a sealed truck, patch you up, and slip you some coin for the road.",你拼命挥手、巧言相求，换来对方回应。他们把你拽进密封货车，替你包扎，还塞给你些路费。
+EVENT_RAD_STORM_PAGE_CONVOY,"Your frantic charm earns a wave back. They haul you into a sealed truck, patch you up, and slip you some Credits for the road.",你拼命挥手、巧言相求，换来对方回应。他们把你拽进密封货车，替你包扎，还塞给你几枚信用点芯片当路费。
 EVENT_RAD_STORM_OPT_SPRINT,Sprint through the glow toward a bunker,冲过辉光，奔向一座地堡
-EVENT_RAD_STORM_PAGE_BUNKER,"You thread the worst of it and slam the bunker hatch. Inside, a sealed crate of pre-war scrap — and below it, a hot core still ticking in the concrete. Every scoop of rubble pays. Every scoop costs {rad} HP.",你穿过最凶的一段，砰地关上地堡舱门。里面有一箱密封的战前废料——再往下，一颗炽热的核心还在水泥里嘀嗒作响。每挖一铲都有收获，每挖一铲都要付出 {rad} 点生命。
-EVENT_RAD_STORM_OPT_DIG,"Dig deeper (+10 scrap, lose {rad} HP)",往深处挖（+10 废料，失去 {rad} 点生命）
+EVENT_RAD_STORM_PAGE_BUNKER,"You thread the worst of it and slam the bunker hatch. Inside, a sealed crate of pre-war materials — and below it, a hot core still ticking in the concrete. Every scoop of rubble pays. Every scoop costs {rad} HP.",你穿过最凶的一段，砰地关上地堡舱门。里面有一箱密封的战前材料——再往下，一颗炽热的核心还在水泥里嘀嗒作响。每挖一铲都有收获，每挖一铲都要付出 {rad} 点生命。
+EVENT_RAD_STORM_OPT_DIG,"Dig deeper (+10 materials, lose {rad} HP)",往深处挖（+10 材料，失去 {rad} 点生命）
 EVENT_RAD_STORM_PAGE_DEATH_WARNING,Your hands shake and your gums bleed. The counter on your wrist screams. One more scoop at {rad} HP and the core keeps you down here for good.,你双手发抖，牙龈渗血，腕上的计数器尖叫不停。再挖一铲要 {rad} 点生命——这颗核心会把你永远留在下面。
 EVENT_RAD_STORM_OPT_LEAVE,Climb out while you still can,趁还能动，爬出去
 EVENT_RAD_STORM_PAGE_LEAVE,"You haul your pack up the ladder and wait out the last of the storm in the hatch light, pockets heavy, lungs burning.",你拖着背包爬上梯子，在舱口的光里熬过风暴的尾巴，口袋沉甸甸的，肺里火辣辣的。
@@ -42,22 +42,22 @@ EVENT_RAD_STORM_PAGE_SPRINT_FAIL,"The storm catches you in the open. You reach t
 EVENT_MUTANT_BAZAAR_TITLE,The Mutant Bazaar,变异者集市
 EVENT_MUTANT_BAZAAR_PAGE_INITIAL,"Under a tarp of stitched hides, a four-armed trader fans out salvage across a battered table. Every price is a starting price — if you can talk fast enough.",拼缝兽皮的篷布下，一个四臂商人把废件摊满破桌。每个价码都只是起价——只要你嘴皮子够快。
 EVENT_MUTANT_BAZAAR_OPT_PAY,Pay full price for a charm trinket,照单全价买下一件饰物
-EVENT_MUTANT_BAZAAR_PAGE_PAY,You count out the coin without quibbling. The trader's four hands wrap your purchase and slide it across the table.,你二话不说数出钱来。商人四只手裹好你买的东西，推过桌面。
+EVENT_MUTANT_BAZAAR_PAGE_PAY,You count out your Credit Chips without quibbling. The trader's four hands wrap your purchase and slide it across the table.,你二话不说数好付账的信用点。商人四只手裹好你买的东西，推过桌面。
 EVENT_MUTANT_BAZAAR_OPT_HAGGLE,Haggle him down to a steal,把他砍到血亏价
-EVENT_MUTANT_BAZAAR_PAGE_HAGGLE,"Your patter is silk. He laughs, throws in a Repair Kit for the road, and even refunds a handful of coin to keep your favor.",你说得天花乱坠。他大笑，搭送一只修理包上路用，还退你一把硬币，只为讨你欢心。
+EVENT_MUTANT_BAZAAR_PAGE_HAGGLE,"Your patter is silk. He laughs, throws in a Repair Kit for the road, and even refunds a handful of Credit Chips to keep your favor.",你说得天花乱坠。他大笑，搭送一只修理包上路用，还退你一把信用点芯片，只为讨你欢心。
 EVENT_MUTANT_BAZAAR_OPT_BROWSE,Browse and move on,随便看看就走
 EVENT_MUTANT_BAZAAR_PAGE_BROWSE,"You drift the stalls, trade a few quiet words, and leave a touch more practiced at reading a room.",你在摊位间游荡，低声寒暄几句，离开时识人察色又老练了几分。
 EVENT_FORTUNE_SHRINE_TITLE,The Fortune Shrine,命运神龛
-EVENT_FORTUNE_SHRINE_PAGE_INITIAL,"A crude altar of welded scrap leans in the dust, ringed with offered coins and spent shell casings. A cracked dice cup sits at its center, daring you.",一座焊废件而成的粗陋祭坛斜倚在尘土里，四周环着供奉的硬币和打空的弹壳。中央摆着一只裂了口的骰盅，向你挑衅。
-EVENT_FORTUNE_SHRINE_OPT_OFFER,Leave a coin offering and walk on,留下一枚硬币供奉，转身离开
-EVENT_FORTUNE_SHRINE_PAGE_OFFER,You drop a coin in the dust and bow your head. Something in the gesture leaves you feeling the odds bend a little your way.,你把一枚硬币丢进尘里，低头致意。这一拜之间，你只觉胜算朝自己偏了几分。
+EVENT_FORTUNE_SHRINE_PAGE_INITIAL,"A crude altar of welded scrap leans in the dust, ringed with Credit Chips left as offerings and spent shell casings. A cracked dice cup sits at its center, daring you.",一座焊废件而成的粗陋祭坛斜倚在尘土里，四周环着供奉的信用点芯片和打空的弹壳。中央摆着一只裂了口的骰盅，向你挑衅。
+EVENT_FORTUNE_SHRINE_OPT_OFFER,Leave a Credit Chip as an offering and walk on,留下一枚信用点芯片供奉，转身离开
+EVENT_FORTUNE_SHRINE_PAGE_OFFER,You drop a Credit Chip in the dust and bow your head. Something in the gesture leaves you feeling the odds bend a little your way.,你把一枚信用点芯片丢进尘里，低头致意。这一拜之间，你只觉胜算朝自己偏了几分。
 EVENT_FORTUNE_SHRINE_OPT_ROLL,Roll the cracked dice for the shrine's hoard,掷那只裂口骰子，赌神龛的窖藏
-EVENT_FORTUNE_SHRINE_PAGE_ROLL_OK,"The dice come up blessed. The altar's false floor gives, spilling a Lucky Cog and a scatter of coin into your hands.",骰子掷出福兆。祭坛的暗格塌开，一枚幸运齿轮和一把散币落进你手心。
+EVENT_FORTUNE_SHRINE_PAGE_ROLL_OK,"The dice come up blessed. The altar's false floor gives, spilling a Lucky Cog and loose Credit Chips into your hands.",骰子掷出福兆。祭坛的暗格塌开，一枚幸运齿轮和一把信用点芯片落进你手心。
 EVENT_FORTUNE_SHRINE_PAGE_ROLL_FAIL,Snake eyes. The scrap altar lurches and a hidden spike rakes your arm as you snatch your hand back empty.,两个一点。废件祭坛猛地一晃，一根暗藏的尖刺在你空手缩回时划过手臂。
 EVENT_CARAVAN_CHECKPOINT_TITLE,The Caravan Checkpoint,商队检查站
 EVENT_CARAVAN_CHECKPOINT_PAGE_INITIAL,"A makeshift toll gate of oil drums and razor wire blocks the dry riverbed. Two guards in mismatched armor lounge in the shade, rifles across their knees, watching you approach.",油桶和刺网搭成的临时关卡拦住了干涸的河床。两名穿着杂色护甲的卫兵懒洋洋地靠在阴影里，步枪横在膝上，看着你走近。
 EVENT_CARAVAN_CHECKPOINT_OPT_HELP,Help the guards reset a fallen drum to earn passage,帮卫兵扶起倒下的油桶，换取通行
-EVENT_CARAVAN_CHECKPOINT_PAGE_HELP,"You heave the toppled oil drum back onto the wire. The lead guard grunts, flips you a few coins for the trouble, and waves you through.",你把倒下的油桶重新架回刺网上。领头的卫兵哼了一声，扔给你几枚硬币当辛苦费，挥手放你过去。
+EVENT_CARAVAN_CHECKPOINT_PAGE_HELP,"You heave the toppled oil drum back onto the wire. The lead guard grunts, flips you a few Credit Chips for the trouble, and waves you through.",你把倒下的油桶重新架回刺网上。领头的卫兵哼了一声，扔给你几枚信用点芯片当辛苦费，挥手放你过去。
 EVENT_CARAVAN_CHECKPOINT_OPT_TALK,Talk your way past — and out of an old contact's debt,靠嘴皮子通关——顺便了结一段旧人情
 EVENT_CARAVAN_CHECKPOINT_PAGE_TALK,"Turns out you know the lead guard's cousin. A few right names later he not only waves you through, he settles an old marker in your favor.",原来你认识领头卫兵的表亲。报上几个对的名字后，他不仅放你通行，还顺手帮你了结了一笔旧账，对你有利。
 EVENT_CARAVAN_CHECKPOINT_OPT_BLUFF,Bluff a hidden escort and dare them to stop you,虚张声势说自己有暗哨，量他们不敢拦
@@ -66,27 +66,27 @@ EVENT_CARAVAN_CHECKPOINT_PAGE_BLUFF_FAIL,They call your bluff. A warning shot go
 EVENT_COLLAPSED_OVERPASS_TITLE,The Collapsed Overpass,坍塌的高架桥
 EVENT_COLLAPSED_OVERPASS_PAGE_INITIAL,"A highway overpass lies snapped across the canyon, its rusted rebar clawing at the sky. A glint of an old supply cache shows in the rubble — but the whole slab groans whenever the wind shifts.",一座高架公路桥拦腰断在峡谷上，锈蚀的钢筋刺向天空。瓦砾间闪着旧补给箱的微光——可每当风向一变，整块桥板就发出呻吟。
 EVENT_COLLAPSED_OVERPASS_OPT_PICK,"Pick the wreckage clean, slow and careful",慢慢来、小心翼翼地把残骸捡干净
-EVENT_COLLAPSED_OVERPASS_PAGE_PICK,"You spend the afternoon prying loose what won't bring the slab down. A modest haul of scrap and coin, and all your fingers intact.",你花了一下午，撬下那些不会引发坍塌的东西。废料和钱币收获不多，但十根手指都还在。
+EVENT_COLLAPSED_OVERPASS_PAGE_PICK,"You spend the afternoon prying loose what won't bring the slab down. A modest haul of materials and Credits, and all your fingers intact.",你花了一下午，撬下那些不会引发坍塌的东西。材料和信用点收获不多，但十根手指都还在。
 EVENT_COLLAPSED_OVERPASS_OPT_FLAG,Flag down a passing scav crew to brace it for a cut,拦下路过的拾荒队，分成请他们撑住桥板
 EVENT_COLLAPSED_OVERPASS_PAGE_FLAG,"Your easy patter wins over the scav crew. They jack the slab on hydraulics, you split the cache, and everyone walks away richer.",你三言两语就说动了拾荒队。他们用液压顶撑起桥板，你们平分了补给，各自满载而归。
 EVENT_COLLAPSED_OVERPASS_OPT_CRAWL,Crawl under the groaning slab for the deep cache,钻到呻吟的桥板下，去掏最深处的补给
-EVENT_COLLAPSED_OVERPASS_PAGE_CRAWL_OK,The slab holds. You drag out a sealed crate of refined scrap and a fat purse before scrambling clear.,桥板撑住了。你拖出一箱密封的精炼废料和一只鼓囊囊的钱袋，赶在塌落前爬了出来。
+EVENT_COLLAPSED_OVERPASS_PAGE_CRAWL_OK,The slab holds. You drag out a sealed crate of refined materials and a pouch full of Credit Chips before scrambling clear.,桥板撑住了。你拖出一箱密封的精炼材料和一袋装得满满的信用点芯片，赶在塌落前爬了出来。
 EVENT_COLLAPSED_OVERPASS_PAGE_CRAWL_FAIL,"The wind shifts. Concrete shears loose and pins your leg — you wrench free with torn wiring, the cache buried for good.",风向变了。混凝土崩落，压住了你的腿——你扯断受损线路挣脱出来，补给就此永远埋在了下面。
 EVENT_CURSED_SAFE_TITLE,Humming Strongbox,嗡鸣保险箱
-EVENT_CURSED_SAFE_PAGE_INITIAL,"A dented strongbox hums on a cracked altar, leaking sickly green light through its seams. Caps glint inside — but the air tastes of rot and bad luck.",一只凹陷的保险箱在龟裂的祭台上嗡嗡作响，缝隙里渗出病态的绿光。里面有瓶盖闪烁——可空气里弥漫着腐烂与霉运的味道。
+EVENT_CURSED_SAFE_PAGE_INITIAL,"A dented strongbox hums on a cracked altar, leaking sickly green light through its seams. Credit Chips catch the light inside — but the air tastes of rot and bad luck.",一只凹陷的保险箱在龟裂的祭台上嗡嗡作响，缝隙里渗出病态的绿光。里面的信用点芯片闪着光——可空气里弥漫着腐烂与霉运的味道。
 EVENT_CURSED_SAFE_OPT_CRACK,Crack it open,撬开它
-EVENT_CURSED_SAFE_PAGE_OPEN,"The lid groans open. Caps glitter in a shallow tray, and beneath them a green core hums, wired into the box's guts. The rust is already creeping over the hinges.",箱盖吱呀一声打开。浅托盘里瓶盖闪闪发亮，托盘下方，一颗绿色核心嗡嗡作响，导线连着箱子的内脏。锈迹已经爬上了合页。
-EVENT_CURSED_SAFE_OPT_POCKET,Pocket the caps and go,把瓶盖揣进兜里就走
+EVENT_CURSED_SAFE_PAGE_OPEN,"The lid groans open. Credit Chips glint in a shallow tray, and beneath them a green core hums, wired into the box's guts. The rust is already creeping over the hinges.",箱盖吱呀一声打开。浅托盘里的信用点芯片闪着光，托盘下方，一颗绿色核心嗡嗡作响，导线连着箱子的内脏。锈迹已经爬上了合页。
+EVENT_CURSED_SAFE_OPT_POCKET,Pocket the Credits and go,把信用点揣进兜里就走
 EVENT_CURSED_SAFE_OPT_PRY,Pry out the humming core too,连那颗嗡鸣的核心也撬出来
-EVENT_CURSED_SAFE_PAGE_PRY_OK,"The core comes loose with a wet click and cools in your palm into good, sellable scrap. The caps spill after it — and the rust follows them up your arm.",核心湿漉漉地咔哒一声松脱，在你掌心冷却成一块好卖的废料。瓶盖跟着倾泻而出——锈迹也跟着爬上了你的手臂。
-EVENT_CURSED_SAFE_PAGE_PRY_FAIL,The core flares as you twist it. Green light floods your eyes and something cold and frantic crawls in behind them. You keep the caps. You keep the rust. You keep the fear.,你一拧，核心骤然亮起。绿光灌满你的双眼，某种冰冷而慌乱的东西从眼后爬了进去。瓶盖归你，锈迹归你，恐惧也归你。
-EVENT_CURSED_SAFE_PAGE_POCKET,Caps spill into your hands — and a film of orange rust creeps up your arm. A curse settles into your pack.,瓶盖落进你手心——一层橙色的锈迹顺着手臂爬上来。一张诅咒钻进了你的行囊。
+EVENT_CURSED_SAFE_PAGE_PRY_OK,"The core comes loose with a wet click and cools in your palm into valuable materials. The chips spill after it — and the rust follows them up your arm.",核心湿漉漉地咔哒一声松脱，在你掌心冷却成一块好卖的材料。信用点芯片也滑了出来——锈迹也跟着爬上了你的手臂。
+EVENT_CURSED_SAFE_PAGE_PRY_FAIL,The core flares as you twist it. Green light floods your eyes and something cold and frantic crawls in behind them. You keep the Credits. You keep the rust. You keep the fear.,你一拧，核心骤然亮起。绿光灌满你的双眼，某种冰冷而慌乱的东西从眼后爬了进去。信用点归你，锈迹归你，恐惧也归你。
+EVENT_CURSED_SAFE_PAGE_POCKET,Credit Chips tumble into your hands — and a film of orange rust creeps up your arm. A curse settles into your pack.,信用点芯片落进你手心——一层橙色的锈迹顺着手臂爬上来。一张诅咒钻进了你的行囊。
 EVENT_CURSED_SAFE_OPT_LEAVE,Leave it. Nothing glows green for free.,走开。会发绿光的东西没一样是白送的。
 EVENT_CURSED_SAFE_PAGE_LEAVE,"You back away. The box hums on, waiting for someone greedier.",你退开了。箱子继续嗡鸣，等着更贪心的人。
-EVENT_TORN_COIN_POUCH_TITLE,Torn Coin Pouch,破洞钱袋
-EVENT_TORN_COIN_POUCH_PAGE_INITIAL,A jittery drifter shoves a bulging coin-pouch into your hands and bolts before you can refuse. The seams are split and weeping rust — coins already trickling out between your fingers.,一个慌张的流浪汉把一只鼓胀的钱袋塞进你手里，没等你拒绝就溜了。缝线开裂、渗着锈迹——硬币已经从你指缝间漏了出来。
-EVENT_TORN_COIN_POUCH_OPT_POCKET,Pocket it — caps are caps (+100 Caps),收下吧——钱就是钱（+100 瓶盖）
-EVENT_TORN_COIN_POUCH_PAGE_POCKET,"You stuff the pouch away, a hundred richer. But the tear won't hold — with every step, a coin or two slips loose into the dust behind you.",你把钱袋塞好，凭空多了一百。可那道裂口撑不住——你每走一步，就有一两枚硬币漏进身后的尘土。
+EVENT_TORN_COIN_POUCH_TITLE,Torn Credit Pouch,破洞的信用点袋
+EVENT_TORN_COIN_POUCH_PAGE_INITIAL,A jittery drifter shoves a bulging credit pouch into your hands and bolts before you can refuse. The seams are split and weeping rust — Credit Chips already slipping out between your fingers.,一个慌张的流浪汉把一只鼓胀的信用点袋塞进你手里，没等你拒绝就溜了。缝线开裂、渗着锈迹——信用点芯片已经从你指缝间漏了出来。
+EVENT_TORN_COIN_POUCH_OPT_POCKET,Pocket the Credits (+100 Credits),收下这笔信用点（+100 信用点）
+EVENT_TORN_COIN_POUCH_PAGE_POCKET,"You stuff the pouch away, a hundred richer. But the tear won't hold — with every step, a chip or two slips loose into the dust behind you.",你收好袋子，多了一百信用点。可那道裂口撑不住——你每走一步，就有一两枚芯片漏进身后的尘土。
 EVENT_TORN_COIN_POUCH_OPT_DROP,Drop it and walk away,丢下它，转身就走
 EVENT_TORN_COIN_POUCH_PAGE_DROP,"You let the cursed thing fall. Whatever's wrong with it, it isn't your problem now.",你松手让那不祥之物落地。不管它出了什么毛病，现在都不关你的事了。
 EVENT_DESERTER_CHARM_TITLE,The Deserter's Charm,逃兵的护符

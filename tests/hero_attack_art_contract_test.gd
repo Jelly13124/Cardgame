@@ -5,6 +5,7 @@ extends Node
 ## and the gunshot origin must match the new pose instead of the retired sheet.
 
 const HERO_ATTACK_DIR := "res://battle_scene/assets/images/heroes/cowboy_bill/attack/"
+const ARCHIVED_RIG := "res://battle_scene/assets/images/heroes/cowboy_bill/rig/rig_parts.json"
 const PLAYER_VIEW = preload("uid://dky1c70n7vcfn")  # res://ui/battle/player_view.gd
 
 var failures: PackedStringArray = []
@@ -24,6 +25,7 @@ func _expect(condition: bool, message: String) -> void:
 func _run() -> void:
 	_test_fringe_detector_distinguishes_outline_from_shadow()
 	_test_attack_frames_have_clean_edges()
+	_test_rig_thigh_outline()
 	_test_hero_geometry()
 	_test_muzzle_anchor_matches_bill_pose()
 	if failures.is_empty():
@@ -32,6 +34,26 @@ func _run() -> void:
 		return
 	push_error("hero attack art contract failed: %s" % "; ".join(failures))
 	get_tree().quit(1)
+
+
+func _test_rig_thigh_outline() -> void:
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ARCHIVED_RIG))
+	var path := ARCHIVED_RIG.get_base_dir().path_join(str(manifest.parts.thigh_front.file))
+	var image := (load(path) as Texture2D).get_image()
+	var pale_rows := 0
+	# Sample the inked side of the thigh. The round joint caps intentionally end in cream.
+	for y in range(roundi(image.get_height() * 0.36), roundi(image.get_height() * 0.69)):
+		var x := image.get_width() - 1
+		while x >= 4 and image.get_pixel(x, y).a < 0.25:
+			x -= 1
+		if x < 4 or image.get_pixel(x, y).get_luminance() <= 0.35:
+			continue
+		for nearer in range(x - 4, x):
+			var inner := image.get_pixel(nearer, y)
+			if inner.a >= 0.75 and inner.get_luminance() < 0.29:
+				pale_rows += 1
+				break
+	_expect(pale_rows <= 3, "Bill's thigh has no continuous pale line outside the ink (%d rows)" % pale_rows)
 
 
 func _test_attack_frames_have_clean_edges() -> void:
@@ -106,8 +128,13 @@ func _test_hero_geometry() -> void:
 	var hero_id := "cowboy" + "_" + "bill"
 	RunManager.current_hero_data = {"sprite_id": hero_id, "animate_idle": true}
 	var player: Node2D = PLAYER_VIEW.new()
+	player.use_frame_sequence = true
 	add_child(player)
 	var sprite: AnimatedSprite2D = player.get("_sprite")
+	var hud: Control = player.get("_hud")
+	var bar := (hud.get_node("HpFrame") as Control).get_global_rect()
+	var bar_top := player.to_local(bar.position).y
+	_expect(is_zero_approx(player.to_local(bar.get_center()).x), "the visible health bar is centered on the hero")
 	for animation in ["idle", "attack"]:
 		for frame in range(8):
 			var texture := sprite.sprite_frames.get_frame_texture(animation, frame)
@@ -122,9 +149,8 @@ func _test_hero_geometry() -> void:
 			_expect(body_height >= 283.0 and body_height <= 312.0, label + " is visibly taller than an ordinary enemy")
 			var feet := sprite.position.y + (bounds.end.y - texture.get_height() * 0.5) * sprite.scale.y
 			_expect(absf(feet + 20.0) <= 1.0, label + " preserves the existing visible ground baseline")
+			_expect(absf(bar_top - feet - 48.0) <= 1.0, label + " keeps the health bar 48 px below the planted feet")
 			_expect(bounds.position.x > 4 and bounds.end.x < image.get_width() - 4, label + " keeps the complete silhouette inside the canvas")
-	var hud: Control = player.get("_hud")
-	_expect(hud.position == Vector2(-100, 28), "hero health bar remains anchored below the planted feet")
 	var hit: Vector2 = player.call("get_hit_global_position")
 	_expect(hit.y < -140.0 and hit.y > -153.0, "hit feedback follows the enlarged torso")
 	player.queue_free()
@@ -132,9 +158,31 @@ func _test_hero_geometry() -> void:
 
 
 func _test_muzzle_anchor_matches_bill_pose() -> void:
-	var player: Node = PLAYER_VIEW.new()
-	var constants: Dictionary = (player.get_script() as Script).get_script_constant_map()
-	var anchor: Vector2 = constants.get("MUZZLE_NATIVE_POSITION", Vector2.ZERO)
-	_expect(anchor.x >= 320.0 and anchor.x <= 350.0, "Bill muzzle anchor stays at the enlarged firing barrel")
-	_expect(anchor.y >= 205.0 and anchor.y <= 230.0, "Bill muzzle anchor follows the enlarged firing pose")
+	var previous: Dictionary = RunManager.current_hero_data
+	RunManager.current_hero_data = {"sprite_id": "cowboy_bill", "animate_idle": false}  # bare-ok: sprite id
+	var player: Node2D = PLAYER_VIEW.new()
+	player.use_frame_sequence = true
+	add_child(player)
+	var sprite: AnimatedSprite2D = player.get("_sprite")
+	var rest_tex := sprite.sprite_frames.get_frame_texture("idle", 0)
+	var half_canvas := rest_tex.get_size() * 0.5
+	var rest := sprite.to_local(player.get_muzzle_global_position()) + half_canvas
+	for frame in [0, 7]:
+		var bookend := sprite.sprite_frames.get_frame_texture("attack", frame)
+		_expect(rest_tex.get_image().get_data() == bookend.get_image().get_data(), "attack frame %d matches the still pose" % frame)
+
+	player.play_attack()
+	player.play_recoil()
+	var muzzle := sprite.to_local(player.get_muzzle_global_position()) + half_canvas
+	_expect(sprite.animation == "attack" and sprite.frame == 3, "the discharge selects the drawn contact frame")
+	_expect(rest.y - muzzle.y > 128.0 and muzzle.x - rest.x > 76.0, "Bill raises the pistol from his thigh and reaches toward the enemy")
+	var contact := sprite.sprite_frames.get_frame_texture("attack", sprite.frame).get_image()
+	var mouth := Vector2i(muzzle.round())
+	_expect(absi(mouth.x - (_opaque_rect(contact).end.x - 1)) <= 2, "the flash reaches the front of the barrel")
+	var inside := mouth + Vector2i.LEFT * 5
+	_expect(contact.get_pixelv(inside).a < 0.1
+		and contact.get_pixelv(inside + Vector2i.UP * 4).a > 0.9
+		and contact.get_pixelv(inside + Vector2i.DOWN * 5).a > 0.9,
+		"the flash originates in the open slot between the two drawn muzzle prongs")
 	player.free()
+	RunManager.current_hero_data = previous

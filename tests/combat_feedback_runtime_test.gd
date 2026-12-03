@@ -64,11 +64,12 @@ func _run() -> void:
 		COMBAT_SOURCE.make("card", "player", battle.player.creature)
 	)
 	_expect(_has_spark(battle, "shot"), "a card shot throws a shot spark")
+	await _test_laser_contact(battle, spark_enemy)
 	battle.combat.combat_commands.raw_hit(DEBUG_SOURCE, spark_enemy.creature, 999, {"source": "test"})
 	await _real_seconds(0.3)
 
-	await _test_shield_contact_sounds(battle, enemy, "attack_hit")
-	await _test_shield_contact_sounds(battle, battle.player, "player_hurt")
+	await _test_shield_contacts(battle, enemy, "attack_hit")
+	await _test_shield_contacts(battle, battle.player, "player_hurt")
 	var controller: Node = FEEDBACK_CONTROLLER.ensure(battle)
 	controller.feedback_started.connect(
 		func(profile: String) -> void: _profiles.append(profile)
@@ -207,23 +208,93 @@ func _run() -> void:
 	_finish()
 
 
-func _test_shield_contact_sounds(battle: Node, target: Node, hurt_sound: String) -> void:
+func _test_laser_contact(battle: Node, target: Node) -> void:
+	var card = battle.combat.make_card("base:strike")
+	var source = COMBAT_SOURCE.make("card", "player", battle.player.creature, card)
+	var commands = battle.combat.combat_commands
+	var targets := [target.creature]
+	var material: ShaderMaterial = target._sprite.material
+	var at_rest: Variant = material.get_shader_parameter("phase")
+	var reduced := Settings.reduce_flash
+	Settings.reduce_flash = false
+	target.block = 4
+	await commands.damage(source, targets, 3, 0)
+	_expect(material.get_shader_parameter("phase") == at_rest, "a fully blocked shot only lights the shield")
+	var shield_layer := battle.get_node_or_null("CombatHitSpark_laser_deflection")
+	var deflection := shield_layer.find_child("LaserSpark", true, false) as Sprite2D if shield_layer else null
+	_expect(deflection != null and deflection.frame >= deflection.hframes
+		and not _has_spark(battle, "laser_contact"), "a fully blocked laser keeps its reflected cels")
+	_expect(shield_layer != null and shield_layer.find_children("*", "GPUParticles2D", true, false).size() == 4,
+		"the reflected laser and the shared shield burst start at one contact")
+	Settings.reduce_flash = true
+	await commands.damage(source, targets, 3, 0)
+	_expect(material.get_shader_parameter("phase") == at_rest, "reduced flashing skips the contact light on HP loss")
+	var spark := battle.get_node_or_null("CombatHitSpark_laser_contact/LaserSpark") as Sprite2D
+	_expect(spark != null and spark.frame < spark.hframes and spark.modulate.a < 0.65,
+		"damage through block uses the subdued warm cels when flashing is reduced")
+	Settings.reduce_flash = false
+	target.block = 1
+	await commands.damage(source, targets, 3, 0)
+	_expect(material.get_shader_parameter("phase") == 0.0, "a shot that gets through lights the contact point immediately")
+	await get_tree().create_timer(target.LASER_CONTACT_SECONDS * 0.5).timeout
+	await commands.damage(source, targets, 3, 0)
+	_expect(material.get_shader_parameter("phase") == 0.0, "a second shot restarts the light")
+	await get_tree().create_timer(target.LASER_CONTACT_SECONDS + 0.05).timeout
+	_expect(material.get_shader_parameter("phase") == 1.0, "the last contact light clears")
+	_expect(not is_instance_valid(deflection) and not is_instance_valid(spark),
+		"each laser sprite retires after its own last cel")
+	await get_tree().create_timer(1.1).timeout
+	_expect(not is_instance_valid(shield_layer), "the shield burst retires after its particle tail")
+	Settings.reduce_flash = reduced
+
+
+func _test_shield_contacts(battle: Node, target: Node, hurt_sound: String) -> void:
+	var previous_reduce_flash := Settings.reduce_flash
 	for block in [5, 3, 2]:
+		Settings.reduce_flash = block == 3
 		target.block = block
+		var previous_effects := battle.get_children()
 		var before := AudioManager._sfx_idx
 		var hp: int = target.health
 		await battle.combat.combat_commands.raw_hit(DEBUG_SOURCE, target.creature, 3, {"source": "test"})
+		var hp_lost := maxi(0, 3 - block)
+		var particles: Array[Node] = []
+		var labels: Array[String] = []
+		var damage_stars := 0
+		for effect in battle.get_children():
+			if previous_effects.has(effect):
+				continue
+			particles.append_array(effect.find_children("*", "GPUParticles2D", true, false))
+			damage_stars += effect.find_children("Star", "Node2D", true, false).size()
+			if String(effect.name).begins_with("CombatDamageNumber"):
+				labels.append((effect.find_child("Label", true, false) as Label).text)
+		var expected_particles := 4 if hp_lost == 0 else 0
+		_expect(particles.size() == expected_particles and particles.all(func(p): return p.one_shot),
+			"%d Block against 3 damage emits %d shield particle layers, got %d" % [block, expected_particles, particles.size()])
+		_expect(damage_stars == (1 if hp_lost > 0 else 0), "only damage through Block shows the ordinary impact star")
+		if not particles.is_empty():
+			var burst := particles[0].get_parent() as Node2D
+			_expect(burst.global_position.distance_to(target.get_hit_global_position()) < 1.5,
+				"the shield wave starts on the defending character's contact point")
+			if Settings.reduce_flash:
+				_expect(not burst.get_node("Flash").visible and burst.modulate.a <= 0.65,
+					"Reduce Flashing omits the central flash and dims the remaining shield particles")
+		_expect(labels == [tr("UI_COMBAT_BLOCKED") if hp_lost == 0 else str(hp_lost)],
+			"one result label reports only the outcome of this hit, got %s" % [labels])
+		_expect(target._hud.has_node("BlockBreak") == (block <= 3) and target.block == maxi(0, block - 3),
+			"the HUD breaks only when this hit consumes the last Block")
 		var played: Array[String] = []
 		var index := before
 		while index != AudioManager._sfx_idx:
 			var stream: AudioStream = AudioManager._sfx_players[index].stream
 			played.append(stream.resource_path.get_file().get_basename())
 			index = (index + 1) % AudioManager.SFX_POOL
-		var expected := ["block_hit"] if block > 3 else ["block_break"]
+		var expected := ["block_hit"] if hp_lost == 0 else ["block_break"]
 		if block < 3:
 			expected.append(hurt_sound)
-		_expect(played == expected and target.health == hp - maxi(0, 3 - block),
+		_expect(played == expected and target.health == hp - hp_lost,
 			"%d Block against 3 damage plays %s, got %s" % [block, expected, played])
+	Settings.reduce_flash = previous_reduce_flash
 
 
 func _count_numbers(battle: Node) -> int:

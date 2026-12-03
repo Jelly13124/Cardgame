@@ -8,8 +8,12 @@ const MUZZLE_FLASH_TEX = preload("uid://cubpm0ij26f63")  # res://battle_scene/as
 const BULLET_TEX = preload("uid://bwarkguw2wf6m")  # res://battle_scene/assets/images/fx/gunshot/bullet.png
 const PLAYER_GUNSHOT_WINDUP_SECONDS := 0.22
 const CHARGED_WINDUP_SECONDS := 0.44
-const PLAYER_GUNSHOT_FLASH_SECONDS := 0.16
+## The flare clears while the barrel is still in its discharge pose.
+const PLAYER_GUNSHOT_FLASH_SECONDS := 0.07
 const FLIGHT_SECONDS := 0.16
+## Rightmost painted tip of the 128px tracer, relative to its image centre.
+const BULLET_TIP := Vector2(51.5, 0.0)
+const BULLET_SCALE := 0.42
 
 
 ## May start as the card leaves the queue. The timer follows combat speed, even
@@ -30,6 +34,8 @@ static func play(screen: Node, shooter: Node, target: Node, charged: bool, windu
 		await windup.timeout
 	# The target view can be freed during the wind-up: nothing left to shoot at.
 	if not is_instance_valid(target) or target.is_queued_for_deletion() or not is_instance_valid(screen) or not screen.is_inside_tree():
+		if is_instance_valid(shooter) and shooter.has_method("cancel_attack"):
+			shooter.cancel_attack()
 		return
 	if is_instance_valid(shooter) and shooter.has_method("play_recoil"):
 		shooter.play_recoil()
@@ -41,26 +47,46 @@ static func play(screen: Node, shooter: Node, target: Node, charged: bool, windu
 		direction = shot_vector.normalized()
 
 	AudioManager.play_sfx("gun_fire", -1.5, 0.90 if charged else 1.0, 0.025)
-	var muzzle = _make_fx_sprite(screen, MUZZLE_FLASH_TEX, origin, Vector2(0.62, 0.62))
-	muzzle.rotation = direction.angle()
-	var bullet = _make_fx_sprite(screen, BULLET_TEX, origin + direction * 18.0, Vector2(0.42, 0.42))
+	_flash_muzzle(screen, shooter, origin, direction)
+	var launch := origin + direction * (18.0 + BULLET_TIP.x * BULLET_SCALE)
+	var bullet := _make_fx_sprite(screen, BULLET_TEX, launch, Vector2.ONE * BULLET_SCALE)
+	bullet.offset = -BULLET_TIP
+	if Settings.reduce_flash:
+		bullet.modulate.a = 0.65
 	bullet.rotation = direction.angle()
-	var flash_tween := muzzle.create_tween()
-	flash_tween.tween_property(muzzle, "modulate:a", 0.0, PLAYER_GUNSHOT_FLASH_SECONDS)
-	flash_tween.tween_callback(muzzle.queue_free)
-	var flight = screen.create_tween().set_parallel(true)
-	(
-		flight
-		. tween_property(bullet, "global_position", hit, FLIGHT_SECONDS)
-		. set_trans(Tween.TRANS_QUAD)
-		. set_ease(Tween.EASE_OUT)
-	)
-	flight.tween_property(bullet, "modulate:a", 0.0, FLIGHT_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(
-		Tween.EASE_IN
-	)
+	# A summon, recoil or a change of pose can move the drawn surface in flight.
+	# The tracer's transform follows the painted tip, including on its last frame.
+	var travel := func(progress: float) -> void:
+		if not is_instance_valid(target) or target.is_queued_for_deletion():
+			bullet.hide()
+			return
+		var contact := _hit_position(target)
+		bullet.rotation = (contact - launch).angle()
+		bullet.global_position = launch.lerp(contact, progress)
+	var flight := screen.create_tween()
+	flight.tween_method(travel, 0.0, 1.0, FLIGHT_SECONDS)
 	await flight.finished
 	if is_instance_valid(bullet):
 		bullet.queue_free()
+
+
+static func _flash_muzzle(screen: Node, shooter: Node, origin: Vector2, direction: Vector2) -> void:
+	var muzzle := _make_fx_sprite(screen, MUZZLE_FLASH_TEX, origin, Vector2.ONE * 0.62)
+	# The emitter sits at (12, 64) in the 128 px drawing.
+	muzzle.offset = Vector2(52, 0)
+	muzzle.rotation = direction.angle()
+	muzzle.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var brightness := 0.6 if Settings.reduce_flash else 1.0
+	muzzle.modulate.a = brightness
+	var retract := func(progress: float) -> void:
+		if is_instance_valid(shooter):
+			muzzle.global_position = _muzzle_position(shooter)
+		var closing := smoothstep(0.26, 1.0, progress)
+		muzzle.scale.x = lerpf(0.62, 0.24, closing)
+		muzzle.modulate.a = brightness * (1.0 - closing)
+	var tween := muzzle.create_tween()
+	tween.tween_method(retract, 0.0, 1.0, PLAYER_GUNSHOT_FLASH_SECONDS)
+	tween.tween_callback(muzzle.queue_free)
 
 
 static func _muzzle_position(shooter: Node) -> Vector2:

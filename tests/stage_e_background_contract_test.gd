@@ -13,7 +13,7 @@ const FULLSCREEN_BACKDROPS := [
 	"res://run_system/assets/images/map/wasteland_route_map_pixel_bg.png",
 	"res://run_system/assets/images/ui_v2/shop/shop_background.png",
 	"res://run_system/assets/images/ui_v2/rest/rest_background.png",
-	"res://run_system/assets/images/ui/start_screen/bottlecap_hunter_start_background_1920.png",
+	"res://run_system/assets/images/ui/start_screen/galactic_bureau_dispatch_1920.png",
 	"res://run_system/assets/images/events/backdrops/act_1.png",
 	"res://run_system/assets/images/events/backdrops/act_2.png",
 	"res://run_system/assets/images/events/backdrops/act_3.png",
@@ -51,7 +51,7 @@ func _run() -> void:
 	_expect(battle.contains("ACT_BATTLE_BACKGROUND") and battle.contains("current_act"), "battle chooses a background from the current act")
 	_expect(battle.contains("wasteland_battlefield_act2_city.png") and battle.contains("wasteland_battlefield_act3_radiation.png"), "act 2 and act 3 use named background variants")
 	_expect(map.contains("wasteland_route_map_pixel_bg.png"), "route map uses the quiet 1920x1080 background")
-	_expect(menu.contains("1920") or menu.contains("bottlecap_hunter_start_background.png"), "main menu keeps an explicit full-screen backdrop")
+	_expect(menu.contains("galactic_bureau_dispatch_1920.png"), "main menu uses the full-screen Bureau dispatch backdrop")
 	for path in FULLSCREEN_BACKDROPS:
 		var tex := load(path) as Texture2D
 		_expect(tex != null and tex.get_width() == 1920 and tex.get_height() == 1080, "full-screen backdrop is 1920x1080: %s" % path)

@@ -119,8 +119,8 @@ signal tools_changed
 const GOLD_PER_CELL := 100
 const SCRAP_PER_CELL := 30
 
-## ── Caps (瓶盖) ───────────────────────────────────────────────────────────
-## The run's only currency is the backpack's gold, shown as Caps. Extract or a
+## ── Credit Chips (信用点芯片) ──────────────────────────────────────────────────
+## The run's only currency is the backpack's gold, shown as Scrip. Extract or a
 ## full victory banks it 1:1 into MetaProgress caps (see _settle_backpack); a
 ## death banks nothing, the same rule backpack scrap follows outside safe cells.
 const STARTING_GOLD := 99  # baseline purse every run begins with (Command Center stacks on top)
@@ -637,22 +637,7 @@ func start_new_run(
 	last_battle_node_type = "enemy"
 	generate_map()
 
-	# Base attributes: hero JSON's starting_attributes overrides the default.
-	var attrs: Dictionary = current_hero_data.get("starting_attributes", {})
-	base_attributes = {
-		"strength": int(attrs.get("strength", 0)),
-		"constitution": int(attrs.get("constitution", 0)),
-		"intelligence": int(attrs.get("intelligence", 0)),
-		"luck": int(attrs.get("luck", 0)),
-		"charm": int(attrs.get("charm", 0)),
-	}
-	# Cyber Doctor caps perks → permanent +1 per level to the mapped attribute.
-	# Applied after the hero's starting_attributes baseline, before recompute.
-	for perk_id in MetaProgress.CYBER_DOC_PERKS:
-		var attr := str(MetaProgress.CYBER_DOC_PERKS[perk_id])
-		var lvl := MetaProgress.get_caps_perk_level(perk_id)
-		if lvl > 0 and attr in base_attributes:
-			base_attributes[attr] = int(base_attributes[attr]) + lvl
+	base_attributes = starting_attributes_for(current_hero_data)
 	player_attributes = base_attributes.duplicate()
 	# Fold in any warehouse-loadout gear equipped above: recompute rebuilds
 	# player_attributes from base + equipped affixes and applies the equipment
@@ -1035,26 +1020,38 @@ func _cell_equip_instance(cell: Variant) -> Dictionary:
 	return equip_instance(cell.get("item", {}))
 
 
+## Shared by launch and the ship's live employee preview. Launch requests the
+## baseline only, as recompute_attributes applies the equipped bonuses afterwards.
+func starting_attributes_for(hero: Dictionary, loadout: Dictionary = {}) -> Dictionary:
+	var inherent: Dictionary = hero.get("starting_attributes", {})
+	var bonuses := _equipment_bonuses(loadout)
+	var result := {}
+	for perk_id in MetaProgress.CYBER_DOC_PERKS:
+		var attr: String = MetaProgress.CYBER_DOC_PERKS[perk_id]
+		result[attr] = int(inherent.get(attr, 0)) + MetaProgress.get_caps_perk_level(perk_id) + int(bonuses[attr])
+	return result
+
+
+func _equipment_bonuses(loadout: Dictionary) -> Dictionary:
+	var affixes: Array = []
+	for slot in EQUIPMENT_SLOTS:
+		affixes.append_array(equip_affixes(loadout.get(slot)))
+	return AFFIX_POOL.attribute_totals(affixes)
+
+
 ## Recompute player_attributes = base_attributes + the summed attribute affixes
 ## of every equipped instance. Idempotent (rebuilds from base_attributes each
 ## call). Also refreshes the cached equipment max_hp / crit_pct bonuses. Emits
 ## equipment_changed.
 func recompute_attributes() -> void:
 	var totals: Dictionary = base_attributes.duplicate()
-	var max_hp_bonus := 0
-	var crit_pct_bonus := 0
-	for slot in EQUIPMENT_SLOTS:
-		var inst := equip_instance(equipped_items.get(slot, {}))
-		if inst.is_empty():
-			continue
-		var t: Dictionary = AFFIX_POOL.attribute_totals(equip_affixes(inst))
-		for attr in ["strength", "constitution", "intelligence", "luck", "charm"]:
-			if attr in totals:
-				totals[attr] = int(totals[attr]) + int(t.get(attr, 0))
-		max_hp_bonus += int(t.get("max_hp", 0))
-		crit_pct_bonus += int(t.get("crit_pct", 0))
+	var bonuses := _equipment_bonuses(equipped_items)
+	for attr in MetaProgress.CYBER_DOC_PERKS.values():
+		if attr in totals:
+			totals[attr] = int(totals[attr]) + int(bonuses[attr])
+	var max_hp_bonus := int(bonuses["max_hp"])
 	player_attributes = totals
-	_equipment_crit_pct_bonus = crit_pct_bonus
+	_equipment_crit_pct_bonus = int(bonuses["crit_pct"])
 	# Apply the change in equipment max_hp to the live max-health pool. We track
 	# the previously-applied bonus and adjust by the DELTA so recompute is
 	# idempotent (re-running with the same gear is a no-op) and stacks correctly
@@ -1230,7 +1227,7 @@ func luck_check_chance() -> float:
 ## to inventory. Returns false (no-op) if slot is occupied AND inventory is
 ## full. Caller must show the inventory-full modal before retrying.
 ## Calls recompute_attributes() on success.
-func equip_to_slot(item: Variant, slot: String) -> bool:
+func equip_to_slot(item: Variant, slot: String, source_cell: int = -1) -> bool:
 	if not slot in EQUIPMENT_SLOTS:
 		push_error("equip_to_slot: unknown slot '%s'" % slot)
 		return false
@@ -1256,7 +1253,13 @@ func equip_to_slot(item: Variant, slot: String) -> bool:
 	var prev := equip_instance(equipped_items.get(slot, {}))
 	# Prefer the actual instance sitting in the backpack (it carries the rolled
 	# affixes); fall back to building one from `item` if it's not in the bag.
-	var bag_idx := _find_equip_cell(item_id)
+	var bag_idx := source_cell
+	if bag_idx == -1:
+		bag_idx = _find_equip_cell(item_id)
+	elif bag_idx < 0 or bag_idx >= mini(backpack.size(), effective_backpack_size()):
+		return false
+	elif equip_base(_cell_equip_instance(backpack[bag_idx])) != item_id:
+		return false
 	var to_equip: Dictionary
 	if bag_idx >= 0:
 		to_equip = _cell_equip_instance(backpack[bag_idx])

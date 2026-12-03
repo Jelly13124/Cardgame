@@ -95,13 +95,13 @@ UI_COMBAT_ENEMY_CHARGING,{name} CHARGING...,{name} 蓄力中……
 UI_COMBAT_ENEMY_SUMMONS,{name} SUMMONS REINFORCEMENTS!,{name} 召唤了援军！
 UI_COMBAT_ENEMY_BUFFS_SELF,{name} EMPOWERS ITSELF (+{status})!,{name} 强化了自身（+{status}）！
 UI_COMBAT_LOSE_HP,Lose {n} HP,失去 {n} 生命
-UI_COMBAT_LOSE_GOLD,Lose {n} Caps,失去 {n} 瓶盖
+UI_COMBAT_LOSE_GOLD,Lose {n} Credits,失去 {n} 信用点
 UI_COMBAT_DOUBLE_STRENGTH,STRENGTH DOUBLED!,力量翻倍！
 UI_COMBAT_STATUS_METALLICIZE,Plating,镀装
 UI_COMBAT_STATUS_METALLICIZE_DESC,At the start of your turn gain Block equal to stacks. Persistent.,每回合开始获得等同层数的格挡。持续。
 UI_COMBAT_STATUS_FEEL_NO_PAIN,Numb,镇痛
 UI_COMBAT_STATUS_FEEL_NO_PAIN_DESC,Whenever a card is Exhausted gain Block equal to stacks. Persistent.,每当一张牌被消耗时获得等同层数的格挡。持续。
-UI_COMBAT_WEALTHY,💰 +{n} Caps,💰 +{n} 瓶盖
+UI_COMBAT_WEALTHY,+{n} Credits,+{n} 信用点
 UI_COMBAT_HEAL,💚 +{n} HP,💚 +{n} 生命
 UI_COMBAT_FLEE,{name} flees!,{name} 逃跑了！
 UI_COMBAT_BLOCKED,BLOCKED,格挡

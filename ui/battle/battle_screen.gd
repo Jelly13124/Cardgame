@@ -43,6 +43,8 @@ var targeting_arrow: Node2D = null
 var hovered_unit: Node = null
 var _aim_start := Vector2.ZERO
 var _aim_dragged := false
+var _sole_target_at_start: Node
+var _lost_target_at := Vector2.INF
 const AIM_DRAG_DISTANCE := 18.0
 @onready var _play_zone = $CardManager/CardPlayZone
 var _polarity_badge: Label = null  # H5: lazily-created HUD badge for yin/yang hero polarity
@@ -69,6 +71,7 @@ const CARD_ANIMATOR_SCRIPT = preload("uid://co0n3ou8saknv")  # res://ui/battle/c
 const DISCOVER_MODAL = preload("uid://keeeggdto42o")  # res://ui/battle/discover_modal.gd
 const TOOL_USE_CONFIRM = preload("uid://dihe3sjaxh16")  # res://ui/battle/tool_use_confirm.gd
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
+const HUD = preload("uid://bce7d8t1gx9nr")  # res://ui/common/theme/bureau_hud.gd
 # NOTE: map_scene + home_base_scene are loaded lazily at the call site
 # (not preloaded) because doing so would create a cyclic dep
 # (map → battle → map) and the editor's static analysis chokes.
@@ -127,7 +130,7 @@ func _ready():
 	card_animator.setup(self)
 	add_child(card_animator)
 
-	# Apply textured wasteland button skin to the End Round button.
+	# Style the native end-turn control.
 	if end_round_button:
 		_style_end_round_button()
 
@@ -187,7 +190,7 @@ func _apply_backdrop_veil(background: CanvasItem) -> void:
 
 ## Shared visual feedback leaves the native input rectangle and label independent.
 func _style_end_round_button() -> void:
-	T.apply_end_turn_button(end_round_button)
+	T.apply_end_turn_button(end_round_button, HUD.font())
 
 
 ## Show the first-battle tip sequence until the player actually finishes it.
@@ -271,6 +274,8 @@ func _input(event: InputEvent) -> void:
 	if not is_targeting:
 		return
 	if event is InputEventMouseMotion and targeting_card:
+		if event.position.distance_to(_lost_target_at) >= AIM_DRAG_DISTANCE:
+			_lost_target_at = Vector2.INF
 		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and event.position.distance_to(_aim_start) >= AIM_DRAG_DISTANCE:
 			_aim_dragged = true
 		return
@@ -279,6 +284,9 @@ func _input(event: InputEvent) -> void:
 	if event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		_cancel_active_targeting()
 	elif event.button_index == MOUSE_BUTTON_LEFT:
+		if $TopBarLayer/TopBar.get_global_rect().has_point(event.position):
+			_cancel_active_targeting()
+			return  # The rail receives this click through its normal GUI controls.
 		if _is_tool_targeting():
 			if not event.pressed:
 				return
@@ -714,24 +722,25 @@ func _set_pile_count(pile: Node, n: int) -> void:
 	if lbl == null:
 		lbl = Label.new()
 		lbl.name = "CountLabel"
-		# Attach the count to the compact glyph instead of leaving a large floating
-		# numeral where the old full-size card stack used to be.
-		var pile_icon := pile.get_node_or_null("PileIcon") as Control
-		var icon_left := pile_icon.offset_left if pile_icon else 40.0
-		var icon_right := pile_icon.offset_right if pile_icon else 120.0
+		var icon := pile.get_node("PileIcon") as TextureRect
+		# The top card sits slightly inboard on each mirrored stack.
+		var inset := 3.0 if icon.flip_h else -3.0
 		lbl.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-		lbl.offset_left = icon_left
-		lbl.offset_top = -138.0
-		lbl.offset_right = icon_right
-		lbl.offset_bottom = -102.0
+		lbl.offset_left = icon.offset_left + inset
+		lbl.offset_right = icon.offset_right + inset
+		lbl.offset_top = icon.offset_top
+		lbl.offset_bottom = icon.offset_bottom
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.z_index = 30
-		# STS2 pile counts: 26, outline 12 (2026-11-29).
-		T.game_text(lbl, 26, T.GAME_TEXT, T.GAME_TEXT_OUTLINE, 12)
+		lbl.add_theme_font_override("font", T.combat_font(700))
+		T.game_text(lbl, 36, Color("#fff3d7"), Color("#64352c"), 4, false)
 		pile.add_child(lbl)
 	lbl.text = str(n)
+	var font := lbl.get_theme_font("font")
+	var width := font.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x
+	lbl.add_theme_font_size_override("font_size", mini(36, floori(36 * 38.0 / maxf(width, 1.0))))
 
 
 # ── Exhaust pile (hidden): exhausted cards collect here instead of vanishing.
@@ -855,6 +864,7 @@ func spawn_enemy_view(creature: Object) -> Node:
 func layout_creatures() -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
+	COMBAT_FX.stop_punch(self)
 	var views: Array = []
 	var widths: Array = []
 	# Only living enemies take a spot: a dying view stays where it was hit.
@@ -882,6 +892,9 @@ func _on_card_played(card: RefCounted) -> void:
 
 ## Per-kill gold, scaled by toughness (elites pay double), and the bounty event.
 func _on_enemy_died(enemy: RefCounted) -> void:
+	if is_instance_valid(targeting_card) and is_instance_valid(hovered_unit) and hovered_unit.creature == enemy:
+		# The survivor may move into this exact spot when the dying enemy leaves.
+		_lost_target_at = get_viewport().get_mouse_position()
 	var kill_gold := clampi(2 + enemy.max_health / 30, 1, 9)
 	if enemy.is_elite:
 		kill_gold *= 2
@@ -1111,6 +1124,7 @@ func start_spell_targeting(card: Control) -> void:
 	targeting_card = card
 	_aim_start = get_viewport().get_mouse_position()
 	_aim_dragged = false
+	_sole_target_at_start = sole_alive_enemy()
 
 	if not targeting_arrow:
 		targeting_arrow = TARGETING_ARROW_SCRIPT.new()
@@ -1151,6 +1165,8 @@ func _clear_targeting_visuals() -> void:
 	if is_instance_valid(targeting_card):
 		targeting_card.set_preview_target(null)
 	targeting_card = null
+	_sole_target_at_start = null
+	_lost_target_at = Vector2.INF
 	if targeting_arrow:
 		targeting_arrow.stop()
 		targeting_arrow.queue_free()
@@ -1158,9 +1174,13 @@ func _clear_targeting_visuals() -> void:
 
 
 func _aim_target_at(point: Vector2) -> Node:
+	if point.distance_to(_lost_target_at) < AIM_DRAG_DISTANCE:
+		return null
 	var target := _get_unit_at_position(point)
-	if target == null and is_instance_valid(targeting_card) and _play_zone.contains_pointer(point) and not _over_hand(point):
-		target = _sole_alive_enemy()
+	# An open-field drop is a shortcut for the one enemy the player started aiming at.
+	if target == null and is_instance_valid(_sole_target_at_start) and _play_zone.contains_pointer(point) and not _over_hand(point):
+		if _sole_target_at_start == sole_alive_enemy():
+			target = _sole_target_at_start
 	return target
 
 

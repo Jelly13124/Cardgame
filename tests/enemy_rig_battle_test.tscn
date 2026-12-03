@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://bf8ccv2e2yk8p"]
+
+[ext_resource type="Script" uid="uid://bw8cy65e51rm3" path="res://tests/enemy_rig_battle_test.gd" id="1"]
+
+[node name="EnemyRigBattleTest" type="Node"]
+script = ExtResource("1")

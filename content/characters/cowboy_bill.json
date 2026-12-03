@@ -27,7 +27,7 @@
     "luck": 0,
     "charm": 0
   },
-  "description": "A circuit-damaged robot with one surviving memory: an old western. Bill insists he is human, and the frontier seems willing to play along.",
+  "description": "Bill was the robot star of the company's westerns. A glimpse of his hat on a poster used to sell out a theater. When the audiences stopped coming, the company sent him to fight in Rust Town.",
   "exclusive_cards": [
     "piston_jab",
     "load_up",

@@ -5,26 +5,16 @@ extends VBoxContainer
 ## the price button. The price turns red when the player cannot afford it; a
 ## sold slot shows SOLD. It follows its entry's signals and gold changes.
 
+const FC = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
 const MODEL_ID = preload("uid://ddtqasxna3kbq")  # res://core/content/model_id.gd
 const CARD_ENTRY = preload("uid://c4olkv36j1puq")  # res://core/run/merchant/merchant_card_entry.gd
 const RELIC_ENTRY = preload("uid://w22svgh4s36c")  # res://core/run/merchant/merchant_relic_entry.gd
 
-const PRICE := Color(1.0, 0.84, 0.18)
-## STS2 NMerchantSlot: the price is a bare coin and number lying on the rug
-## (54 px coin, 39 px digits, 15 px ink outline), no tag or plate behind it.
-const PRICE_INK := Color(0.08, 0.04, 0.02, 0.96)
-const PRICE_SHORT := Color(1.0, 0.36, 0.30)
-const SALE := Color(0.42, 0.92, 0.48)
-const TOOL_ACCENT := Color(0.38, 0.80, 0.93)
-const RELIC_ACCENT := Color(0.84, 0.68, 0.33)
-## Cards on the rug, near STS2's 0.65x of its 300x422 card (about 195 px wide).
+const PRICE := FC.INK
+const PRICE_SHORT := Color("#992d32")
+const SALE := Color("#155b43")
 const CARD_SCALE := 0.95
-const RARITY_COLORS := {
-	"common": Color(0.85, 0.85, 0.85),
-	"uncommon": Color(0.45, 0.8, 1.0),
-	"rare": Color(1.0, 0.85, 0.35),
-}
 
 var entry
 var buy_button: Button
@@ -32,7 +22,6 @@ var sale_tag: Label
 ## The card view, relic or tool icon; hidden once sold.
 var goods: Control
 var _card_factory: Node
-var _accent := PRICE
 var _shown_card_id := ""
 var _price_content: Control
 var _price_label: Label
@@ -48,46 +37,36 @@ static func create(p_entry, card_factory: Node = null) -> VBoxContainer:
 
 
 func _build() -> void:
-	alignment = BoxContainer.ALIGNMENT_CENTER
+	alignment = BoxContainer.ALIGNMENT_CENTER if entry is CARD_ENTRY else BoxContainer.ALIGNMENT_END
 	add_theme_constant_override("separation", 5)
 	sale_tag = Label.new()
 	sale_tag.name = "SaleTag"
 	sale_tag.text = tr("UI_SHOP_SALE")
 	sale_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sale_tag.add_theme_font_override("font", T.display_font(700))
-	sale_tag.add_theme_font_size_override("font_size", 18)
+	sale_tag.add_theme_font_size_override("font_size", 22)
 	sale_tag.add_theme_color_override("font_color", SALE)
-	sale_tag.add_theme_color_override("font_outline_color", PRICE_INK)
-	sale_tag.add_theme_constant_override("outline_size", 8)
+	sale_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sale_tag.add_theme_constant_override("outline_size", 0)
 	add_child(sale_tag)
 
 	buy_button = Button.new()
 	buy_button.name = "BuyButton"
-	buy_button.focus_mode = Control.FOCUS_NONE
+	buy_button.focus_mode = Control.FOCUS_ALL
 	buy_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	buy_button.add_theme_font_override("font", T.display_font(650))
-	buy_button.add_theme_font_size_override("font_size", 18)
+	buy_button.add_theme_font_size_override("font_size", 22)
 	if entry is CARD_ENTRY:
 		_build_card()
 	elif entry is RELIC_ENTRY:
 		_build_relic()
 	else:
 		_build_tool()
-	style_price_plain(buy_button)
-	_price_content = T.centered_currency_button_content(buy_button, 0, "caps", 39, 54, true, 4)
+	style_price(buy_button)
+	_price_content = T.centered_currency_button_content(buy_button, 0, "caps", 32, 39, true, 6)
 	_price_content.name = "PriceContent"
-	if _price_content.get_child_count() > 0:
-		var price_row := _price_content.get_child(0)
-		if price_row is HBoxContainer:
-			_price_label = price_row.get_meta("amount_label", null) as Label
-	if _price_label != null:
-		_price_label.add_theme_font_override("font", T.display_font(700))
-		_price_label.add_theme_font_size_override("font_size", 39)
-		_price_label.add_theme_color_override("font_outline_color", PRICE_INK)
-		_price_label.add_theme_constant_override("outline_size", 15)
-	# Keep the semantic price on the native button for accessibility and existing
-	# callers; the shared icon+amount child is the visible treatment.
-	buy_button.add_theme_color_override("font_color", Color(0, 0, 0, 0))
+	FC.currency_art(_price_content, "caps", 32, 39)
+	_price_label = _price_content.get_child(0).get_meta("amount_label") as Label
 	buy_button.pressed.connect(func(): entry.try_purchase())
 	add_child(buy_button)
 
@@ -112,7 +91,6 @@ func _build_card() -> void:
 	holder.custom_minimum_size = Vector2(CARD_SCALE * 208.0 + 4.0, CARD_SCALE * 286.0 + 4.0)
 	add_child(holder)
 	goods = holder
-	_accent = RARITY_COLORS.get(entry.rarity, PRICE)
 	buy_button.custom_minimum_size = Vector2(154, 58)
 	holder.mouse_entered.connect(func(): _hover(holder, Vector2(1.04, 1.04)))
 	holder.mouse_exited.connect(func(): _hover(holder, Vector2.ONE))
@@ -132,11 +110,21 @@ func _show_card() -> void:
 	if card.get_parent():
 		card.get_parent().remove_child(card)
 	card.can_be_interacted_with = false
+	card.suppress_playable_glow = true
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.position = Vector2(2, 2)
 	card.pivot_offset = Vector2.ZERO
 	card.scale = Vector2.ONE * CARD_SCALE
+	card.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
 	goods.add_child(card)
+	_bind_card_description.call_deferred(card)
+
+
+func _bind_card_description(card) -> void:
+	if is_instance_valid(card) and card.is_inside_tree() and entry.is_stocked():
+		var copy := "%s\n%s" % [card.name_label.text, card.desc_label.get_parsed_text()]
+		Tooltip.bind_hover(goods, copy)
+		Tooltip.bind_hover(buy_button, copy)
 
 
 func _build_relic() -> void:
@@ -154,7 +142,6 @@ func _build_relic() -> void:
 	icon.pressed.connect(func(): entry.try_purchase())
 	add_child(icon)
 	goods = icon
-	_accent = RELIC_ACCENT
 	buy_button.custom_minimum_size = Vector2(140, 58)
 
 
@@ -167,7 +154,6 @@ func _build_tool() -> void:
 	icon.pressed.connect(func(): entry.try_purchase())
 	add_child(icon)
 	goods = icon
-	_accent = TOOL_ACCENT
 	buy_button.custom_minimum_size = Vector2(120, 58)
 
 
@@ -198,11 +184,13 @@ func refresh() -> void:
 		goods.modulate.a = 1.0 if stocked else 0.0
 	buy_button.disabled = not stocked
 	if not stocked:
+		Tooltip.bind_hover(buy_button, "")
+		if entry is CARD_ENTRY:
+			Tooltip.bind_hover(goods, "")
 		buy_button.text = tr("UI_SHOP_SOLD")
-		buy_button.add_theme_color_override("font_color", T.TEXT_MAIN)
-		buy_button.add_theme_color_override("font_disabled_color", T.TEXT_MAIN)
-		buy_button.add_theme_color_override("font_outline_color", PRICE_INK)
-		buy_button.add_theme_constant_override("outline_size", 10)
+		buy_button.add_theme_color_override("font_color", FC.SOFT)
+		buy_button.add_theme_color_override("font_disabled_color", FC.SOFT)
+		buy_button.add_theme_constant_override("outline_size", 0)
 		if _price_content != null:
 			_price_content.visible = false
 		return
@@ -237,13 +225,15 @@ static func price_color(affordable: bool, on_sale := false) -> Color:
 	return SALE if on_sale else PRICE
 
 
-## The price button draws nothing itself; only its coin and number show.
-static func style_price_plain(button: Button) -> void:
-	for state in ["normal", "hover", "pressed", "disabled", "focus"]:  # bare-ok: theme state
-		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+## Localized accessible text stays on the native key beneath the icon and amount.
+static func style_price(button: Button) -> void:
+	FC.button(button, FC.WHITE, 23)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		button.add_theme_color_override(state, Color.TRANSPARENT)
+	button.add_theme_stylebox_override("hover", FC.plate(FC.MINT, 12, 3))
 
 
-## Relics and tools lie straight on the rug with no plate (STS2 NMerchantRelic).
+## Relics and tools lie on the counter with no plate (STS2 NMerchantRelic).
 static func style_bare(button: Button) -> void:
 	for state in ["normal", "hover", "pressed", "disabled", "focus"]:  # bare-ok: theme state
 		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())

@@ -9,7 +9,7 @@ Light conventions for UI scripts. UI is currently the messiest part of the codeb
 | Concern | Files |
 |---|---|
 | Battle HUD (HP bar, block badge, status badges) | `ui/battle/character_hud.gd` |
-| Shared top bar (HP/XP bars, gold/act chips, relic shelf) | `ui/common/run_top_bar.gd` |
+| Shared top bar (HP/XP bars, Credits/act chips, relic shelf) | `ui/common/run_top_bar.gd` |
 | Battle top-bar host (settings/pause menu only) | `ui/battle/battle_top_bar.gd` |
 | Battle notifications + pile viewer + inspect overlay | `ui/battle/battle_ui_manager.gd` |
 | Act map view (scroll, layout, dashed paths, legend) | `ui/map/node_map_view.gd` |
@@ -25,7 +25,7 @@ Light conventions for UI scripts. UI is currently the messiest part of the codeb
 
 ## ✅ Active rules
 
-Combat controls and feedback follow the verified STS2 behavior unless the owner specifies a change. When aiming a card, show target-dependent damage on the card face. The target's shield and health bar show current values and update when the hit resolves.
+Combat controls and feedback follow the verified STS2 behavior unless the owner specifies a change. When aiming a card, show target-dependent damage on the card face. The target's shield and health bar show current values and update when the hit resolves. The 250 × 16 HP gauge has a permanent inked housing and a recessed 240 × 10 opening. Current HP and the orange loss trail clip across that same opening, five pixels in from the ends and three from the top. The face is light above and shaded below, and the empty well stays dark. The fill is red (#F1373E) at zero Block and steel blue (#3B6FA3) with an icy rim while guarded. HP and Block use 24 px Kreon Bold with 1 px glyph spacing. HP and its number change together, with an orange loss trail holding for one second before receding over one second. First Block fades in from above over half a second. When Block reaches zero the badge splits. The badge and enemy intent share the illustrated shield in `combat/intents/block.png`. The badge counts remaining Block, and the overhead number counts the enemy’s next gain.
 
 ### 1. All shared visual styling goes through the shared theme script
 ```gdscript
@@ -84,7 +84,11 @@ Almost every shared kit surface is cream paper (`#e8d6b0`). That includes
   (`run_system/assets/images/ui/kit/button_secondary_base.png`, ink rim) with `PANEL_INK` text, `PANEL_HEADER` on
   hover and `PANEL_INK_SOFT` when disabled. `kit_box("button_secondary_*")`,
   `ll_button_olive()` and the legacy skins all resolve to this plate.
-- The main menu entries are ship console keys (owner, 2026-11-28): New Game is the yellow key, the other entries are mint keys (`ui/menus/main_menu.gd`). The corner language and settings buttons are yellow ship plaques like the ship top bar's gear.
+- The dispatch title screen has four navy ship keys with mint lettering. New Game's
+  whole cap turns yellow with dark lettering on hover or visible keyboard focus.
+  Continue uses a grey cap when no save exists. Contact Us and How to Play sit
+  together at the bottom right. New Game opens the slot picker with Manage Saves.
+  Settings opens the shared two-column panel with language selection.
 - Do not override a secondary button's font colour with a light colour. Rust or tinted
   primary-style buttons keep light text.
 - A close button is always `T.ll_close_button(px)`. It shows the white × glyph
@@ -92,7 +96,7 @@ Almost every shared kit surface is cream paper (`#e8d6b0`). That includes
   text × only when the glyph is missing.
 
 ### 6. Small UI icons come from SVG source
-The icons for the top bar, main menu, currency, card reward, piles, lock,
+The icons for the top bar, currency, card reward, piles, lock,
 close and the settings slider knob (`slider_knob`) are drawn in code in `tools/svg_icons/gen.py`. Map node icons
 (`run_system/assets/images/map/nodes/`) are not: the owner kept their hand-drawn art
 (2026-11-25), so do not add them to the manifest.
@@ -115,13 +119,18 @@ every `intent_*` target, like the scrap icon and the room tabs.
   The exact commands are in the script's docstring.
 - **Do not hand-edit those PNGs, and do not ask Codex to redraw them.** The list of
   targets is `MANIFEST` in `gen.py`.
-- **Console key caps (2026-11-27):** `ship_kit.py` also draws the key caps at their exact
-  size: the bridge's `ship/ui/console_depart.png` and `console_key.png`, and the title
-  menu's `console_menu_primary.png` and `console_menu.png` (2026-11-28).
+- **Console key caps.** `ship_kit.py` draws the flat faces and shaded sides.
+  The four bridge keys project toward the same point above the console and share
+  a front edge. The title's primary texture is its illuminated face.
   `ui/common/ship_console_key.gd` builds the key for both screens: a dark socket and a
   cap that is lifted at rest, higher on hover, sunk on press and springs back on release.
-  A disabled key sits sunk and greyed. All ship UI is Claude's (see the art split in
-  `AGENTS.md`).
+  A disabled key sits sunk and greyed.
+- **Bureau terminals (2026-11-30).** The ship navigation and the field HUD use
+  `ui/common/theme/bureau_hud.gd`. Their navy rail, mint edge and controls, yellow
+  Credit chip, typeface and gear position carry between the ship and planet.
+  The run rail occupies 80 logical pixels. Its transparent relic shelf brings the
+  reserved height to 132. Keep room and employee controls separate from the paintings.
+  The HUD atlas is generated by `tools/svg_icons/bureau_hud.py` via `gen.py`.
 - **Exception (owner, 2026-11-27):** the scrap currency icon
   (`home/currency/scrap.png`) and the five ship room tabs (`ship/ui/tab_*.png`) looked
   crooked up close. Codex redraws them (handoff section L), and `gen.py` drops them from
@@ -132,7 +141,7 @@ every `intent_*` target, like the scrap icon and the room tabs.
   sizes and patch margins). `home_base_scene.gd` and the title screen `main_menu.gd`
   (2026-11-28) set `T.kit_skin = "ship"` while they are in the tree, so every panel and
   button built there uses them; planet screens keep `ui/kit/`. Windows opened as part of a ship room set `ship_room = true` and hide the
-  close button, Caps and title that the ship top bar already shows; they also stay below
+  close button, Credits and title that the ship top bar already shows; they also stay below
   the top bar (height capped, drag clamped) and scroll if their content is taller.
 - **Section headers on light panels** use `T.panel_header()`, not `T.PANEL_HEADER`, in base
   screens and windows: rust on paper, deep teal `T.SHIP_PANEL_HEADER` while the ship skin

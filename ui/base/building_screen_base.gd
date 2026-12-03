@@ -11,6 +11,8 @@ const BUILDING_UPGRADE_POPOVER = preload(
 	"uid://c12ycj00td76a"  # res://ui/base/building_upgrade_popover.gd
 )
 
+const FC = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
+
 var building_id := ""
 var on_close: Callable = Callable()
 var accent := Color(0.86, 0.78, 0.52)
@@ -35,7 +37,7 @@ const _BADGE_DIR := "res://run_system/assets/images/home/base_hud/"
 const _BG_DIR := "res://run_system/assets/images/buildings/"
 const _MARKET_INTERIOR_BG := "res://run_system/assets/images/ui/market/market_interior_bg.png"
 const _TOPBAR_SIDE_WIDTH := 330.0
-const _POPOVER_SIZE := Vector2(384, 288)
+const _POPOVER_SIZE := BUILDING_UPGRADE_POPOVER.POPUP_SIZE
 const _POPOVER_POINTER_X := 88.0
 
 # Shared building-content tokens retained for the concrete screen subclasses.
@@ -78,6 +80,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build() -> void:
 	_add_scene_background()
+	if ship_mode and building_id in ["market", "clinic"]:
+		_build_facility()
+		return
 
 	var outer := MarginContainer.new()
 	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -139,6 +144,47 @@ func _build() -> void:
 	content_margin.add_child(_content_box)
 
 	_build_content(_content_box)
+
+
+## The clinic's control deck occupies the left half. The shop reserves the
+## left quarter for its clerk and puts both shelves and the exchange on the right.
+func _build_facility() -> void:
+	var outer := MarginContainer.new()
+	outer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	outer.add_theme_constant_override("margin_left", 58 if building_id == "clinic" else 22)
+	outer.add_theme_constant_override("margin_right", 28)
+	outer.add_theme_constant_override("margin_top", int(S.BAR_HEIGHT) + 20)
+	outer.add_theme_constant_override("margin_bottom", 16 if building_id == "market" else 28)
+	add_child(outer)
+	_services_scroll = ScrollContainer.new()
+	_services_scroll.name = "BuildingServicesScroll"
+	_services_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(_services_scroll)
+	_content_box = VBoxContainer.new()
+	_content_box.name = "BuildingServicesContent"
+	_content_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_services_scroll.add_child(_content_box)
+	_build_content(_content_box)
+
+	# This tier control belongs to the board's header. Keeping it outside the
+	# scrolling services also leaves the direct T0 unlock route interactive.
+	var head := Control.new()
+	head.name = "BuildingTopBar"
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(head)
+	_upgrade_button = Button.new()
+	_upgrade_button.name = "BuildingUpgradeButton"
+	_upgrade_button.pressed.connect(_toggle_upgrade_popover)
+	FC.button(_upgrade_button, FC.MINT, 26)
+	FC.tier_style(_upgrade_button)
+	head.add_child(_upgrade_button)
+	var place := func():
+		var is_clinic := building_id == "clinic"
+		head.position = Vector2(minf(1036.0, size.x * 0.535) - 240, S.BAR_HEIGHT + 43) if is_clinic else Vector2(28, S.BAR_HEIGHT + 22)
+		_upgrade_button.size = Vector2(220, 58)
+	resized.connect(place)
+	place.call()
 
 
 func _build_top_bar() -> Control:
@@ -263,6 +309,8 @@ func _add_scene_background() -> void:
 	if ResourceLoader.exists(bg_path):
 		var bg := TextureRect.new()
 		bg.texture = load(bg_path)
+		if ship_mode and building_id == "clinic":
+			bg.name = "ClinicCyberDoctorArt"  # The clone technician is painted inside the chamber.
 		bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -289,7 +337,7 @@ func _add_scene_background() -> void:
 	# behind the room panels instead of glaring.
 	var veil := 0.0 if building_id == "market" else 0.16
 	if ship_mode:
-		veil = S.ROOM_VEIL
+		veil = 0.0 if building_id in ["market", "clinic"] else S.ROOM_VEIL
 	shade.color = Color(0.02, 0.05, 0.05, veil)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -387,6 +435,12 @@ func _refresh() -> void:
 		_services_scroll.visible = tier > 0 or not has_building()
 	if is_instance_valid(_upgrade_button):
 		var maxed := tier >= MetaProgress.MAX_BUILDING_TIER
+		if ship_mode and building_id in ["market", "clinic"]:
+			_upgrade_button.text = "%s T%d%s" % [room_title, tier, "" if maxed else "  ↑"]
+			_upgrade_button.disabled = maxed
+			_upgrade_button.modulate = Color.WHITE
+			Tooltip.bind_hover(_upgrade_button, tr("UI_BUILD_MAX") if maxed else _local_text("升级", "Upgrade"))
+			return
 		_upgrade_button.disabled = maxed
 		_upgrade_button.modulate = Color.WHITE if not maxed else Color(0.58, 0.58, 0.58, 0.88)
 		Tooltip.bind_hover(_upgrade_button, tr("UI_BUILD_MAX") if maxed else "")

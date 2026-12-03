@@ -11,6 +11,8 @@ edges (nine-slices stretch), no wear.
 Called by gen.py. To refresh only these files, run the rasteriser with --preview <dir>
 and copy the shipkit__*.png outputs into kit_ship/ (the other icons stay untouched).
 """
+from math import dist
+
 from gen import INK, OUT
 
 PANEL = "#b9c4bf"
@@ -87,39 +89,92 @@ def build():
 # drawn here and the room painting only shows the console). Exact size, no
 # nine-slice; the game moves them down on press and writes on them.
 CONSOLE_DIR = "res://run_system/assets/images/ship/ui/"
+KEY_GLYPHS = {
+    "bridge_staff": '<circle cx="32" cy="20" r="11"/><path d="M6 54 Q7 34 22 33 Q32 40 42 33 Q57 35 58 54 Q32 61 6 54Z"/>',
+    "bridge_cards": '<path d="M5 19 L27 9 Q30 8 31 12 L44 44 Q45 47 42 48 L20 57 Q17 58 16 55 L3 24 Q2 21 5 19Z"/><path d="M36 10 L54 14 Q58 15 57 19 L51 47 Q50 50 46 49 L45 48 Q48 45 46 40Z"/>',
+}
+MENU_GLYPHS = {
+    "menu_contact": "M6 14 H58 V51 H6 Z M7 16 L32 35 L57 16",
+    "menu_manual": "M32 16 Q20 7 5 12 V52 Q18 46 32 54 Q46 46 59 52 V12 Q44 7 32 16 Z M32 16 V52",
+}
 CONSOLE_SPECS = {
-    # name: (w, h, radius, face, shade, front band, highlight y, highlight width)
-    "console_depart": (540, 210, 40, "#f2cf45", "#c9a12b", 16, 12, 7),
-    "console_key": (220, 170, 30, "#8fd9a8", "#5fae80", 16, 12, 7),
-    # Title-screen menu keys (owner, 2026-11-28: the title menu uses the ship look):
-    # New Game is the yellow key, the other entries are mint keys.
-    "console_menu_primary": (380, 80, 22, "#f2cf45", "#c9a12b", 12, 10, 5),
-    "console_menu": (380, 80, 22, "#8fd9a8", "#5fae80", 12, 10, 5),
-    # an unavailable entry (Continue without a save): the key with its light off
-    "console_menu_off": (380, 80, 22, "#b9c1bd", "#8e9592", 12, 10, 5),
+    # Width, height and position on the 1920 x 1080 bridge deck (ShipTheme).
+    "console_command": (503, 96, 146, 939, "#536181", "#353f5b"),
+    "console_depart": (548, 111, 686, 924, "#ffc850", "#bd8333"),
+    "console_key": (237, 96, 1271, 939, "#84ddc3", "#469c92"),
+    "console_gallery": (239, 96, 1535, 939, "#84ddc3", "#469c92"),
+}
+
+DISPATCH_KEYS = {
+    # The primary face is used only while interacting with New Game.
+    "console_menu": (432, 82, "#283750", "#202a40", "#56657c"),
+    "console_menu_primary": (432, 82, "#ffca50", "#c08a38", "#2a3343"),
+    "console_menu_off": (432, 82, "#272e42", "#252b3d", "#404859"),
+    "console_utility": (202, 56, "#202e43", "#182334", "#576e78"),
+    "console_menu_mint": (432, 82, "#9be5d2", "#64ac99", "#26384a"),
+    "console_utility_mint": (202, 56, "#9be5d2", "#64ac99", "#26384a"),
 }
 
 
-def _cap(w, h, r, face, shade, front, hi_y, hi_w):
-    """A key cap: ink body, a darker front band (the cap's thickness) and the
-    face on top, plus one soft highlight stroke along the top-left."""
-    b = 5
-    return (
-        _rrect(1, 1, w - 2, h - 2, r, INK)
-        + _rrect(b, b, w - 2 * b, h - 2 * b, r - b, shade)
-        + _rrect(b, b, w - 2 * b, h - 2 * b - front, r - b, face)
-        + f'<path d="M{r + 6},{b + hi_y} H{w * 0.45:.0f}" stroke="#ffffff" stroke-opacity="0.45" '
-          f'stroke-width="{hi_w}" stroke-linecap="round" fill="none"/>'
-    )
+def _key_layers(points, radius, face, shade, edge, thickness):
+    segments = []
+    for i, point in enumerate(points):
+        def towards(neighbour):
+            amount = min(.4, radius / dist(point, neighbour))
+            return " ".join(f"{a + (b-a)*amount:.2f}" for a, b in zip(point, neighbour))
+        before = towards(points[i-1])
+        after = towards(points[(i+1) % len(points)])
+        segments.append(f'{"M" if i == 0 else "L"}{before} Q{point[0]:.2f} {point[1]:.2f} {after}')
+    path = " ".join(segments) + " Z"
+    return (f'<path d="{path}" transform="translate(0 {thickness})" fill="{shade}" stroke="#141b2d" stroke-width="4"/>'
+            f'<path d="{path}" fill="{face}" stroke="{edge}" stroke-width="3"/>')
+
+
+def _cap(w, h, x, y, face, shade):
+    # Project each near corner toward the same point in the bridge window. Keep
+    # both ends of each edge inside the texture even on the outermost keys.
+    far_y, near_y = 8, h - 11
+    t = (near_y - far_y) / (y + near_y - 145)
+    center = 960 - x
+    left = max(5, (5 - center*t) / (1-t))
+    right = min(w-5, (w-5 - center*t) / (1-t))
+    points = [(left + (center-left)*t, far_y), (right + (center-right)*t, far_y),
+              (right, near_y), (left, near_y)]
+    return _key_layers(points, 12, face, shade, "#192637", 7)
+
+
+def _dispatch_key(w, h, face, shade, edge):
+    slant = 9 if w < 300 else 15
+    points = [(slant+4, 5), (w-4, 5), (w-slant-4, h-9), (4, h-9)]
+    return _key_layers(points, 5, face, shade, edge, 4 if w < 300 else 6)
 
 
 def build_console():
+    for name, paths in KEY_GLYPHS.items():
+        _svg(name, 64, 64, f'<g fill="#17253c">{paths}</g>')
+    for name, path in MENU_GLYPHS.items():
+        _svg(name, 64, 64, f'<path d="{path}" fill="none" stroke="#bde0d6" stroke-width="5" stroke-linejoin="round"/>')
     for name, spec in CONSOLE_SPECS.items():
         _svg(name, spec[0], spec[1], _cap(*spec))
+    # Flush trapezoidal display glass; the status light belongs to the live UI.
+    body = (
+        '<path d="M75 4 H789 Q811 4 817 22 L859 124 Q865 143 842 144 H23 '
+        'Q3 144 9 125 L47 24 Q53 4 75 4Z" fill="#71789a" stroke="#171e37" stroke-width="5"/>'
+        '<path d="M78 12 H786 Q804 12 809 28 L845 120 Q849 132 835 132 H29 '
+        'Q17 132 22 120 L56 30 Q62 12 78 12Z" fill="#18283e" stroke="#303c5b" stroke-width="3"/>'
+    )
+    _svg("bridge_display", 866, 148, body)
+    for name, spec in DISPATCH_KEYS.items():
+        _svg(name, spec[0], spec[1], _dispatch_key(*spec))
 
 
 def manifest():
     out = {f"shipkit_{n}": [[TARGET_DIR + f"{n}.png", w, h]] for n, (w, h) in SPECS.items()}
     for n, (w, h, *_rest) in CONSOLE_SPECS.items():
         out[f"shipkit_{n}"] = [[CONSOLE_DIR + f"{n}.png", w, h]]
+    out["shipkit_bridge_display"] = [[CONSOLE_DIR + "bridge_display.png", 866, 148]]
+    for name in (*KEY_GLYPHS, *MENU_GLYPHS):
+        out["shipkit_" + name] = [[CONSOLE_DIR + name + ".png", 64, 64]]
+    for name, (w, h, *_colors) in DISPATCH_KEYS.items():
+        out[f"shipkit_{name}"] = [[CONSOLE_DIR + f"{name}.png", w, h]]
     return out

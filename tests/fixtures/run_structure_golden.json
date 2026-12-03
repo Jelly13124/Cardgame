@@ -99,7 +99,7 @@
 					"unknown",
 					[
 						"base:scrap_rat",
-						"base:scrap_rat"
+						"base:ember_wisp"
 					]
 				],
 				[
@@ -234,16 +234,14 @@
 					8,
 					"enemy",
 					[
-						"base:mortar_cart",
-						"base:scrap_rat"
+						"base:rust_brute"
 					]
 				],
 				[
 					8,
 					"unknown",
 					[
-						"base:mortar_cart",
-						"base:scrap_rat"
+						"base:rust_brute"
 					]
 				],
 				[
@@ -264,15 +262,16 @@
 					9,
 					"enemy",
 					[
-						"base:mortar_cart",
-						"base:scrap_rat"
+						"base:slag_walker",
+						"base:acid_spitter"
 					]
 				],
 				[
 					9,
 					"unknown",
 					[
-						"base:rust_brute"
+						"base:riot_hound",
+						"base:riot_hound"
 					]
 				],
 				[
@@ -293,15 +292,16 @@
 					10,
 					"enemy",
 					[
-						"base:rust_brute"
+						"base:mortar_cart",
+						"base:scrap_rat"
 					]
 				],
 				[
 					10,
 					"unknown",
 					[
-						"base:slag_walker",
-						"base:acid_spitter"
+						"base:mortar_cart",
+						"base:scrap_rat"
 					]
 				],
 				[
@@ -322,15 +322,14 @@
 					11,
 					"enemy",
 					[
-						"base:slag_walker",
-						"base:acid_spitter"
+						"base:riot_hound_alpha"
 					]
 				],
 				[
 					11,
 					"unknown",
 					[
-						"base:mortar_cart_siege",
+						"base:mortar_cart",
 						"base:scrap_rat"
 					]
 				],
@@ -1889,7 +1888,7 @@
 					"unknown",
 					[
 						"base:scrap_rat",
-						"base:scrap_rat"
+						"base:ember_wisp"
 					]
 				],
 				[
@@ -2028,7 +2027,7 @@
 					8,
 					"enemy",
 					[
-						"base:mortar_cart_siege",
+						"base:chrome_hound",
 						"base:scrap_rat"
 					]
 				],
@@ -2036,8 +2035,8 @@
 					8,
 					"unknown",
 					[
-						"base:riot_hound",
-						"base:riot_hound"
+						"base:mortar_cart",
+						"base:scrap_rat"
 					]
 				],
 				[
@@ -2088,16 +2087,15 @@
 					10,
 					"enemy",
 					[
-						"base:chrome_hound",
-						"base:scrap_rat"
+						"base:slag_walker",
+						"base:acid_spitter"
 					]
 				],
 				[
 					10,
 					"unknown",
 					[
-						"base:chrome_hound",
-						"base:scrap_rat"
+						"base:rust_brute"
 					]
 				],
 				[
@@ -2118,15 +2116,16 @@
 					11,
 					"enemy",
 					[
-						"base:chrome_hound",
-						"base:scrap_rat"
+						"base:slag_walker",
+						"base:acid_spitter"
 					]
 				],
 				[
 					11,
 					"unknown",
 					[
-						"base:rust_brute"
+						"base:mortar_cart",
+						"base:scrap_rat"
 					]
 				],
 				[

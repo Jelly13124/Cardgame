@@ -19,6 +19,11 @@ func _run() -> void:
 	await _test_rest_choices()
 	await _test_reward_pages()
 	await _test_result_backing()
+	# Reward picks trigger a one-shot sound. Let it finish before closing the audio server.
+	for player in AudioManager.get_children():
+		if player is AudioStreamPlayer and player.bus == &"SFX" and player.playing:
+			await player.finished
+	await get_tree().process_frame
 	TEST_SAVE_ROOT.release()
 	if failures.is_empty():
 		print("[OK] Rest and reward UI contract passed")
@@ -110,6 +115,17 @@ func _test_reward_pages() -> void:
 		"draft content starts below the complete run top bar"
 	)
 	_expect(loot.draft_card_container.get_child_count() == 3, "draft still offers three cards")
+	var offers: Array = loot.draft_card_container.get_children()
+	var second_pick: Button = offers[1].get_node("PickButton")
+	await _move_pointer(second_pick.get_global_rect().get_center())
+	_expect(not offers[0].get_child(0).highlight.is_shown() and offers[1].get_child(0).highlight.is_shown(), "only the hovered reward glows")
+	await _move_pointer(Vector2(8, 8))
+	_expect(not offers[0].get_child(0).highlight.is_shown() and not offers[1].get_child(0).highlight.is_shown(), "leaving all rewards clears the outline")
+	await _move_pointer(second_pick.get_global_rect().get_center())
+	_key(KEY_RIGHT)
+	_key(KEY_RIGHT)
+	await get_tree().process_frame
+	_expect(not offers[1].get_child(0).highlight.is_shown() and offers[2].get_child(0).highlight.is_shown(), "keyboard navigation owns the outline over a stationary mouse")
 	var ancestor: Node = loot.draft_card_container.get_parent()
 	while ancestor != null and ancestor != loot.draft_overlay:
 		_expect(
@@ -198,13 +214,17 @@ func _joy(button: JoyButton) -> void:
 		get_viewport().push_input(event, true)
 
 
-func _click(button: Button, index: MouseButton) -> void:
-	var point := button.get_global_rect().get_center()
+func _move_pointer(point: Vector2) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = point
 	motion.global_position = point
 	get_viewport().push_input(motion, true)
 	await get_tree().process_frame
+
+
+func _click(button: Button, index: MouseButton) -> void:
+	var point := button.get_global_rect().get_center()
+	await _move_pointer(point)
 	for pressed in [true, false]:
 		var click := InputEventMouseButton.new()
 		click.position = point

@@ -18,7 +18,7 @@ static func run(combat: Object) -> void:
 		return
 	var presenter = combat.presenter
 	presenter.turn_banner("enemy")
-	await presenter.wait(0.24)
+	await presenter.wait(0.36)
 	for enemy in combat.state.living_enemies():
 		if combat.is_game_over:
 			return
@@ -41,6 +41,7 @@ static func run(combat: Object) -> void:
 		# Stunned: one stack is spent and the move is skipped (the pointer
 		# still advances, so no backlog of skipped moves).
 		if enemy.consume_stun_if_present():
+			presenter.enemy_pose(enemy, "stunned")
 			combat.show_notification(
 				_t("UI_COMBAT_ENEMY_STUNNED").format({"name": enemy.enemy_name}), Color(0.95, 0.95, 0.3)
 			)
@@ -56,7 +57,7 @@ static func run(combat: Object) -> void:
 		enemy.intent_changed.emit()
 		if enemy.is_alive():
 			enemy.end_turn()
-		await presenter.wait(0.25)
+		await presenter.wait(0.40)
 	if combat.is_game_over:
 		return
 	await presenter.wait(0.12)
@@ -70,7 +71,7 @@ static func execute_action(combat: Object, enemy: Object, action: Dictionary) ->
 	if action_type in ATTACK_LIKE and bool(action.get("interruptible", false)):
 		if enemy.consume_stun_if_present():
 			combat.show_notification(interrupt_message(combat, enemy, action), Color(0.95, 0.95, 0.3))
-			await combat.presenter.pulse(enemy, "scale", Vector2(0.9, 1.1), Vector2.ONE, 0.1)
+			await combat.presenter.enemy_pose(enemy, "interrupt")
 			return
 	var source = COMBAT_SOURCE.make("enemy", "enemy", enemy)
 	var ctx = EFFECT_CONTEXT.make("enemy", source, enemy, combat.player, combat)

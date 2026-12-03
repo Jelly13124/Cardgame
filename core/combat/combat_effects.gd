@@ -392,12 +392,13 @@ static func _gain_block(ctx, effect: Dictionary) -> void:
 	await _pace(ctx, 0.2)
 
 
-## Card-style Block feedback: pulse, sound, notification.
+## The player's shield cue and HUD already show the gain beside the actor.
 static func block_feedback(services: Object, creature: Object, amount: int) -> void:
 	if creature and creature.has_method("play_block_pulse"):
 		creature.play_block_pulse()
 	services.presenter.sfx("block_gain")
-	services.show_notification(_t("UI_COMBAT_GAIN_BLOCK").format({"n": amount}), Color(0.4, 0.6, 1.0))
+	if creature != services.player:
+		services.show_notification(_t("UI_COMBAT_GAIN_BLOCK").format({"n": amount}), Color(0.4, 0.6, 1.0))
 
 
 static func _gain_attribute(ctx, effect: Dictionary) -> void:
@@ -604,6 +605,8 @@ static func _apply_stun(ctx, effect: Dictionary) -> void:
 	var applied: int = await ctx.services.combat_commands.apply_status(
 		ctx.source, ctx.target, "stun", stacks, "apply_stun"
 	)
+	if ctx.shot_contact and applied > 0:
+		ctx.services.presenter.card_status_contact(ctx.target, "stun")
 	ctx.services.show_notification(_t("UI_COMBAT_STUN_X").format({"n": applied}), Color(0.95, 0.95, 0.3))
 	await _pace(ctx, 0.2)
 
@@ -740,7 +743,6 @@ static func _enemy_block(ctx, action: Dictionary) -> void:
 			services.show_notification(
 				_t("UI_COMBAT_ENEMY_BREAKABLE_ARMOR").format({"n": gained}), Color(0.45, 0.72, 1.0)
 			)
-			await _pulse(services, enemy, "scale", Vector2(1.16, 1.16), Vector2.ONE, 0.1)
 		"reflective_plating":
 			var thorns := int(action.get("thorns", 1))
 			await services.combat_commands.apply_status(ctx.source, enemy, "thorns", thorns, "reflective_plating")
@@ -748,10 +750,9 @@ static func _enemy_block(ctx, action: Dictionary) -> void:
 				_t("UI_COMBAT_ENEMY_REFLECTIVE_PLATING").format({"block": gained, "thorns": thorns}),
 				Color(0.62, 0.86, 1.0)
 			)
-			await _pulse(services, enemy, "modulate", Color(1.25, 1.35, 1.5), Color.WHITE, 0.16)
 		_:
 			services.show_notification(_t("UI_COMBAT_ENEMY_DEFENDS").format({"n": gained}), Color(0.4, 0.6, 1.0))
-			await _pulse(services, enemy, "scale", Vector2(1.2, 1.2), Vector2.ONE, 0.1)
+	await services.presenter.enemy_pose(enemy, type)
 
 
 static func _enemy_heal(ctx, action: Dictionary) -> void:
@@ -766,12 +767,12 @@ static func _enemy_telegraph(ctx, _action: Dictionary) -> void:
 	ctx.services.show_notification(
 		_t("UI_COMBAT_ENEMY_CHARGING").format({"name": ctx.actor.get("enemy_name")}), Color(1.0, 0.7, 0.2)
 	)
-	await _pulse(ctx.services, ctx.actor, "modulate", Color(1.4, 1.1, 0.4), Color.WHITE, 0.25)
+	await ctx.services.presenter.enemy_pose(ctx.actor, "telegraph")
 
 
 static func _enemy_summon(ctx, action: Dictionary) -> void:
 	if await ctx.services.summon_adds(ctx.actor, action) > 0:
-		await _pulse(ctx.services, ctx.actor, "scale", Vector2(1.15, 1.15), Vector2.ONE, 0.12)
+		await ctx.services.presenter.enemy_pose(ctx.actor, "summon")
 
 
 static func _enemy_buff_self(ctx, action: Dictionary) -> void:
@@ -785,7 +786,7 @@ static func _enemy_buff_self(ctx, action: Dictionary) -> void:
 		),
 		Color(1.0, 0.6, 0.2)
 	)
-	await _pulse(ctx.services, ctx.actor, "modulate", Color(1.5, 0.7, 0.7), Color.WHITE, 0.2)
+	await ctx.services.presenter.enemy_pose(ctx.actor, "buff_self")
 
 
 ## Shuffle a curse into the player's draw pile (this combat only).
@@ -796,18 +797,11 @@ static func _enemy_add_curse(ctx, action: Dictionary) -> void:
 	ctx.services.show_notification(
 		_t("UI_BATTLE_ENEMY_CURSE").format({"name": ctx.actor.get("enemy_name")}), Color(0.72, 0.5, 0.85)
 	)
-	await _pulse(ctx.services, ctx.actor, "modulate", Color(0.85, 0.6, 1.2), Color.WHITE, 0.15)
+	await ctx.services.presenter.enemy_pose(ctx.actor, "add_curse")
 
 
 static func _play_enemy_attack_once(services: Object, enemy: Object) -> void:
 	await services.presenter.enemy_attack(enemy)
-
-
-## Out-and-back tween on a creature's view (presenter).
-static func _pulse(
-	services: Object, creature: Object, property: String, peak: Variant, rest: Variant, seconds: float
-) -> void:
-	await services.presenter.pulse(creature, property, peak, rest, seconds)
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -832,6 +826,8 @@ static func _alive_enemies(services: Object) -> Array:
 static func _status_notification(ctx, key: String, status: String, n: int, color: Color) -> void:
 	if n <= 0:
 		return
+	if ctx.shot_contact:
+		ctx.services.presenter.card_status_contact(ctx.target, status)
 	ctx.services.show_notification(
 		_t(key).format({"status": STATUS_SYS.format_name_localized(status), "n": n}), color
 	)

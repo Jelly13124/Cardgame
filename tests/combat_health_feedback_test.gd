@@ -15,12 +15,12 @@ func _run() -> void:
 	_test_bootstrap_snap_discards_fake_damage_and_block_entry()
 	_test_snap_cancels_healing_and_break_feedback()
 	_test_damage_holds_then_catches_up()
-	_test_healing_visibly_fills_over_one_second()
-	_test_healing_restarts_from_displayed_hp_and_damage_interrupts()
-	_test_max_health_preserves_visible_healing_progress()
+	_test_heal_updates_hp_and_retargets_the_trail()
+	_test_low_hp_sliver_and_defeat()
 	_test_interruptions_keep_the_visible_echo()
 	_test_max_health_rebases_the_live_echo()
 	_test_block_break_requires_positive_to_zero()
+	_test_guarded_health_colors()
 	_test_block_stays_at_its_own_health_bar_left_edge()
 	_test_status_stack_counts_and_replacement()
 	await _test_many_statuses_stay_within_the_health_width()
@@ -70,18 +70,18 @@ func _test_bootstrap_snap_discards_fake_damage_and_block_entry() -> void:
 	_expect(hud.get_node("HpFrame/HpLabel").get("text") == "37/50"
 		and hud.current_health == 37 and hud.max_health == 50 and hud.current_block == 8,
 		"bootstrap synchronizes the real stats and numeric HP")
-	_expect(hud.get("_hp_fill_tween") == null and hud.get("_hp_echo_tween") == null
+	_expect(hud.get("_hp_echo_tween") == null
 		and hud.get("_block_appear_tween") == null and hud.get("_block_break_tween") == null,
 		"bootstrap leaves no health or Block transition running")
 	_expect(block.visible and is_equal_approx(block.modulate.a, 1.0)
-		and block.position == Vector2(-21, -21) and block.get_node("BlockLabel").text == "8",
+		and block.position == Vector2(-20, -13) and block.get_node("BlockLabel").text == "8",
 		"bootstrap restores the complete shield at its settled position and opacity")
 	if old_echo:
 		old_echo.custom_step(3.0)
 	if old_entry:
 		old_entry.custom_step(1.0)
 	_expect(is_equal_approx(fill.ratio, 0.74) and is_equal_approx(loss.ratio, 0.74)
-		and block.position == Vector2(-21, -21) and is_equal_approx(block.modulate.a, 1.0),
+		and block.position == Vector2(-20, -13) and is_equal_approx(block.modulate.a, 1.0),
 		"cancelled bootstrap feedback cannot overwrite the synchronized visuals")
 	hud.update_stats(25, 50, 8)
 	_expect(is_equal_approx(fill.ratio, 0.5) and is_equal_approx(loss.ratio, 0.74)
@@ -97,7 +97,7 @@ func _test_snap_cancels_healing_and_break_feedback() -> void:
 		hud.free()
 		return
 	hud.update_stats(80, 100, 0)
-	var healing := hud.get("_hp_fill_tween") as Tween
+	var healing := hud.get("_hp_echo_tween") as Tween
 	healing.pause()
 	healing.custom_step(0.15)
 	hud.call("snap_stats", 37, 50, 3)
@@ -105,13 +105,13 @@ func _test_snap_cancels_healing_and_break_feedback() -> void:
 	var fill := hud.get_node("HpFrame/HpBar") as TextureProgressBar
 	var loss := hud.get_node("HpFrame/HpLoss") as TextureProgressBar
 	_expect(is_equal_approx(fill.ratio, 0.74) and is_equal_approx(loss.ratio, 0.74)
-		and hud.get("_hp_fill_tween") == null and hud.get("_block_break_tween") == null,
+		and hud.get("_hp_echo_tween") == null and hud.get("_block_break_tween") == null,
 		"snap cancels visible healing and shield fragments without stale callbacks")
 	_expect(hud.get_node("BlockBadge").visible and hud.get_node_or_null("BlockBreak") == null,
 		"snap displays the restored compact shield without fragment nodes")
 	hud.update_stats(45, 50, 3)
-	_expect(is_equal_approx(fill.ratio, 0.74) and hud.get("_hp_fill_tween") != null,
-		"real healing after synchronization retains its visible one-second transition")
+	_expect(is_equal_approx(fill.ratio, 0.90) and hud.get("_hp_echo_tween") != null,
+		"healing after a restore immediately matches the live HP")
 	hud.free()
 
 
@@ -135,78 +135,38 @@ func _test_damage_holds_then_catches_up() -> void:
 	hud.free()
 
 
-func _test_healing_visibly_fills_over_one_second() -> void:
+func _test_heal_updates_hp_and_retargets_the_trail() -> void:
 	var hud := _hud_at(20)
 	hud.update_stats(80, 100, 0)
 	var fill := hud.get_node("HpFrame/HpBar") as TextureProgressBar
-	_expect(is_equal_approx(fill.ratio, 0.2), "healing leaves the red fill at displayed HP at time zero")
-	_expect(hud.get_node("HpFrame/HpLabel").get("text") == "80/100",
-		"healing updates the numeric HP immediately")
-	var tween := hud.get("_hp_fill_tween") as Tween
-	_expect(tween != null, "healing animates the visible red foreground")
-	if tween:
-		tween.pause()
-		tween.custom_step(0.5)
-		_expect(fill.ratio > 0.77 and fill.ratio < 0.8,
-			"red healing fill is visibly between old and actual HP after half a second")
-		tween.custom_step(0.51)
-		_expect(is_equal_approx(fill.ratio, 0.8), "red healing fill reaches actual HP after one second")
+	var loss := hud.get_node("HpFrame/HpLoss") as TextureProgressBar
+	_expect(is_equal_approx(fill.ratio, 0.8) and hud.get_node("HpFrame/HpLabel").text == "80/100",
+		"healing immediately updates the foreground and digits together")
+	var trail := hud.get("_hp_echo_tween") as Tween
+	trail.pause()
+	trail.custom_step(0.5)
+	_expect(loss.ratio > 0.77 and loss.ratio < 0.8, "the hidden trail catches up immediately on healing")
+	hud.update_stats(80, 200, 4)
+	_expect(is_equal_approx(fill.ratio, 0.4) and hud.get("_hp_echo_tween") == trail,
+		"maximum HP and Block refreshes preserve the trail clock")
+	hud.update_stats(95, 125, 4)
+	_expect(is_equal_approx(fill.ratio, 0.76), "consecutive heals always show the new HP fraction")
+	hud.update_stats(50, 125, 3)
+	trail.custom_step(2.0)
+	_expect(is_equal_approx(fill.ratio, 0.4) and is_equal_approx(loss.ratio, 0.76),
+		"damage after healing leaves a trail from the newly healed HP")
 	hud.free()
 
 
-func _test_healing_restarts_from_displayed_hp_and_damage_interrupts() -> void:
-	var hud := _hud_at(40)
-	hud.update_stats(80, 100, 0)
+func _test_low_hp_sliver_and_defeat() -> void:
+	var hud := _hud_at(100)
+	hud.update_stats(1, 1000, 0)
 	var fill := hud.get_node("HpFrame/HpBar") as TextureProgressBar
-	var tween := hud.get("_hp_fill_tween") as Tween
-	if tween == null:
-		_expect(false, "healing interruption has a visible foreground tween")
-		hud.free()
-		return
-	tween.pause()
-	tween.custom_step(0.15)
-	var displayed_hp := fill.ratio
-	hud.update_stats(80, 100, 3)
-	_expect(is_equal_approx(fill.ratio, displayed_hp) and hud.get("_hp_fill_tween") == tween,
-		"a Block-only refresh preserves the visible healing and its clock")
-	hud.update_stats(95, 100, 3)
-	_expect(is_equal_approx(fill.ratio, displayed_hp), "another heal starts from the currently visible red fill")
-	tween = hud.get("_hp_fill_tween") as Tween
-	tween.pause()
-	tween.custom_step(0.1)
-	_expect(fill.ratio > displayed_hp and fill.ratio < 0.95, "another heal continues towards its latest endpoint")
-	hud.update_stats(50, 100, 3)
-	_expect(is_equal_approx(fill.ratio, 0.5), "damage interrupts healing and sets actual red HP immediately")
-	tween.custom_step(2.0)
-	_expect(is_equal_approx(fill.ratio, 0.5), "an interrupted heal cannot overwrite the latest damage")
-	hud.free()
-
-
-func _test_max_health_preserves_visible_healing_progress() -> void:
-	var hud := _hud_at(40)
-	hud.update_stats(80, 100, 0)
-	var fill := hud.get_node("HpFrame/HpBar") as TextureProgressBar
-	var tween := hud.get("_hp_fill_tween") as Tween
-	if tween == null:
-		_expect(false, "max-HP reprojection has a visible healing tween")
-		hud.free()
-		return
-	tween.pause()
-	tween.custom_step(0.2)
-	var displayed_fraction := fill.ratio
-	hud.update_stats(80, 200, 0)
-	_expect(is_equal_approx(fill.ratio, displayed_fraction * 0.5)
-		and hud.get("_hp_fill_tween") == tween,
-		"doubling max HP halves the displayed fraction without restarting healing")
-	tween.custom_step(0.3)
-	_expect(fill.ratio > 0.393 and fill.ratio < 0.395,
-		"visible healing keeps its original half-second progress")
-	displayed_fraction = fill.ratio
-	hud.update_stats(80, 125, 0)
-	_expect(is_equal_approx(fill.ratio, displayed_fraction * 1.6),
-		"changing max HP from 200 to 125 preserves the displayed absolute HP")
-	tween.custom_step(0.51)
-	_expect(is_equal_approx(fill.ratio, 0.64), "healing finishes on its original clock using the latest max HP")
+	var loss := hud.get_node("HpFrame/HpLoss") as TextureProgressBar
+	_expect(is_equal_approx(fill.ratio * fill.size.x, 12.0) and hud.get_node("HpFrame/HpLabel").text == "1/1000",
+		"one living HP retains a readable sliver with the exact numeric count")
+	hud.update_stats(0, 1000, 0)
+	_expect(is_zero_approx(fill.ratio) and is_zero_approx(loss.ratio), "defeat empties both layers immediately")
 	hud.free()
 
 
@@ -232,17 +192,18 @@ func _test_interruptions_keep_the_visible_echo() -> void:
 	_expect(is_equal_approx(loss.ratio, visible_echo), "healing starts from the visible echo")
 	tween = hud.get("_hp_echo_tween") as Tween
 	tween.pause()
-	tween.custom_step(0.5)
-	_expect(absf(loss.ratio - 0.65) < 0.01, "healing starts its one-second Expo-Out without a delay")
+	tween.custom_step(0.99)
+	_expect(is_equal_approx(loss.ratio, visible_echo), "a heal still below a pending damage trail keeps its hold")
+	tween.custom_step(0.51)
+	_expect(absf(loss.ratio - 0.65) < 0.01, "the trail recedes to healed HP")
 	tween.custom_step(0.51)
 	_expect(is_equal_approx(loss.ratio, 0.65), "interrupted damage cannot overwrite healing")
 	hud.update_stats(80, 100, 0)
 	tween = hud.get("_hp_echo_tween") as Tween
 	tween.pause()
 	tween.custom_step(0.1)
-	visible_echo = loss.ratio
 	hud.update_stats(50, 100, 0)
-	_expect(is_equal_approx(loss.ratio, visible_echo), "damage during healing preserves the displayed echo")
+	_expect(is_equal_approx(loss.ratio, 0.8), "damage after a heal starts from the healed foreground")
 	tween = hud.get("_hp_echo_tween") as Tween
 	tween.pause()
 	tween.custom_step(2.01)
@@ -278,27 +239,64 @@ func _test_block_break_requires_positive_to_zero() -> void:
 	_expect(hud.get_node("BlockBadge").visible, "positive Block shows the approved compact shield")
 	hud.update_stats(80, 100, 0)
 	_expect(not hud.get_node("BlockBadge").visible, "zero Block hides the compact shield")
-	_expect(hud.get_node_or_null("BlockBreak") == null, "natural Block expiration is quiet")
+	_expect(hud.get_node_or_null("BlockBreak") != null, "the shield dissipates when turn-start removes remaining Block")
 	hud.update_stats(80, 100, 3)
 	hud.update_stats(80, 100, 2)
 	hud.play_block_impact(false, false)
 	_expect(hud.get_node_or_null("BlockBreak") == null, "remaining shield answers a hit without breaking")
 	hud.update_stats(80, 100, 0)
+	var original_split := hud.get_node_or_null("BlockBreak")
 	hud.play_block_impact(true, false)
+	_expect(original_split != null and original_split == hud.get_node_or_null("BlockBreak"), "the hit callback does not duplicate a zero-Block transition")
 	split = hud.get_node_or_null("BlockBreak") as Control
 	_expect(split != null and split.visible and split.get_node("BlockLabel").text == "0",
 		"a hit that consumes the last Block shows the depleted shield briefly")
+	if split != null:
+		var pieces := split.find_children("*", "TextureRect", false, false)
+		_expect(pieces.size() == 2, "the depleted badge separates into two visible pieces")
+		if pieces.size() == 2:
+			var gap: float = pieces[1].position.x - pieces[0].position.x
+			hud.get("_block_break_tween").custom_step(0.2)
+			_expect(pieces[1].position.x - pieces[0].position.x > gap,
+				"the two pieces move apart at the shield badge")
 	hud.update_stats(80, 100, 4)
 	_expect(hud.get_node_or_null("BlockBreak") == null and hud.get_node("BlockBadge").visible,
 		"new Block interrupts the departing badge")
 	hud.free()
 
 
+func _test_guarded_health_colors() -> void:
+	var hud := _hud_at(63)
+	var fill := hud.get_node("HpFrame/HpBar") as TextureProgressBar
+	var frame := hud.get_node("HpFrame") as TextureRect
+	var normal := fill.tint_progress
+	var normal_rim := frame.self_modulate
+	var track := frame.get_node("HpTrack") as TextureRect
+	_expect(normal_rim.a > 0.0 and track.get_rect().encloses(fill.get_rect()) and track.size.y > fill.size.y,
+		"full HP leaves a visible rim outside its inset liquid")
+	hud.update_stats(63, 100, 8)
+	_expect(track.get_rect() == Rect2(Vector2.ZERO, frame.size), "guarded HP keeps the full-width backing under its ice-blue rim")
+	var guarded := fill.tint_progress
+	_expect(normal == Color("#f1373e") and guarded == Color("#3b6fa3") and frame.self_modulate == Color("#b4e2ff") and normal_rim != frame.self_modulate,
+		"Block changes the red HP fill and frame to a cool shield state")
+	hud.update_stats(63, 100, 3)
+	_expect(fill.tint_progress == guarded and is_equal_approx(fill.ratio, 0.63), "partially absorbed hits keep the guarded HP ratio")
+	hud.update_stats(61, 100, 0)
+	_expect(fill.tint_progress == normal and frame.self_modulate == normal_rim and is_equal_approx(fill.ratio, 0.61),
+		"breaking Block immediately restores the normal HP fill and rim")
+	hud.snap_stats(2, 100, 123)
+	_expect(fill.tint_progress == guarded and is_equal_approx(fill.ratio * fill.size.x, 12.0), "restoring Block also guards a nearly empty bar")
+	hud.snap_stats(2, 100, 0)
+	_expect(fill.tint_progress == normal, "removing restored Block clears its color")
+	_expect(frame.self_modulate == normal_rim and track.get_rect().encloses(fill.get_rect()), "removing Block keeps the neutral housing around an almost empty rail")
+	hud.free()
+
+
 func _test_block_stays_at_its_own_health_bar_left_edge() -> void:
 	var hud := _hud_at(100, 8)
 	var shield := hud.get_node("BlockBadge") as Control
-	_expect(shield.size == Vector2(42, 49), "Block uses the approved compact 42x49 badge")
-	_expect(shield.position == Vector2(-21, -21),
+	_expect(shield.size == Vector2(40, 42), "Block uses the approved compact 40x42 badge")
+	_expect(shield.position == Vector2(-20, -13),
 		"Block stays anchored to the left edge of its own health bar")
 	hud.free()
 

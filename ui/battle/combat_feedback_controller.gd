@@ -169,7 +169,9 @@ func play_hit(
 	profile: String,
 	apply_health_change: Callable,
 	hit_vfx := HIT_SPARK.KIND_SHOT,
-	finisher := false
+	finisher := false,
+	outward := 0.0,
+	surface: Node2D = null
 ) -> void:
 	var resolved_profile := profile if PROFILES.has(profile) else PROFILE_NORMAL
 	var settings: Dictionary = PROFILES[resolved_profile]
@@ -178,9 +180,13 @@ func play_hit(
 		settings["hitstop_seconds"] = FINISHER_HITSTOP_SECONDS
 
 	feedback_started.emit(resolved_profile)
-	# One flat comic impact star; impact_size sets how big each tier lands.
-	HIT_SPARK.spawn(scene_root, world_pos, hit_vfx, float(settings.get("impact_size", IMPACT_BASE_SIZE)) / IMPACT_BASE_SIZE)
-	_play_target_reaction(target, resolved_profile, settings)
+	# One contact effect per hit, scaled by the feedback tier.
+	if resolved_profile == PROFILE_BLOCKED and hit_vfx != HIT_SPARK.KIND_DEFLECTION:
+		hit_vfx = HIT_SPARK.KIND_BLOCK
+	var spark := HIT_SPARK.spawn(scene_root, world_pos, hit_vfx, float(settings.get("impact_size", IMPACT_BASE_SIZE)) / IMPACT_BASE_SIZE)
+	HIT_SPARK.follow_surface(spark, surface, target)
+	if resolved_profile != PROFILE_BLOCKED:
+		_play_target_reaction(target, resolved_profile, settings, outward)
 	# _play_hitstop invokes this boundary before its first await.  That keeps
 	# logical HP/block changes synchronous even when a DoT, relic, or thorns
 	# caller intentionally does not await the presentation coroutine.
@@ -194,7 +200,7 @@ func play_hit(
 	var shake := shake_for_hit(amount, resolved_profile)
 	if finisher and resolved_profile == PROFILE_KILL:
 		shake = FINISHER_SHAKE
-	_play_camera_shake(scene_root, shake, punch_angle_for(scene_root, world_pos))
+	_play_camera_shake(scene_root, shake, punch_angle_for(scene_root, world_pos, outward))
 	feedback_finished.emit(resolved_profile)
 
 
@@ -228,12 +234,12 @@ func _play_hitstop(
 
 ## Target-local reaction: one short outward recoil plus a one-beat comic flash.
 ## The old random six-step shake made ordinary hits read as continuous wobbling.
-func _play_target_reaction(target: Node2D, profile: String, settings: Dictionary) -> void:
+func _play_target_reaction(target: Node2D, profile: String, settings: Dictionary, outward := 0.0) -> void:
 	if not is_instance_valid(target):
 		return
 	var strength := float(settings.get("reaction_strength", 4.0))
 	var duration := float(settings.get("reaction_seconds", 0.14))
-	COMBAT_FX.recoil(target, strength, duration)
+	COMBAT_FX.recoil(target, strength, duration, outward)
 
 	var rest_color: Color
 	if target.has_meta(_FLASH_REST_META):
@@ -288,14 +294,22 @@ func _play_camera_shake(scene_root: Node, strength: float, angle_deg: float = -1
 		COMBAT_FX.punch_screen(scene_root, strength, SHAKE_SECONDS, angle_deg)
 
 
-## Punch direction in degrees for a hit landing at `world_pos`: right of the
-## screen centre (an enemy) pushes right (0°), left of it (the hero) pushes left
-## (180°), plus a small jitter. Always in [0, 360) for punch_screen.
-func punch_angle_for(scene_root: Node, world_pos: Vector2) -> float:
+## A packed formation can place both combatants on the left half of the screen.
+func outward_for(scene: Node, victim: Node2D, result, side_default: float) -> float:
+	if scene != null and scene.has_method("view_of") and result.source != null:
+		var attacker = scene.view_of(result.source.dealer)
+		if attacker != null and not is_equal_approx(attacker.global_position.x, victim.global_position.x):
+			return signf(victim.global_position.x - attacker.global_position.x)
+	return side_default
+
+
+func punch_angle_for(scene_root: Node, world_pos: Vector2, outward := 0.0) -> float:
 	var center_x := 960.0
 	if is_instance_valid(scene_root) and scene_root.get_viewport() != null:
 		center_x = scene_root.get_viewport().get_visible_rect().size.x * 0.5
-	var base := 0.0 if world_pos.x >= center_x else 180.0
+	if is_zero_approx(outward):
+		outward = 1.0 if world_pos.x >= center_x else -1.0
+	var base := 0.0 if outward > 0.0 else 180.0
 	return fposmod(base + randf_range(-PUNCH_JITTER_DEGREES, PUNCH_JITTER_DEGREES), 360.0)
 
 
@@ -313,7 +327,7 @@ func _spawn_damage_number(
 		return
 	# A fully absorbed hit reads BLOCKED, never the absorbed amount as damage.
 	if profile == PROFILE_BLOCKED:
-		DAMAGE_NUMBER.spawn_blocked(scene_root, world_pos)
+		DAMAGE_NUMBER.spawn_blocked(scene_root, world_pos, true)
 		return
 	DAMAGE_NUMBER.spawn(scene_root, world_pos, amount, float(settings.get("damage_number_scale", 1.0)))
 

@@ -1,0 +1,1521 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>敌人档案 · 银河殖民局</title>
+    <style>
+      :root {
+        --paper: #f8f5ed;
+        --card: #fffdf7;
+        --ink: #203741;
+        --muted: #52666a;
+        --line: #c7c9bc;
+        --accent: #a83824;
+        --tint: #f7e9d9;
+        --map: #e3e8da;
+        --mono: Consolas, "Courier New", monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.55 "Microsoft YaHei",
+          "PingFang SC",
+          system-ui,
+          sans-serif;
+      }
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.55;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #cb6545;
+        outline-offset: 2px;
+      }
+      button {
+        border: 1px solid var(--line);
+        background: var(--card);
+        border-radius: 5px;
+        padding: 7px 13px;
+        font-weight: 650;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      button:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      figure {
+        margin: 0;
+      }
+      button,
+      input,
+      textarea,
+      select {
+        min-width: 0;
+      }
+      .mast {
+        background: var(--ink);
+        color: var(--paper);
+        padding: 17px clamp(18px, 3.5vw, 64px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        border-bottom: 4px solid #d26a4d;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-weight: 720;
+        letter-spacing: 0.1em;
+      }
+      .seal {
+        display: block;
+        width: 32px;
+        height: 32px;
+        color: #edbba2;
+      }
+      .mast .download {
+        background: transparent;
+        color: #fff9ef;
+        border: 1px solid #849792;
+        white-space: nowrap;
+      }
+      .mast .download:hover {
+        color: white;
+        border-color: white;
+      }
+      .wrap {
+        max-width: 1590px;
+        margin: auto;
+        padding: 27px clamp(16px, 3.5vw, 64px) 56px;
+      }
+      .lead {
+        display: flex;
+        gap: 15px;
+        align-items: baseline;
+        margin-bottom: 20px;
+      }
+      .lead h1 {
+        font-size: clamp(27px, 3.4vw, 45px);
+        line-height: 1.12;
+        letter-spacing: -0.045em;
+      }
+      .subtle,
+      .lead span {
+        color: var(--muted);
+      }
+      .lead span {
+        font-size: 13px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(230px, 27%) minmax(0, 1fr);
+        gap: clamp(18px, 2.7vw, 45px);
+        align-items: start;
+      }
+      .side {
+        border-top: 2px solid var(--ink);
+      }
+      .sidebar-top,
+      .section-top,
+      .toolbar,
+      .control-row,
+      .frame-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .sidebar-top {
+        margin: 12px 0;
+      }
+      .sidebar-top h2,
+      .section-top h2,
+      .frame-bar h2 {
+        font-size: 18px;
+      }
+      .small-button {
+        font-size: 13px;
+        padding: 5px 9px;
+      }
+      .filters {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+        margin-bottom: 10px;
+      }
+      input,
+      select,
+      textarea {
+        border: 1px solid var(--line);
+        background: var(--card);
+        border-radius: 4px;
+        padding: 8px 10px;
+        line-height: 1.45;
+      }
+      .filters input {
+        grid-column: 1/-1;
+      }
+      .filters select {
+        width: 100%;
+        font-size: 13px;
+      }
+      .list {
+        max-height: calc(100vh - 250px);
+        min-height: 200px;
+        overflow: auto;
+        scrollbar-width: thin;
+        border-bottom: 1px solid var(--line);
+      }
+      .item {
+        display: grid;
+        grid-template-columns: 50px minmax(0, 1fr);
+        gap: 11px;
+        text-align: left;
+        align-items: center;
+        width: 100%;
+        border: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+        background: transparent;
+        padding: 8px 9px;
+        position: relative;
+      }
+      .item[aria-current="true"] {
+        background: var(--tint);
+        box-shadow: inset 4px 0 var(--accent);
+      }
+      .thumb {
+        width: 50px;
+        height: 48px;
+        object-fit: contain;
+      }
+      .noimg {
+        display: grid;
+        place-items: center;
+        color: var(--muted);
+      }
+      .item strong,
+      .item small {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .item small {
+        font-weight: 400;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .detail {
+        min-width: 0;
+        border-top: 2px solid var(--ink);
+      }
+      .identity {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 14px 0 12px;
+      }
+      .name {
+        font-size: clamp(26px, 3.3vw, 42px);
+        font-weight: 780;
+        line-height: 1.14;
+        overflow-wrap: anywhere;
+      }
+      .kicker {
+        font: 12px/1.5 var(--mono);
+        color: var(--muted);
+        margin-top: 5px;
+        letter-spacing: 0.03em;
+      }
+      .facts {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 9px;
+      }
+      .pill {
+        font-size: 12px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 1px 9px;
+      }
+      .hp {
+        border-color: #d6a08b;
+        color: #9a3a2e;
+      }
+      .tabs {
+        display: flex;
+        margin-bottom: 18px;
+        border-block: 1px solid var(--line);
+        gap: 20px;
+      }
+      .tabs button {
+        background: none;
+        border: 0;
+        border-radius: 0;
+        padding: 9px 1px;
+        font-size: 14px;
+      }
+      .tabs button[aria-pressed="true"] {
+        color: var(--accent);
+        box-shadow: inset 0 -3px var(--accent);
+      }
+      .overview {
+        display: grid;
+        grid-template-columns: minmax(185px, 44%) 1fr;
+        gap: clamp(16px, 2vw, 30px);
+        align-items: center;
+      }
+      .stage {
+        position: relative;
+        display: grid;
+        place-items: center;
+        background-color: var(--map);
+        background-image:
+          linear-gradient(90deg, #62776814 1px, transparent 1px),
+          linear-gradient(#62776814 1px, transparent 1px);
+        background-size: 26px 26px;
+        border: 1px solid #b6c0af;
+        border-radius: 6px;
+        min-height: 196px;
+        aspect-ratio: 1.5;
+        overflow: hidden;
+      }
+      .stage img {
+        width: 94%;
+        height: 94%;
+        position: absolute;
+        inset: 3%;
+        object-fit: contain;
+      }
+      .concept-nav,
+      .concept-names,
+      .concept-nav-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .concept-nav {
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .concept-nav strong {
+        font-size: 14px;
+        color: var(--accent);
+      }
+      .shelves {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0 0 10px;
+      }
+      .shelves button {
+        padding: 5px 9px;
+        font-size: 13px;
+      }
+      .shelves button[aria-pressed="true"] {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--paper);
+      }
+      .item.proposal small {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+      .item.proposal .draft-name {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .concept-nav-actions span {
+        font: 12px var(--mono);
+        color: var(--muted);
+      }
+      .concept-names {
+        font-size: clamp(19px, 2.2vw, 29px);
+        margin: 10px 0 14px;
+        line-height: 1.25;
+      }
+      .concept-names span {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .concept-art {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .concept-art.anchor {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .concept-art figure {
+        margin: 0;
+        min-width: 0;
+      }
+      .concept-art figcaption {
+        font-size: 13px;
+        font-weight: 650;
+        margin: 5px 0;
+      }
+      .concept-art .stage {
+        aspect-ratio: 1.25;
+        min-height: 0;
+      }
+      .concept-art.anchor .stage {
+        aspect-ratio: 2.4;
+        max-height: 290px;
+      }
+      .concept-art .proposed {
+        background-color: #f4ebdd;
+        border-color: #cab5a2;
+      }
+      .concept-art .proposed img {
+        width: 100%;
+        height: 100%;
+        inset: 0;
+      }
+      .concept-facts {
+        margin: 16px 0;
+      }
+      .concept-facts div {
+        display: grid;
+        grid-template-columns: 7.5em minmax(0, 1fr);
+        gap: 12px;
+        padding: 9px 0;
+        border-top: 1px solid var(--line);
+      }
+      .concept-facts dt {
+        font-weight: 650;
+      }
+      .concept-facts dd {
+        margin: 0;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 520px) {
+        .concept-art {
+          gap: 7px;
+        }
+        .concept-art .stage {
+          aspect-ratio: 1;
+        }
+        .concept-art.anchor .stage {
+          aspect-ratio: 1.65;
+        }
+        .concept-facts div {
+          grid-template-columns: 5.8em minmax(0, 1fr);
+          gap: 8px;
+        }
+      }
+      .summary h3 {
+        font-size: 13px;
+        color: var(--muted);
+        margin: 10px 0 3px;
+      }
+      .summary p,
+      .turns li,
+      .note,
+      .phase h3,
+      .status {
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+      }
+      .art {
+        margin: 18px 0 24px;
+      }
+      .frames {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 7px;
+        margin-top: 9px;
+      }
+      .frame {
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        padding: 3px;
+        border-radius: 4px;
+        background: #efeee3;
+      }
+      .frame img {
+        height: clamp(45px, 7vw, 86px);
+        width: 100%;
+        object-fit: contain;
+      }
+      .frame span {
+        font: 12px var(--mono);
+        color: var(--muted);
+        margin: 4px;
+      }
+      .frame[aria-pressed="true"] {
+        border: 2px solid var(--accent);
+        padding: 2px;
+      }
+      .frame-bar h2 {
+        font-size: 15px;
+      }
+      .section {
+        padding: 15px 0;
+        border-top: 1px solid var(--line);
+      }
+      .section h2 {
+        font-size: 19px;
+        margin: 0 0 9px;
+      }
+      .turns {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        counter-reset: turn;
+      }
+      .turns li {
+        counter-increment: turn;
+        display: grid;
+        grid-template-columns: 35px minmax(0, 1fr);
+        align-items: baseline;
+        gap: 8px;
+        padding: 7px 0;
+        border-bottom: 1px dotted var(--line);
+      }
+      .turns li::before {
+        content: counter(turn, decimal-leading-zero);
+        font: 13px var(--mono);
+        color: var(--accent);
+      }
+      .phase + .phase {
+        margin-top: 12px;
+      }
+      .phase h3 {
+        font-size: 16px;
+      }
+      .phase ul {
+        margin: 5px 0;
+        padding-left: 20px;
+      }
+      .note {
+        border-left: 3px solid #cb6b47;
+        background: var(--tint);
+        padding: 9px 12px;
+      }
+      .status {
+        font-size: 12px;
+        color: var(--muted);
+        min-height: 1.5em;
+        margin-top: 8px;
+      }
+      .field {
+        display: grid;
+        gap: 4px;
+        margin-bottom: 12px;
+        font-size: 14px;
+        font-weight: 650;
+      }
+      .field input,
+      .field textarea,
+      .field select {
+        width: 100%;
+        font-weight: 400;
+      }
+      .field textarea {
+        resize: vertical;
+        min-height: 68px;
+      }
+      .fieldrow {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr);
+        gap: 10px;
+      }
+      .editor-intro {
+        margin: 0 0 14px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .phase-edit {
+        padding: 13px;
+        margin: 10px 0;
+        border: 1px solid var(--line);
+        background: #f2f0e6;
+        border-radius: 5px;
+      }
+      .actions {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .actions button {
+        font-size: 12px;
+        padding: 4px 8px;
+      }
+      .empty {
+        padding: 22px 10px;
+        color: var(--muted);
+      }
+      .empty p {
+        margin-bottom: 8px;
+      }
+      .mobile-jump {
+        display: none;
+      }
+      textarea {
+        white-space: pre-wrap;
+      }
+      @media (max-width: 760px) {
+        .wrap {
+          padding-top: 20px;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .list {
+          max-height: 210px;
+          min-height: 0;
+        }
+        .identity {
+          padding-top: 16px;
+        }
+        .mobile-jump {
+          display: inline;
+        }
+        .lead {
+          margin-bottom: 15px;
+        }
+        .overview {
+          grid-template-columns: minmax(125px, 42%) 1fr;
+        }
+        .stage {
+          min-height: 158px;
+        }
+        .mast {
+          padding: 12px 16px;
+        }
+        .fieldrow {
+          grid-template-columns: 1fr 1fr;
+        }
+        .fieldrow > .field:first-child {
+          grid-column: 1/-1;
+        }
+      }
+      @media (max-width: 460px) {
+        .overview {
+          grid-template-columns: 1fr;
+        }
+        .stage {
+          aspect-ratio: 1.8;
+        }
+        .summary {
+          display: grid;
+          gap: 2px;
+        }
+        .lead span {
+          display: none;
+        }
+        .brand {
+          font-size: 13px;
+        }
+        .frame-bar h2 {
+          font-size: 14px;
+        }
+        .wrap {
+          padding-inline: 13px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        * {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="brand">
+        <svg class="seal" viewBox="0 0 32 32" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m16 2 12 7v13l-12 8-12-8V9z" />
+            <path d="M7 18h18M10 21l6-12 6 12M13 16h6" />
+          </g></svg
+        >银河殖民局
+      </div>
+      <button id="export" class="download">导出 HTML</button>
+    </header>
+    <main class="wrap">
+      <div class="lead">
+        <h1>敌人档案</h1>
+        <span>战斗行为与攻击原画</span>
+      </div>
+      <div class="layout">
+        <aside id="side" class="side">
+          <div class="sidebar-top">
+            <h2>名册 <small id="count"></small></h2>
+            <button class="small-button" id="add">＋ 新建草案</button>
+          </div>
+          <div id="shelves" class="shelves" aria-label="选择档案范围" hidden>
+            <button type="button" id="proposals">本轮提案</button>
+            <button type="button" id="implemented">全部实装</button>
+            <button type="button" id="my-drafts">本机草案</button>
+          </div>
+          <div class="filters">
+            <input
+              id="search"
+              type="search"
+              aria-label="搜索敌人"
+              placeholder="搜索名称、英文名或编号"
+            /><select id="act" aria-label="按幕筛选">
+              <option value="">全部幕</option>
+              <option value="1">第一幕</option>
+              <option value="2">第二幕</option>
+              <option value="3">第三幕</option></select
+            ><select id="tier" aria-label="按类型筛选">
+              <option value="">全部类型</option>
+            </select>
+          </div>
+          <div id="list" class="list" aria-label="敌人列表"></div>
+        </aside>
+        <article id="detail" class="detail">
+          <div id="identity"></div>
+          <div class="tabs" id="tabs">
+            <button id="concept-tab" aria-pressed="false" hidden>造型提案</button>
+            <button id="view-tab" aria-pressed="true">档案</button
+            ><button id="edit-tab" aria-pressed="false">编辑草案</button>
+          </div>
+          <div id="panel"></div>
+          <div id="status" class="status" role="status" aria-live="polite"></div>
+        </article>
+      </div>
+    </main>
+    <script id="roster-data" type="application/json">
+      __ROSTER_DATA__
+    </script>
+    <script id="draft-data" type="application/json">
+      { "version": 1, "book": "original", "drafts": [], "created": [] }
+    </script>
+    <script>
+      "use strict";
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const el = (tag, cls, txt) => {
+          const n = document.createElement(tag);
+          if (cls) n.className = cls;
+          if (txt !== undefined) n.textContent = String(txt);
+          return n;
+        };
+        const button = (label, fn, cls) => {
+          const b = el("button", cls, label);
+          b.type = "button";
+          b.addEventListener("click", fn);
+          return b;
+        };
+        const read = (id) => JSON.parse($(id).textContent);
+        const copy = (o) => JSON.parse(JSON.stringify(o));
+        const listOf = (v) => (Array.isArray(v) ? v : []);
+        const textLines = (v) => String(v).split(/\r?\n/);
+        const nonempty = (v) => listOf(v).filter((x) => String(x).trim());
+        const original = listOf(read("roster-data")),
+          embedded = read("draft-data");
+        const skeleton = document.documentElement.cloneNode(true);
+        const key = "gcb.roster-editor.v1:" + location.pathname + ":" + String(embedded.book);
+        let cached = null;
+        try {
+          cached = JSON.parse(localStorage.getItem(key));
+        } catch {}
+        const seed = cached?.version === 1 ? cached : embedded;
+        const drafts = new Map(
+          listOf(seed.drafts).filter(
+            (p) => Array.isArray(p) && typeof p[0] === "string" && p[1] && typeof p[1] === "object",
+          ),
+        );
+        let created = listOf(seed.created).filter(
+          (v) => v && typeof v.id === "string" && !original.some((r) => r.id === v.id),
+        );
+        const catalog = () => [...original, ...created];
+        const isNew = (id) => created.some((r) => r.id === id);
+        const changed = (id) => drafts.has(id) || isNew(id);
+        const base = (id) => catalog().find((r) => r.id === id);
+        const item = (id) => {
+          const b = base(id);
+          return b ? { ...b, ...(drafts.get(id) || {}) } : null;
+        };
+        const editable = (r) => ({
+          name: r.name || "",
+          tier: r.tier || "",
+          hp: r.hp ?? "",
+          family: r.family || "",
+          appearance: r.appearance || "",
+          moves: copy(listOf(r.moves)),
+          phases: copy(listOf(r.phases)),
+          notes: r.notes || "",
+        });
+        const uid = () =>
+          globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+        const proposed = original.filter((r) => r.concept);
+        const hasConcepts = proposed.length > 0;
+        const firstProposed = (
+          proposed.find((r) => String(r.id).split(":").pop() === "mortar_cart") || proposed[0]
+        )?.id;
+        const shelfIds = { proposals: "proposals", all: "implemented", drafts: "my-drafts" };
+        const draftRows = () =>
+          catalog()
+            .filter((r) => changed(r.id))
+            .map((r) => item(r.id));
+        let shelf = hasConcepts ? "proposals" : "all";
+        if (hasConcepts && embedded.book !== "original" && Object.hasOwn(shelfIds, seed.shelf))
+          shelf = seed.shelf;
+        function shelfRows() {
+          if (shelf === "proposals") return proposed;
+          if (shelf === "drafts") return draftRows();
+          return hasConcepts ? original : catalog().map((r) => item(r.id));
+        }
+        const savedSelection =
+          (!hasConcepts || embedded.book !== "original") && shelfRows().some((r) => r.id === seed.selected);
+        let selected = savedSelection
+          ? seed.selected
+          : shelf === "proposals"
+            ? firstProposed
+            : (shelfRows().find((r) => String(r.id).endsWith("ember_wisp")) || shelfRows()[0])?.id;
+        const browse = () => (shelf === "proposals" ? "concept" : "view");
+        let mode = browse(selected),
+          frame = 0,
+          timer = null;
+        const status = (msg) => {
+          $("status").textContent = msg;
+        };
+        const pack = (book) => ({ version: 1, book, drafts: [...drafts], created, selected, shelf });
+        function save() {
+          try {
+            localStorage.setItem(key, JSON.stringify(pack(embedded.book)));
+            status("草案已保存在此浏览器。");
+          } catch {
+            status("浏览器未能保存。请导出 HTML 以保留草案。");
+          }
+        }
+        function safeImage(url) {
+          return typeof url === "string" && /^data:image\/(png|webp|jpeg|gif);base64,/i.test(url);
+        }
+        function picture(url, alt, cls) {
+          if (!safeImage(url)) return el("span", "noimg " + (cls || ""), "暂无原画");
+          const img = el("img", cls);
+          img.alt = alt;
+          img.src = url;
+          img.draggable = false;
+          return img;
+        }
+        function tiers() {
+          const select = $("tier"),
+            old = select.value;
+          select.replaceChildren(new Option("全部类型", ""));
+          for (const t of new Set(
+            shelfRows()
+              .map((r) => r.tier)
+              .filter(Boolean),
+          ))
+            select.add(new Option(t, t));
+          select.value = [...select.options].some((o) => o.value === old) ? old : "";
+        }
+        function matches() {
+          const q = $("search").value.trim().toLowerCase(),
+            a = $("act").value,
+            t = $("tier").value;
+          return shelfRows().filter(
+            (r) =>
+              (!q ||
+                [
+                  r.name,
+                  base(r.id).name,
+                  shelf === "proposals" ? r.concept?.name : "",
+                  item(r.id).name,
+                  r.en,
+                  r.id,
+                ]
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(q)) &&
+              (shelf === "proposals" ||
+                ((!a || listOf(r.acts).map(String).includes(a)) && (!t || r.tier === t))),
+          );
+        }
+        function resetFilters() {
+          for (const id of ["search", "tier", "act"]) $(id).value = "";
+        }
+        function switchShelf(value, id) {
+          shelf = value;
+          resetFilters();
+          tiers();
+          const rows = shelfRows();
+          selected = rows.some((r) => r.id === id) ? id : shelf === "proposals" ? firstProposed : rows[0]?.id;
+          frame = 0;
+          mode = browse();
+          status("");
+          drawList();
+          drawDetail();
+        }
+        function drawList() {
+          const rows = matches(),
+            list = $("list");
+          list.replaceChildren();
+          $("count").textContent = rows.length + " / " + shelfRows().length;
+          $("shelves").style.display = hasConcepts ? "flex" : "none";
+          $("shelves").hidden = !hasConcepts;
+          $("my-drafts").hidden = !draftRows().length && shelf !== "drafts";
+          for (const [name, id] of Object.entries(shelfIds))
+            $(id).setAttribute("aria-pressed", String(shelf === name));
+          $("act").hidden = shelf === "proposals";
+          $("tier").hidden = shelf === "proposals";
+          $("search").placeholder = shelf === "proposals" ? "搜索提案名、草案名或原名" : "搜索名称、英文名或编号";
+          for (const r of rows) {
+            const proposal = shelf === "proposals" ? r.concept : null;
+            const n = button("", () => choose(r.id), proposal ? "item proposal" : "item");
+            n.setAttribute("aria-current", String(r.id === selected));
+            n.append(
+              picture(
+                proposal && safeImage(proposal.painting) ? proposal.painting : listOf(r.frames)[0],
+                "",
+                "thumb",
+              ),
+            );
+            const info = el("span");
+            info.append(
+              el("strong", "", (proposal ? proposal.name : r.name) || "未命名敌人"),
+              el(
+                "small",
+                "",
+                proposal
+                  ? proposal.combat || proposal.tell || "战斗特点待定"
+                  : [changed(r.id) ? "草案" : null, r.tier || "未分级", nonempty(r.moves)[0] || "待定起手"]
+                      .filter(Boolean)
+                      .join(" · "),
+              ),
+            );
+            if (
+              proposal &&
+              drafts.has(r.id) &&
+              item(r.id).name &&
+              item(r.id).name !== r.name &&
+              item(r.id).name !== proposal.name
+            ) {
+              info.append(el("small", "draft-name", "我的草案名 · " + item(r.id).name));
+            }
+            n.append(info);
+            list.append(n);
+          }
+          if (!rows.length) {
+            const empty = el("div", "empty");
+            empty.append(
+              el("p", "", "没有匹配的敌人。"),
+              button(
+                "清除筛选",
+                () => {
+                  resetFilters();
+                  renderFiltered();
+                },
+                "small-button",
+              ),
+            );
+            list.append(empty);
+          }
+          return rows;
+        }
+        function renderFiltered() {
+          const rows = matches();
+          if (!rows.some((r) => r.id === selected)) {
+            selected = rows[0]?.id;
+            frame = 0;
+            mode = browse(selected);
+          }
+          drawList();
+          drawDetail();
+        }
+        function choose(id) {
+          selected = id;
+          frame = 0;
+          mode = browse(id);
+          status("");
+          drawList();
+          drawDetail();
+          if (matchMedia("(max-width:760px)").matches) $("detail").scrollIntoView({ block: "start" });
+        }
+        function stop() {
+          if (timer !== null) clearInterval(timer);
+          timer = null;
+        }
+        function head(r) {
+          const box = $("identity");
+          box.replaceChildren();
+          if (!r) return;
+          const name = el("div", "identity"),
+            left = el("div");
+          if (mode === "concept" && r.concept) {
+            left.append(
+              el("h2", "name", r.concept.name || r.name),
+              el("p", "kicker", "本轮造型提案 · " + r.id),
+            );
+            name.append(
+              left,
+              button("返回名册", () => $("side").scrollIntoView(), "small-button mobile-jump"),
+            );
+            box.append(name);
+            return;
+          }
+          left.append(
+            el("h2", "name", r.name || "未命名敌人"),
+            el("p", "kicker", [r.en, r.id].filter(Boolean).join(" / ")),
+          );
+          const chips = el("div", "facts");
+          chips.append(
+            el("span", "pill", r.tier || "待定类型"),
+            el("span", "pill hp", "基础生命 " + (r.hp || "待定")),
+          );
+          if ((mode === "edit" || !hasConcepts || shelf === "drafts") && changed(r.id))
+            chips.append(el("span", "pill", "草案"));
+          left.append(chips);
+          name.append(
+            left,
+            button("返回名册", () => $("side").scrollIntoView(), "small-button mobile-jump"),
+          );
+          box.append(name);
+        }
+        function originalComparison() {
+          const details = el("details", "section");
+          details.id = "original-comparison";
+          details.style.marginTop = "15px";
+          details.append(el("summary", "", "对照游戏原档"));
+          const raw = base(selected);
+          details.append(
+            el("h3", "", raw.name),
+            el("p", "subtle", [raw.tier, "基础生命 " + raw.hp, raw.family].filter(Boolean).join(" · ")),
+          );
+          if (raw.appearance) details.append(el("p", "", raw.appearance));
+          details.append(el("h3", "", "原版行动循环"), turns(raw.moves));
+          for (const ph of listOf(raw.phases)) {
+            details.append(el("h3", "", ph.trigger || "原版阶段"));
+            for (const v of nonempty(ph.entry)) details.append(el("p", "", "入场 · " + v));
+            details.append(turns(ph.moves));
+          }
+          return details;
+        }
+        function syncComparison() {
+          const old = $("original-comparison"),
+            show =
+              mode !== "concept" &&
+              (mode === "edit" || !hasConcepts || shelf === "drafts") &&
+              drafts.has(selected) &&
+              !isNew(selected);
+          if (old && !show) old.remove();
+          else if (!old && show) $("panel").append(originalComparison());
+        }
+        function drawDetail() {
+          stop();
+          const r = hasConcepts && mode !== "edit" && shelf !== "drafts" ? base(selected) : item(selected);
+          head(mode === "concept" ? base(selected) : r);
+          $("tabs").hidden = !r;
+          $("tabs").style.display = r ? "" : "none";
+          const p = $("panel");
+          p.replaceChildren();
+          if (!r) {
+            p.append(el("p", "empty", "选择一名敌人查看档案。"));
+            return;
+          }
+          $("view-tab").setAttribute("aria-pressed", String(mode === "view"));
+          $("view-tab").textContent = hasConcepts && shelf !== "drafts" ? "实装档案" : "档案";
+          $("edit-tab").setAttribute("aria-pressed", String(mode === "edit"));
+          $("concept-tab").hidden = !base(selected)?.concept;
+          $("concept-tab").setAttribute("aria-pressed", String(mode === "concept"));
+          if (mode === "concept") conceptView(base(selected), p);
+          else if (mode === "view") view(r, p);
+          else editor(r, p);
+          syncComparison();
+        }
+        function turns(lines) {
+          const ol = el("ol", "turns");
+          for (const value of nonempty(lines)) ol.append(el("li", "", value));
+          return ol.children.length ? ol : el("p", "subtle", "尚未设置动作");
+        }
+        function section(parent, title) {
+          const s = el("section", "section");
+          s.append(el("h2", "", title));
+          parent.append(s);
+          return s;
+        }
+        function conceptView(raw, panel) {
+          const c = raw.concept;
+          const candidates = matches().filter((row) => base(row.id)?.concept);
+          const at = candidates.findIndex((row) => row.id === selected);
+          const nav = el("div", "concept-nav");
+          const actions = el("div", "concept-nav-actions");
+          const prev = button("上一份", () => choose(candidates[at - 1].id), "small-button");
+          const next = button("下一份", () => choose(candidates[at + 1].id), "small-button");
+          prev.disabled = at <= 0;
+          next.disabled = at < 0 || at === candidates.length - 1;
+          actions.append(prev, el("span", "", at + 1 + " / " + candidates.length), next);
+          nav.append(el("strong", "", c.isAnchor ? "保留现有造型" : "设计中 · 尚未实装"), actions);
+          const names = el("div", "concept-names");
+          names.append(el("span", "", "现有槽位"), el("strong", "", raw.name));
+          if (c.name && c.name !== raw.name)
+            names.append(el("span", "", "→ 提案名"), el("strong", "", c.name));
+          const art = el("div", c.isAnchor ? "concept-art anchor" : "concept-art");
+          function plate(url, caption, proposed) {
+            const f = el("figure"),
+              stage = el("div", proposed ? "stage proposed" : "stage");
+            if (safeImage(url)) stage.append(picture(url, caption));
+            else stage.append(el("span", "noimg", proposed ? "概念图待绘" : "暂无原画"));
+            f.append(stage, el("figcaption", "", caption));
+            return f;
+          }
+          art.append(plate(listOf(raw.frames)[0], c.isAnchor ? "现有原画 · 保留" : "现有游戏原画", false));
+          if (!c.isAnchor) art.append(plate(c.painting, "新造型概念图", true));
+          const facts = el("dl", "concept-facts");
+          for (const [key, value] of [
+            ["出现位置提案", c.habitat],
+            ["体型和轮廓", c.silhouette],
+            ["生存适应", c.adaptation],
+            ["战斗特点", c.combat],
+            ["出招前兆", c.tell],
+            ["设计备注", c.note],
+          ]) {
+            if (!value) continue;
+            const line = el("div");
+            line.append(el("dt", "", key), el("dd", "", value));
+            facts.append(line);
+          }
+          panel.append(nav, names, art, facts);
+          const current = item(raw.id);
+          if (
+            !c.isAnchor &&
+            c.name &&
+            c.silhouette &&
+            current.name === raw.name &&
+            current.appearance === raw.appearance
+          ) {
+            panel.append(
+              button(
+                "将暂名与外形复制到草案",
+                () => {
+                  const draft = editable(item(raw.id));
+                  draft.name = c.name;
+                  draft.appearance = [c.silhouette, c.adaptation].filter(Boolean).join("\n");
+                  mode = "edit";
+                  persist(draft);
+                  drawDetail();
+                },
+                "small-button",
+              ),
+            );
+          }
+        }
+        function view(r, p) {
+          const top = el("div", "overview"),
+            stage = el("div", "stage"),
+            summary = el("div", "summary"),
+            art = el("section", "art"),
+            bar = el("div", "frame-bar"),
+            frames = el("div", "frames");
+          top.append(stage, summary);
+          p.append(top);
+          for (const [k, v] of [
+            ["体型", r.family],
+            ["外形", r.appearance],
+            ["出现场合", r.where],
+            ["实机动画", r.animation],
+          ])
+            if (v) summary.append(el("h3", "", k), el("p", "", v));
+          const urls = listOf(r.frames).filter(safeImage);
+          frame = frame < urls.length ? frame : 0;
+          const frameBtns = [];
+          const show = () => {
+            stage.replaceChildren(picture(urls[frame], (r.name || "敌人") + "攻击原画 " + (frame + 1)));
+            frameBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === frame)));
+          };
+          const play = button(
+            "播放原画",
+            () => {
+              if (timer !== null) {
+                stop();
+                play.textContent = "播放原画";
+              } else {
+                timer = setInterval(() => {
+                  frame = (frame + 1) % urls.length;
+                  show();
+                }, 230);
+                play.textContent = "暂停播放";
+              }
+            },
+            "small-button",
+          );
+          play.disabled = urls.length < 2;
+          bar.append(el("h2", "", "攻击原画"), play);
+          art.append(bar, frames);
+          urls.forEach((url, i) => {
+            const b = button(
+              "",
+              () => {
+                stop();
+                play.textContent = "播放原画";
+                frame = i;
+                show();
+              },
+              "frame",
+            );
+            b.setAttribute("aria-label", "查看攻击原画第 " + (i + 1) + " 帧");
+            b.append(picture(url, "", ""), el("span", "", String(i + 1).padStart(2, "0")));
+            frames.append(b);
+            frameBtns.push(b);
+          });
+          show();
+          const charge = listOf(r.chargeFrames).filter(safeImage);
+          if (charge.length) {
+            const extra = section(art, "蓄力原画"),
+              strip = el("div", "frames");
+            charge.forEach((url, i) => {
+              const f = el("figure", "frame");
+              f.append(
+                picture(url, "蓄力原画第 " + (i + 1) + " 帧"),
+                el("span", "", String(i + 1).padStart(2, "0")),
+              );
+              strip.append(f);
+            });
+            extra.append(strip);
+          }
+          const cycle = section(p, "行动循环");
+          cycle.append(
+            el("p", "editor-intro", "以下为基础数值。从开场开始，每回合依次执行一招，末招后回到第一招。"),
+            turns(r.moves),
+          );
+          if (listOf(r.phases).length) {
+            const s = section(p, "阶段变化");
+            s.append(
+              el("p", "editor-intro", "生命降到阈值以下时切换行动循环。入场效果在该敌人下次行动开始时结算。"),
+            );
+            for (const ph of r.phases) {
+              const d = el("div", "phase");
+              d.append(el("h3", "", ph.trigger || "未设置阶段条件"));
+              if (nonempty(ph.entry).length) {
+                const ul = el("ul");
+                nonempty(ph.entry).forEach((v) => ul.append(el("li", "", "入场 · " + v)));
+                d.append(ul);
+              }
+              d.append(turns(ph.moves));
+              s.append(d);
+            }
+          }
+          if (r.suggestion) section(p, "设计建议").append(el("p", "note", r.suggestion));
+          if (r.notes) section(p, "草案备注").append(el("p", "note", r.notes));
+          p.append(art);
+        }
+        function persist(model) {
+          const clean = base(selected);
+          if (!clean) return;
+          const values = editable(model);
+          if (JSON.stringify(values) === JSON.stringify(editable(clean))) drafts.delete(selected);
+          else drafts.set(selected, values);
+          save();
+          tiers();
+          drawList();
+          head(item(selected));
+          syncComparison();
+        }
+        function field(title, control) {
+          const label = el("label", "field");
+          label.append(el("span", "", title), control);
+          return label;
+        }
+        function scalar(title, value, handler, type = "text") {
+          const n = el("input");
+          n.type = type;
+          n.value = value ?? "";
+          if (type === "number") {
+            n.min = "1";
+            n.step = "1";
+          }
+          n.oninput = () => {
+            if (type === "number" && n.value !== "" && !n.validity.valid) {
+              n.reportValidity();
+              return;
+            }
+            handler(type === "number" && n.value !== "" ? Number(n.value) : n.value);
+          };
+          return field(title, n);
+        }
+        function multi(parent, title, lines, change, reorder = false) {
+          const n = el("textarea");
+          n.value = listOf(lines).join("\n");
+          n.rows = Math.min(10, Math.max(3, listOf(lines).length + 1));
+          n.oninput = () => change(textLines(n.value));
+          parent.append(field(title, n));
+          if (reorder) {
+            const actions = el("div", "actions");
+            const swap = (delta) => {
+              const l = textLines(n.value),
+                i = n.value.slice(0, n.selectionStart).split("\n").length - 1,
+                j = i + delta;
+              if (j < 0 || j >= l.length) return;
+              [l[i], l[j]] = [l[j], l[i]];
+              n.value = l.join("\n");
+              change(l);
+              const pos = l.slice(0, j).reduce((v, s) => v + s.length + 1, 0);
+              n.focus();
+              n.setSelectionRange(pos, pos + l[j].length);
+            };
+            actions.append(
+              button("↑ 上移当前行", () => swap(-1)),
+              button("↓ 下移当前行", () => swap(1)),
+            );
+            parent.append(actions);
+          }
+        }
+        function editor(r, p) {
+          const m = editable(r),
+            commit = () => persist(m),
+            intro = el("p", "editor-intro", "每行填写一招。草案自动保存在本机，导出的 HTML 会携带全部修改。");
+          p.append(intro);
+          const row = el("div", "fieldrow");
+          row.append(
+            scalar("敌人名称", m.name, (v) => {
+              m.name = v;
+              commit();
+            }),
+            scalar("类型", m.tier, (v) => {
+              m.tier = v;
+              commit();
+            }),
+            scalar(
+              "基础生命",
+              m.hp,
+              (v) => {
+                m.hp = v;
+                commit();
+              },
+              "number",
+            ),
+          );
+          p.append(row);
+          p.append(
+            scalar("体型分类", m.family, (v) => {
+              m.family = v;
+              commit();
+            }),
+          );
+          const look = el("textarea");
+          look.rows = 2;
+          look.value = m.appearance;
+          look.oninput = () => {
+            m.appearance = look.value;
+            commit();
+          };
+          p.append(field("外形描述", look));
+          multi(
+            p,
+            "行动循环",
+            m.moves,
+            (v) => {
+              m.moves = v;
+              commit();
+            },
+            true,
+          );
+          const area = section(p, "阶段变化");
+          m.phases.forEach((ph, i) => {
+            const d = el("div", "phase-edit");
+            d.append(
+              scalar("第 " + (i + 1) + " 阶段触发条件", ph.trigger, (v) => {
+                ph.trigger = v;
+                commit();
+              }),
+            );
+            multi(d, "进入阶段时执行", ph.entry, (v) => {
+              ph.entry = v;
+              commit();
+            });
+            multi(
+              d,
+              "阶段内行动循环",
+              ph.moves,
+              (v) => {
+                ph.moves = v;
+                commit();
+              },
+              true,
+            );
+            d.append(
+              button(
+                "移除此阶段",
+                () => {
+                  if (!confirm("移除这段阶段草案？")) return;
+                  m.phases.splice(i, 1);
+                  commit();
+                  drawDetail();
+                },
+                "small-button",
+              ),
+            );
+            area.append(d);
+          });
+          area.append(
+            button(
+              "＋ 添加阶段",
+              () => {
+                m.phases.push({ trigger: "", entry: [], moves: [] });
+                commit();
+                drawDetail();
+              },
+              "small-button",
+            ),
+          );
+          const notes = el("textarea");
+          notes.rows = 3;
+          notes.value = m.notes;
+          notes.oninput = () => {
+            m.notes = notes.value;
+            commit();
+          };
+          p.append(field("设计备注", notes));
+          const actions = el("div", "actions");
+          if (isNew(r.id))
+            actions.append(
+              button("删除此新增草案", () => {
+                if (!confirm("删除这份新增敌人草案？")) return;
+                created = created.filter((x) => x.id !== r.id);
+                drafts.delete(r.id);
+                tiers();
+                renderFiltered();
+                save();
+              }),
+            );
+          else
+            actions.append(
+              button("还原为游戏原档", () => {
+                if (!drafts.has(r.id)) {
+                  status("此档案尚无修改。");
+                  return;
+                }
+                if (!confirm("放弃这名敌人的草案修改，恢复原始资料？")) return;
+                drafts.delete(r.id);
+                save();
+                tiers();
+                drawList();
+                drawDetail();
+              }),
+            );
+          p.append(actions);
+        }
+        function create() {
+          const r = {
+            id: "draft-" + uid(),
+            name: "未命名敌人",
+            en: "",
+            tier: "待定",
+            hp: "",
+            acts: [],
+            appearance: "",
+            where: "",
+            animation: "",
+            frames: [],
+            moves: [],
+            phases: [],
+            suggestion: "",
+            notes: "",
+          };
+          created.push(r);
+          if (hasConcepts) shelf = "drafts";
+          resetFilters();
+          selected = r.id;
+          mode = "edit";
+          frame = 0;
+          tiers();
+          drawList();
+          drawDetail();
+          save();
+          $("panel").querySelector("input")?.select();
+        }
+        function exportBook() {
+          const doc = skeleton.cloneNode(true),
+            node = doc.querySelector("#draft-data");
+          node.textContent = JSON.stringify(pack(uid()))
+            .replace(/</g, "\\u003c")
+            .replace(/>/g, "\\u003e")
+            .replace(/&/g, "\\u0026");
+          const data = new Blob(["<!doctype html>\n", doc.outerHTML], {
+            type: "text/html;charset=utf-8",
+          });
+          const url = URL.createObjectURL(data),
+            a = el("a");
+          a.href = url;
+          const today = new Date();
+          const date = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
+            .map((part) => String(part).padStart(2, "0"))
+            .join("-");
+          a.download = "银河殖民局-敌人档案-" + date + ".html";
+          document.body.append(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 60000);
+          status("已导出含全部草案与原画的 HTML。");
+        }
+        for (const id of ["search", "act", "tier"])
+          $(id).addEventListener(id === "search" ? "input" : "change", renderFiltered);
+        $("add").onclick = create;
+        $("export").onclick = exportBook;
+        for (const [name, id] of Object.entries(shelfIds)) $(id).onclick = () => switchShelf(name);
+        $("concept-tab").onclick = () => {
+          switchShelf("proposals", selected);
+        };
+        $("view-tab").onclick = () => {
+          if (shelf === "proposals") {
+            switchShelf("all", selected);
+            return;
+          }
+          mode = "view";
+          drawList();
+          drawDetail();
+        };
+        $("edit-tab").onclick = () => {
+          mode = "edit";
+          drawList();
+          drawDetail();
+        };
+        tiers();
+        drawList();
+        drawDetail();
+      })();
+    </script>
+  </body>
+</html>

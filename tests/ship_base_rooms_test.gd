@@ -73,16 +73,27 @@ func _run() -> void:
 	_expect(home.find_child("JobBoard", true, false) is Button, "the bridge has the job board")
 	_expect(home.find_child("StartRunButton", true, false) == null, "launch moved off the base")
 	_expect(home.find_child("SeedField", true, false) == null, "seed moved off the base")
-	# Tech feel (2026-11-27): screens type their text in and never take input.
-	var planet_screen := home.find_child("ScreenPlanetLabel", true, false) as Label
-	await get_tree().create_timer(1.0).timeout
-	_expect(planet_screen != null and is_equal_approx(planet_screen.visible_ratio, 1.0), "the wall screen finishes typing")
-	var lines_ok := true
-	for node in home.find_children("*Scanlines", "Control", true, false):
-		lines_ok = lines_ok and (node as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE
-	_expect(lines_ok and home.find_children("*Scanlines", "Control", true, false).size() >= 3, "screens carry input-free scanlines")
+	var display := home.find_child("DispatchDisplay", true, false) as TextureRect
+	var board := home.find_child("JobBoard", true, false) as Button
+	_expect(display != null and display.texture != null and display.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"the central console has an input-free display")
+	_expect(display != null and board != null and board.get_global_rect().end.y < display.get_global_rect().position.y,
+		"the live job monitor hangs clear of the flight console")
 	# Pressable keys (2026-11-27): the cap sinks on press and springs back exactly.
 	var depart_key := home.find_child("DepartHotspot", true, false) as Button
+	var command_key := home.find_child("CommandKey", true, false) as Button
+	var staff_key := home.find_child("CharacterKey", true, false) as Button
+	var gallery_key := home.find_child("GalleryKey", true, false) as Button
+	_expect(is_equal_approx(depart_key.anchor_left + depart_key.anchor_right, 1.0)
+		and is_equal_approx(command_key.anchor_left + gallery_key.anchor_right, 1.0)
+		and is_equal_approx(command_key.anchor_right + staff_key.anchor_left, 1.0),
+		"the two side groups balance the centered departure key")
+	for key: Button in [command_key, depart_key, staff_key, gallery_key]:
+		var texture := (key.get_node("Cap/CapArt") as TextureRect).texture
+		var designed_size := Vector2(key.anchor_right - key.anchor_left, key.anchor_bottom - key.anchor_top) * Vector2(1920, 1080)
+		_expect(is_equal_approx(key.anchor_bottom, depart_key.anchor_bottom)
+			and texture != null and texture.get_size().is_equal_approx(designed_size),
+			"%s meets the same front edge with its own full-size perspective drawing" % key.name)
 	var cap := depart_key.get_node_or_null("Cap") as Control if depart_key != null else null
 	_expect(cap != null and is_equal_approx(cap.position.y, -SHIP_KEY.CAP_LIFT), "the depart key rests lifted")
 	if cap != null:
@@ -111,9 +122,17 @@ func _run() -> void:
 		var target := int(MetaProgress.get_bounty_data("base:elite_purge").get("objective", {}).get("count", 1))
 		_expect(progress != null and progress.text == "1/%d" % target, "the note shows live progress")
 
-	# Command terminal (screen B): starting Caps, bought with Caps, no gate.
+	# The console key opens the real starting-Caps terminal; the price only appears there.
+	var command_popup := home.find_child("CommandPopup", true, false) as Control
+	_expect(command_key != null and command_popup != null and not command_popup.visible, "the command panel starts folded")
+	if command_key != null:
+		command_key.pressed.emit()
+	_expect(command_popup != null and command_popup.is_visible_in_tree(), "the command key opens its upgrade panel")
 	var command_buy := home.find_child("CommandBuyButton", true, false) as Button
 	_expect(command_buy != null and command_buy.disabled, "the command terminal sells starting Caps, greyed when broke")
+	var shortage := home.find_child("CommandShortfall", true, false) as Label
+	_expect(shortage != null and shortage.is_visible_in_tree() and shortage.text.contains("50"),
+		"the command terminal explains the amount missing from the next upgrade")
 	MetaProgress.caps = 500
 	MetaProgress.emit_signal("caps_changed", MetaProgress.caps)
 	await _frames(2)
@@ -126,6 +145,19 @@ func _run() -> void:
 		"buying on the terminal raises starting Caps one level for 50 Caps")
 	var effect := home.find_child("CommandEffect", true, false) as Label
 	_expect(effect != null and effect.text == "+50 → +120", "the terminal shows the bonus now and next: %s" % (effect.text if effect else "-"))
+	if command_buy != null:
+		command_buy.grab_focus()
+		command_buy.pressed.emit()
+		command_buy.pressed.emit()
+		var maxed := home.find_child("CommandMaxed", true, false) as Label
+		var close := home.find_child("CommandCloseButton", true, false) as Button
+		_expect(MetaProgress.get_upgrade_level("base:command_center") == 3
+			and effect.text == "+200" and maxed.is_visible_in_tree() and not command_buy.visible,
+			"the final upgrade shows the installed bonus and removes the purchase action")
+		_expect(close.has_focus(), "the final purchase moves focus to the close key")
+	await _press_escape()
+	_expect(command_popup != null and not command_popup.visible and home.get_node_or_null("PauseLayer") == null,
+		"Esc closes the command upgrade without also opening pause")
 
 	# Locked room -> repair panel only.
 	home.call("select_room", "medical")
@@ -153,15 +185,15 @@ func _run() -> void:
 		var screen := overlay.get_child(0)
 		_expect(screen.get("ship_mode") == true, "the room screen runs in ship mode")
 		var close := overlay.find_child("BuildingCloseButton", true, false) as Control
-		_expect(close != null and not close.visible, "ship rooms hide the building close button")
+		_expect(close == null or not close.visible, "ship rooms hide the building close button")
 		# Ship skin (2026-11-27): room panels use the ship kit; the room name and
 		# Caps live only in the ship top bar.
 		var upgrade := overlay.find_child("BuildingUpgradeButton", true, false) as Button
-		var face := upgrade.get_node_or_null("ActionVisuals/Face") as NinePatchRect if upgrade != null else null
-		_expect(face != null and face.texture != null and face.texture.resource_path.contains("/kit_ship/"),
-			"room buttons use the ship kit")
+		_expect(upgrade != null and upgrade.text.contains("T1") and not upgrade.disabled
+			and upgrade.get_theme_stylebox("normal") is StyleBoxFlat,
+			"medical console shows the live clinic tier and offers the next upgrade")
 		var caps := overlay.find_child("BuildingCapsBalance", true, false) as Control
-		_expect(caps != null and not caps.is_visible_in_tree(), "the room does not repeat the Caps balance")
+		_expect(caps == null or not caps.is_visible_in_tree(), "the room does not repeat the Caps balance")
 	_expect(home.find_child("RoomRepairPanel", true, false) == null, "the repair panel is gone after repair")
 
 	await _press_escape()
@@ -184,10 +216,17 @@ func _run() -> void:
 		"storage sells the safe-cell and backpack upgrades")
 	if wl != null:
 		var bottom := home.get_viewport().get_visible_rect().size.y
-		for window_name in ["StashWindow", "CharacterWindow"]:
-			var win := wl.get_node_or_null(window_name) as Control
-			_expect(win != null and win.position.y >= S.BAR_HEIGHT and win.position.y + win.size.y <= bottom,
-				"%s fits below the ship top bar" % window_name)
+		var stash := wl.get_node_or_null("StashWindow") as Control
+		_expect(stash != null and stash.position.y >= S.BAR_HEIGHT and stash.get_global_rect().end.y <= bottom,
+			"the complete warehouse fits below the ship top bar")
+		if stash != null:
+			var equipment := stash.find_child("EquipmentSection", true, false) as Control
+			var bag := stash.find_child("BackpackSection", true, false) as Control
+			var storage := stash.find_child("PermanentStorageSection", true, false) as Control
+			_expect(equipment != null and bag != null and storage != null
+				and equipment.get_global_rect().end.x <= bag.global_position.x
+				and bag.get_global_rect().end.x <= storage.global_position.x,
+				"the warehouse presents equipment, carried bag and permanent storage side by side")
 	_expect(T.panel_header() == T.SHIP_PANEL_HEADER, "ship panels use the teal section-header ink")
 	home.call("select_room", "bridge")
 	await _settle(home)
@@ -204,7 +243,7 @@ func _run() -> void:
 		"clicking the board opens the bounty shelf with nothing to repair")
 	if board_overlay != null:
 		var board_upgrade := board_overlay.find_child("BuildingUpgradeButton", true, false) as Control
-		_expect(board_upgrade != null and not board_upgrade.visible, "the job board has no building upgrade")
+		_expect(board_upgrade == null or not board_upgrade.visible, "the job board has no building upgrade")
 		var title := board_overlay.find_child("BuildingTopBarTitle", true, false) as Label
 		_expect(title != null and title.text == tr("UI_SHIP_BOARD_TITLE"), "the board screen is titled Bounties")
 	await _press_escape()

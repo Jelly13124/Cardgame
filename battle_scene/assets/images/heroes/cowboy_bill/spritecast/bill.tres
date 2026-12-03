@@ -1,0 +1,298 @@
+[gd_resource type="SpriteFrames" load_steps=30 format=3 uid="uid://dmqyxvy0jccmw"]
+
+[ext_resource type="Texture2D" path="res://battle_scene/assets/images/heroes/cowboy_bill/spritecast/attack.png" id="2"]
+[ext_resource type="Texture2D" path="res://battle_scene/assets/images/heroes/cowboy_bill/spritecast/hit.png" id="4"]
+
+[sub_resource type="AtlasTexture" id="Shot_00"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(0, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_01"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(384, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_02"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(768, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_03"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(1152, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_04"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(1536, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_05"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(0, 384, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_06"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(384, 384, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_07"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(768, 384, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_08"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(1152, 384, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_09"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(1536, 384, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_10"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(0, 768, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_11"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(384, 768, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_12"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(768, 768, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_13"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(1152, 768, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_14"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(1536, 768, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_15"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(0, 1152, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_16"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(384, 1152, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_17"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(768, 1152, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_18"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(1152, 1152, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_19"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(1536, 1152, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_20"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(0, 1536, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_21"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(384, 1536, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_22"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(768, 1536, 384, 384)
+
+[sub_resource type="AtlasTexture" id="Shot_23"]
+atlas = ExtResource("2")
+filter_clip = true
+region = Rect2(1152, 1536, 384, 384)
+
+[sub_resource type="AtlasTexture" id="a18"]
+atlas = ExtResource("4")
+filter_clip = true
+region = Rect2(0, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="a19"]
+atlas = ExtResource("4")
+filter_clip = true
+region = Rect2(384, 0, 384, 384)
+
+[sub_resource type="AtlasTexture" id="a20"]
+atlas = ExtResource("4")
+filter_clip = true
+region = Rect2(768, 0, 384, 384)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 100.0,
+"texture": SubResource("Shot_00")
+}],
+"loop": false,
+"name": &"idle",
+"speed": 100
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Shot_00")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_01")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_02")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_03")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_04")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_05")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_06")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_07")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_08")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_09")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_10")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_11")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_12")
+}],
+"loop": false,
+"name": &"aim",
+"speed": 60
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Shot_00")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_01")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_02")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_03")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_04")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_05")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_06")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_07")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_08")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_09")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_10")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_11")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_12")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_13")
+}, {
+"duration": 2.0,
+"texture": SubResource("Shot_14")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_15")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_16")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_17")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_18")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_19")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_20")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_21")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_22")
+}, {
+"duration": 1.0,
+"texture": SubResource("Shot_23")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 60
+}, {
+"frames": [{
+"duration": 8.0,
+"texture": SubResource("a18")
+}, {
+"duration": 9.0,
+"texture": SubResource("a19")
+}, {
+"duration": 3.0,
+"texture": SubResource("a20")
+}],
+"loop": false,
+"name": &"hit",
+"speed": 100
+}]
+
+metadata/attack_fire_frame = 13
+metadata/muzzles = {
+"idle": PackedVector2Array(271, 305),
+"attack": PackedVector2Array(271, 305, 277.57, 293.9, 284.57, 281.54, 292, 268, 300.72, 252.08, 310.46, 234.06, 319.46, 216.26, 326, 201, 330, 187.81, 332.97, 175.15, 335.54, 163.69, 338.34, 154.11, 342, 147.1, 347.5, 142.9, 339.7, 132.5, 335.45, 139.29, 331.02, 156.15, 326, 177.81, 320, 199, 311.72, 220.3, 301.42, 243.68, 291, 266, 281.07, 286.09, 271, 305),
+"hit": PackedVector2Array(270, 305, 270, 305, 271, 305)
+}
+
+metadata/chests = {
+"idle": PackedVector2Array(192, 218),
+"attack": PackedVector2Array(192, 218, 191.94, 218, 191.9, 218, 191.89, 218, 191.92, 218, 191.99, 218, 192.07, 218, 192.13, 218, 192.17, 218, 192.19, 218, 192.22, 218, 192.25, 218, 192.29, 218, 192.36, 218, 191.38, 218, 191.47, 218, 191.66, 218, 191.81, 218, 191.89, 218, 191.97, 218, 192.02, 218, 192.04, 218, 192.03, 218, 192, 218),
+"hit": PackedVector2Array(190, 217, 190, 217, 192, 218)
+}

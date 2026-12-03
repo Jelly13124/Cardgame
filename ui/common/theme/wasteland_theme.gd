@@ -146,29 +146,58 @@ static func combat_tex(asset_name: String) -> Texture2D:
 	return texture
 
 
-## Minimal end-turn plate (ui_v2): one rust rounded plate. Hover and pressed only
-## tint the fill; the warm rim outline shows for hover/focus.
-static func apply_end_turn_button(button: Button) -> void:
-	apply_action_button(button, "primary", Vector4(24, 8, 24, 8))
+## The fixed socket stays below the moving keycap, caption and advance glyph.
+static func apply_end_turn_button(button: Button, hud_font: Font) -> void:
+	apply_action_button(button, "primary", Vector4.ZERO)
+	var face := combat_tex("end_turn_flat")
 	var profile := button_feedback_profile("primary")
-	profile["role"] = "end_turn"
-	profile["base_texture"] = combat_tex("end_turn_normal")
-	profile["hover_scale"] = 1.0
-	profile["pressed_scale"] = 1.0
-	profile["hover_offset"] = Vector2(0, -2)
-	profile["pressed_offset"] = Vector2(0, 8)
-	profile["state_textures"] = {}
-	profile["face_tints"] = {}
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		profile["state_textures"][state] = combat_tex("end_turn_" + state)
-		profile["face_tints"][state] = Color.WHITE
-	button.get_node(NodePath(BUTTON_VISUALS_NAME)).configure(button, profile)
-	button.add_theme_font_override("font", combat_font(700))
-	button.add_theme_font_size_override("font_size", 30)
-	button.add_theme_constant_override("outline_size", 12)
-	button.add_theme_color_override("font_color", COMBAT_HP_TEXT)
-	button.add_theme_color_override("font_hover_color", COMBAT_HP_TEXT)
-	button.add_theme_color_override("font_outline_color", COMBAT_HP_OUTLINE)
+	profile.merge({
+		"role": "end_turn", "base_texture": face,
+		"patch_margins": Vector4.ZERO, "show_shadow": false, "show_outline": false,
+		"hover_scale": 1.0, "pressed_scale": 1.0, "pressed_offset": Vector2(0, 5),
+		"press_seconds": 0.055, "release_seconds": 0.12, "exit_seconds": 0.12,
+		"press_trans": Tween.TRANS_QUAD, "exit_trans": Tween.TRANS_QUAD,
+		"face_tints": {"normal": Color("#81a9ad"), "hover": Color("#ffe792"),
+			"pressed": Color("#ebb45a"), "disabled": Color("#9da9ae")},
+	}, true)
+	var socket := button.get_node_or_null("KeySocket") as TextureRect
+	if socket == null:
+		socket = TextureRect.new()
+		socket.name = "KeySocket"
+		socket.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		socket.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		socket.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		socket.show_behind_parent = true
+		button.add_child(socket)
+		button.move_child(socket, 0)
+		socket.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		socket.offset_top = 6.0
+		socket.offset_bottom = 6.0
+		socket.texture = face
+		socket.self_modulate = Color("#35465a")
+	var visuals := button.get_node(NodePath(BUTTON_VISUALS_NAME))
+	visuals.configure(button, profile)
+	for key in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color",
+			"font_hover_pressed_color", "font_disabled_color"]:
+		button.add_theme_color_override(key, Color.TRANSPARENT)
+	button.add_theme_constant_override("outline_size", 0)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var caption := visuals.get_node_or_null("Caption") as Label
+	if caption == null:
+		caption = Label.new()
+		caption.name = "Caption"
+		visuals.add_child(caption)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	caption.offset_left = 3.0
+	caption.offset_right = -39.0
+	caption.offset_bottom = -6.0
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	caption.add_theme_font_override("font", hud_font)
+	caption.add_theme_font_size_override("font_size", 27)
+	caption.add_theme_color_override("font_color", Color("#19213a"))
+	caption.text = button.text
 
 
 ## Gives `button` a ui_v2 base plate and rim outline (minimal chrome rule:
@@ -606,7 +635,7 @@ static func style_slider(slider: HSlider, accent: Color = Color(0.82, 0.58, 0.25
 	slider.add_theme_stylebox_override("grabber_area_highlight", fill)
 
 
-## Slider for cream paper panels: a faint ink groove, a rust fill and a bottle-cap
+## Slider for cream paper panels: a faint ink groove, a rust fill and a mint console
 ## knob (slider_knob, drawn in tools/svg_icons/gen.py).
 static func style_paper_slider(slider: HSlider) -> void:
 	slider.focus_mode = Control.FOCUS_NONE
@@ -658,7 +687,7 @@ static func display_font(weight: int = 600) -> FontVariation:
 static func combat_font(weight: int = 700) -> FontVariation:
 	var fv := FontVariation.new()
 	fv.base_font = COMBAT_FONT_SRC
-	fv.variation_opentype = {"wght": weight}
+	fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
 	fv.fallbacks = [CJK_SERIF_BOLD, CJK_FALLBACK]
 	return fv
 
@@ -737,8 +766,8 @@ const _CURRENCY_ICON_DIR := "res://run_system/assets/images/home/currency/"
 ## Currency display fallback names (used only if the icon PNG is missing, so
 ## a regressed art pipeline never leaves the number without a unit).
 const _CURRENCY_FALLBACK_NAME := {
-	"caps": {"zh": "瓶盖", "en": "Caps"},
-	"scrap": {"zh": "废料", "en": "Scrap"},
+	"caps": {"zh": "信用点", "en": "Credits"},
+	"scrap": {"zh": "材料", "en": "Materials"},
 }
 
 
@@ -1038,6 +1067,11 @@ static func ui_kit_tex(kit_name: String) -> Texture2D:
 		if tex is Texture2D:
 			return tex
 	return null
+
+
+static func attribute_icon(id: String) -> Texture2D:
+	var path := "res://battle_scene/assets/images/ui/attributes/%s.png" % id
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 static func lightline_tex(tex_name: String) -> Texture2D:

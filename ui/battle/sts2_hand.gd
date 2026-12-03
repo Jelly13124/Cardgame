@@ -44,6 +44,7 @@ const ANGLES := [
 const HOVER_PUSH := 100.0
 const HOVER_PUSH_FALLOFF := 4.0
 
+var _deal_order: Array = []  # includes incoming cards until their batch lands
 var _hovered: Card = null
 var _targets: Dictionary = {}
 
@@ -78,6 +79,27 @@ func target_of(card: Node) -> Dictionary:
 	return _targets.get(card, {})
 
 
+## Reserve the final fan positions without registering flying cards for input.
+func reserve_deal(order: Array) -> void:
+	_deal_order.assign(order)
+	_update_target_positions()
+
+
+func receive_dealt_card(card: Card) -> void:
+	var index := 0
+	for other in _deal_order:
+		if other == card:
+			break
+		if has_card(other):
+			index += 1
+	add_card(card, index)
+
+
+func finish_deal() -> void:
+	_deal_order.clear()
+	_update_target_positions()
+
+
 func set_hovered(card: Node) -> void:
 	_hovered = card
 	_update_target_positions()
@@ -93,6 +115,7 @@ func clear_hovered(card: Node) -> void:
 ## or discard animation that takes over is not overwritten) and drops the hand's
 ## rest scale and angle.
 func remove_card(card: Card) -> bool:
+	_deal_order.erase(card)
 	var removed := super.remove_card(card)
 	if removed and is_instance_valid(card):
 		if card.move_tween and card.move_tween.is_valid():
@@ -112,13 +135,20 @@ func _update_target_positions() -> void:
 	if _hovered != null and not _held_cards.has(_hovered):
 		_hovered = null
 	_targets.clear()
-	var count := _held_cards.size()
+	var order: Array = _held_cards
+	if not _deal_order.is_empty():
+		# Cards created directly in hand may arrive partway through a deal.
+		for card in _held_cards:
+			if not _deal_order.has(card):
+				_deal_order.append(card)
+		order = _deal_order
+	var count := order.size()
 	var anchor := anchor_point()
-	var focus := _held_cards.find(_hovered) if _hovered != null else -1
+	var focus := order.find(_hovered) if _hovered != null else -1
 	var partitions: Array = []
 	var rect := Rect2()
 	for i in count:
-		var card: Card = _held_cards[i]
+		var card: Card = order[i]
 		var s := slot(count, i)
 		var rest_center: Vector2 = anchor + s.position
 		var center := rest_center
@@ -131,16 +161,20 @@ func _update_target_positions() -> void:
 			card_scale = FACE_SCALE
 			center.y = anchor.y - card.size.y * FACE_SCALE * 0.5 + 2.0
 		_targets[card] = {"center": center, "angle_deg": angle, "scale": card_scale}
+		if not _held_cards.has(card):
+			continue
 		partitions.append(center.x)
 		var half: Vector2 = card.size * card_scale * 0.5
 		var card_rect := Rect2(center - half, half * 2.0)
-		rect = card_rect if i == 0 else rect.merge(card_rect)
+		rect = card_rect if partitions.size() == 1 else rect.merge(card_rect)
 		card.visible = true
 		card.show_front = card_face_up
 		card.can_be_interacted_with = true
 		if card.current_state == card.DraggableState.HOLDING:
 			continue
-		var top_left: Vector2 = center - card.size * 0.5
+		# The framework moves the unrotated global top-left, then rotates about
+		# the pivot. Its offset from the visible centre depends on the scale.
+		var top_left: Vector2 = center - card.pivot_offset * card_scale
 		if i == focus:
 			# STS2 snaps the hovered card's scale, angle and height at once.
 			card.scale = Vector2.ONE * card_scale
@@ -153,13 +187,24 @@ func _update_target_positions() -> void:
 			continue
 		card.original_scale = Vector2.ONE * card_scale
 		card.original_hover_rotation = deg_to_rad(angle)
+		# An incoming card is already at its reserved pose. Restarting a move
+		# here would straighten it and disable input every time another lands.
+		var actual_center: Vector2 = card.get_global_transform() * card.pivot_offset
+		if (
+			not card.is_moving_to_destination and actual_center.distance_squared_to(center) < 0.01
+			and is_equal_approx(card.rotation, deg_to_rad(angle))
+			and card.scale.is_equal_approx(card.original_scale)
+		):
+			card.original_destination = top_left
+			card.original_rotation = deg_to_rad(angle)
+			continue
 		card.move(top_left, deg_to_rad(angle))
 	vertical_partitions_from_outside = partitions
 	vertical_partitions_from_inside.clear()
 	for j in range(partitions.size() - 1):
 		vertical_partitions_from_inside.append((partitions[j] + partitions[j + 1]) / 2.0)
 	if align_drop_zone_size_with_current_hand_size:
-		if count == 0:
+		if partitions.is_empty():
 			drop_zone.return_sensor_size()
 		else:
 			drop_zone.set_sensor_size_flexibly(rect.size, rect.position - global_position)

@@ -30,10 +30,6 @@ func _select(cards: Array, index: int) -> void:
 func current_target() -> Node:
 	if not is_instance_valid(target) or not battle._is_valid_tool_target(target):
 		target = null
-		for unit in battle.enemy_container.get_children():
-			if battle._is_valid_tool_target(unit):
-				target = unit
-				break
 	return target
 
 
@@ -41,8 +37,12 @@ func _cycle_target(direction: int) -> void:
 	var alive: Array = battle.enemy_container.get_children().filter(battle._is_valid_tool_target)
 	if alive.is_empty():
 		target = null
+		return
+	var index := alive.find(current_target())
+	if index < 0:
+		target = alive.front() if direction > 0 else alive.back()
 	else:
-		target = alive[wrapi(alive.find(current_target()) + direction, 0, alive.size())]
+		target = alive[wrapi(index + direction, 0, alive.size())]
 
 
 func handle(event: InputEvent) -> bool:
@@ -98,7 +98,8 @@ func handle(event: InputEvent) -> bool:
 			_select(cards, mini(slot, cards.size() - 1))
 		if selected.requires_enemy_target():
 			battle.start_spell_targeting(selected)
-			current_target()
+			if battle.is_targeting and current_target() == null:
+				_cycle_target(1)
 		else:
 			battle.play_spell(selected, null)
 			_restore_after_play()

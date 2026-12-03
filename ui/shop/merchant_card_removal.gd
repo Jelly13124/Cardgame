@@ -4,11 +4,12 @@ extends Button
 ## current price that opens a deck picker; picking a card asks the removal
 ## entry to remove it.
 
+const FC = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
 const MERCHANT_SLOT = preload("uid://b8xlpnq6b5osf")  # res://ui/shop/merchant_slot.gd
 
 const CARD_SCALE := 160.0 / 208.0
-const CARD_SERVICE_ICON_PATH := "res://run_system/assets/images/ui_v2/shop/remove_service.png"
+const CARD_SERVICE_ICON_PATH := "res://run_system/assets/images/ui_v2/icons/remove_card.png"
 
 var entry
 var picker: Control = null
@@ -28,65 +29,43 @@ static func create(p_entry, card_factory: Node) -> Button:
 
 func _build() -> void:
 	name = "RemoveCardService"
-	custom_minimum_size = Vector2(180, 270)
-	focus_mode = Control.FOCUS_NONE
+	custom_minimum_size = Vector2(172, 204)
+	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	# The service is an object on the mat (ui_v2 burn barrel), not a framed plate.
 	for state in ["normal", "hover", "pressed", "disabled", "focus"]:  # bare-ok: theme state
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	add_theme_color_override("font_disabled_color", T.TEXT_MAIN)
-	add_theme_color_override("font_outline_color", MERCHANT_SLOT.PRICE_INK)
-	add_theme_constant_override("outline_size", 10)
+	add_theme_color_override("font_disabled_color", FC.SOFT)
 	text = ""
 	var content := VBoxContainer.new()
 	content.name = "RemoveCardProduct"
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	content.add_theme_constant_override("separation", 4)
-	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.alignment = BoxContainer.ALIGNMENT_END
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(content)
 	var icon := TextureRect.new()
 	icon.name = "RemoveCardIcon"
-	# Same aspect as the 300x360 barrel art, so anchors below match the art.
-	icon.custom_minimum_size = Vector2(175, 210)
+	icon.custom_minimum_size = Vector2(82, 82)
 	icon.texture = load(CARD_SERVICE_ICON_PATH) if ResourceLoader.exists(CARD_SERVICE_ICON_PATH) else null
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(icon)
-	# The title is painted on the barrel's blank cream sign.
-	var title := Label.new()
+	var title := FC.label(tr("UI_SHOP_REMOVE"), 24)
 	title.name = "RemoveCardTitle"
-	title.text = tr("UI_SHOP_REMOVE")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.anchor_left = 40.0 / 300.0
-	title.anchor_top = 280.0 / 360.0
-	title.anchor_right = 262.0 / 300.0
-	title.anchor_bottom = 345.0 / 360.0
-	T.style_display(title, 22, 700)
-	title.add_theme_color_override("font_color", T.PANEL_INK)
-	title.add_theme_constant_override("outline_size", 0)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.add_child(title)
+	content.add_child(title)
 	var price_button := Button.new()
 	price_button.name = "RemoveCardPrice"
 	price_button.custom_minimum_size = Vector2(140, 58)
 	price_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	price_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	price_button.focus_mode = Control.FOCUS_NONE
-	MERCHANT_SLOT.style_price_plain(price_button)
-	_price_content = T.centered_currency_button_content(price_button, 0, "caps", 39, 54, true, 4)
-	if _price_content.get_child_count() > 0:
-		var price_row := _price_content.get_child(0)
-		if price_row is HBoxContainer:
-			_price_label = price_row.get_meta("amount_label", null) as Label
-	if _price_label != null:
-		_price_label.add_theme_font_override("font", T.display_font(700))
-		_price_label.add_theme_font_size_override("font_size", 39)
-		_price_label.add_theme_color_override("font_outline_color", MERCHANT_SLOT.PRICE_INK)
-		_price_label.add_theme_constant_override("outline_size", 15)
+	MERCHANT_SLOT.style_price(price_button)
+	_price_content = T.centered_currency_button_content(price_button, 0, "caps", 32, 39, true, 6)
+	FC.currency_art(_price_content, "caps", 32, 39)
+	_price_label = _price_content.get_child(0).get_meta("amount_label") as Label
 	content.add_child(price_button)
 	_price_button = price_button
 	pressed.connect(open_picker)
@@ -107,7 +86,8 @@ func _on_resources_changed(_gold: int, _scrap: int) -> void:
 
 func refresh() -> void:
 	disabled = not entry.is_stocked()
-	text = tr("UI_SHOP_SOLD") if disabled else ""
+	_price_button.text = tr("UI_SHOP_SOLD") if disabled else ""
+	_price_button.disabled = disabled
 	if _price_content != null:
 		_price_content.visible = not disabled
 	if _price_label != null and not disabled:
@@ -143,7 +123,7 @@ func _build_picker() -> Control:
 	modal.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", T.panel_textured("dark"))
+	panel.add_theme_stylebox_override("panel", FC.plate(FC.PAPER, 16, 3, 18))
 	panel.custom_minimum_size = Vector2(1100, 720)
 	center.add_child(panel)
 
@@ -161,14 +141,15 @@ func _build_picker() -> Control:
 	var title := Label.new()
 	title.text = tr("UI_SHOP_REMOVE_MODAL_TITLE")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", Color(1, 0.55, 0.55))
+	title.add_theme_font_size_override("font_size", 36)
+	title.add_theme_color_override("font_color", FC.INK)
 	vbox.add_child(title)
 
 	var subtitle := Label.new()
 	subtitle.text = tr("UI_SHOP_REMOVE_MODAL_SUBTITLE")
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_color_override("font_color", Color(0.9, 0.88, 0.8))
+	subtitle.add_theme_color_override("font_color", FC.SOFT)
+	subtitle.add_theme_font_size_override("font_size", 24)
 	vbox.add_child(subtitle)
 
 	var scroll := ScrollContainer.new()
@@ -194,7 +175,7 @@ func _build_picker() -> Control:
 	cancel.text = tr("UI_SHOP_CANCEL")
 	cancel.custom_minimum_size = Vector2(140, 42)
 	cancel.add_theme_font_size_override("font_size", 20)
-	T.apply_button_theme(cancel)
+	FC.button(cancel, FC.WHITE, 24)
 	cancel.pressed.connect(close_picker)
 	actions.add_child(cancel)
 	return modal

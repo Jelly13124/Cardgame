@@ -465,12 +465,17 @@ func resolve_card_effect(card: RefCounted, target: Object) -> void:
 
 
 func _resolve_card_once(card: RefCounted, effects: Array, type: String, target: Object, source, play) -> void:
-	if type == "attack" and target != null:
-		await presenter.card_windup(state.player, target, card)
+	var shot_pending := type == "attack" and target != null
 	for effect in effects:
 		if combat_over():
 			return
-		await execute_effect(effect, _live(target), source, play)
+		# Self effects such as Kinetic Rebound's Block precede the shot. Replay
+		# starts another pass and raises the gun once for its own first target.
+		var contact: bool = shot_pending and effect_registry.targets_enemy(str(effect.get("type", ""))) and _live(target) != null
+		if contact:
+			await presenter.card_windup(state.player, target, card)
+			shot_pending = false
+		await execute_effect(effect, _live(target), source, play, contact)
 	# Polarity matched bonus — after the normal effects so a flip earlier in
 	# this card has already applied.
 	if state.player.is_card_matched(str(card.card_info.get("polarity", "neutral"))):
@@ -502,7 +507,7 @@ func _live(target: Object) -> Object:
 
 ## Run one effect for `source` (card, tool, relic, set or curse) through the
 ## effect registry. `target` may be null.
-func execute_effect(effect: Dictionary, target: Object, source, play = null) -> void:
+func execute_effect(effect: Dictionary, target: Object, source, play = null, shot_contact := false) -> void:
 	if is_game_over:
 		return
 	var actor: Object = source.dealer if source and source.dealer else state.player
@@ -512,6 +517,7 @@ func execute_effect(effect: Dictionary, target: Object, source, play = null) -> 
 	if play != null and recipient == null and effect_registry.targets_enemy(str(effect.get("type", ""))):
 		return
 	var ctx = EFFECT_CONTEXT.make("combat", source, actor, recipient, self, play)
+	ctx.shot_contact = shot_contact
 	await effect_registry.execute(ctx, effect)
 
 

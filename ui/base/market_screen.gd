@@ -1,31 +1,5 @@
-## Market (小卖部, the company shop) building screen, re-skinned to the 2026-07-07 "lightline"
-## concept — the exact five-tool layout approved on 2026-07-14:
-##   工具货架 (T1 tool_shop)        — 5 full-height product cards, large icon,
-##                                    centered name + compact olive Caps plaque.
-##   装备货架 (T2 equip_shop)       — FIVE items, one per equipment slot; the
-##                                    complete card owns the rarity frame; a
-##                                    rarity·slot line replaces generated names.
-##   资源兑换 (T3 resource_convert) — a compact bottom strip with both exchange
-##                                    directions side by side.
-## Refresh stays UNGATED (available from T1): the tool-shelf header carries the
-## olive refresh button even while that shelf is still locked, so the function
-## is reachable at every tier exactly as before. One refresh rerolls both shelves.
-##
-## Purchase routes equipment into the player-owned base backpack; permanent
-## storage changes only when the player explicitly drags gear into the stash.
-## Tool purchases retain their backpack full-refund guard. Escalating refresh
-## cost, conversion math/handlers, and tier gating via
-## `_locked_section` are all the pre-reskin code paths.
-##
-## The bounty shelf lives on the bridge job board; the Market has no bounty
-## section. Since 2026-11-28 the clerk's column also sells the reward reroll
-## upgrade (it was the Outpost's), with no tier gate. The base card-unlock/card-shop system was
-## removed (Phase A refactor) — the Market doesn't sell cards.
-##
-## Shared panel artwork comes from the common theme; item art retains spacers /
-## text when a source texture is missing.
-## NO class_name (project convention: subclass via path string, instantiate with `.new()`).
-## Reads only the shared MetaProgress / RunManager API; edits no shared file.
+## The company shop sells rotating tools and equipment, converts resources,
+## and fits permanent reroll tokens in the merchant's column.
 extends "res://ui/base/building_screen_base.gd"
 
 const MODEL_DB = preload("uid://8k42t37sefpw")  # res://core/content/model_db.gd
@@ -36,10 +10,10 @@ const EQUIP_TOOLTIP := preload("uid://c6r8gr4gvx8ts")  # res://ui/common/equip_t
 ## 1920×1080. The normal project stretch policy scales this composition at
 ## other resolutions without changing the internal proportions.
 const CONTENT_MIN_HEIGHT := 869.0
-const MERCHANT_SCENE_WIDTH := 456.0
+const MERCHANT_SCENE_WIDTH := 490.0
 ## The company sales robot (Codex, crew round 2), standing in the clerk's column.
 const MARKET_CLERK_PATH := "res://run_system/assets/images/ui/market/npc_shop_clerk.png"
-const SHIP_UPGRADE_ROW = preload("uid://bikny7rn7j0ik")  # res://ui/common/ship_upgrade_row.gd
+const SHIP_UPGRADE_ROW = preload("uid://b5mec93p6sl7t")  # res://ui/base/facility_upgrade_row.gd
 ## Reward reroll tokens, a permanent upgrade sold at the shop (was the Outpost's).
 const REROLL_UPGRADE_ID := "base:reroll_tokens"
 const TOOL_SECTION_HEIGHT := 329.0
@@ -47,17 +21,17 @@ const EQUIP_SECTION_HEIGHT := 367.0
 const CONVERT_SECTION_HEIGHT := 169.0
 const TOOL_CARD_HEIGHT := 254.0
 const EQUIP_CARD_HEIGHT := 301.0
-const SHELF_CARD_GAP := 17
-const SHELF_ICON := Vector2(116, 116)
-const EQUIP_SHELF_ICON := Vector2(154, 154)
+const SHELF_CARD_GAP := 10
+const SHELF_ICON := Vector2(154, 154)
+const EQUIP_SHELF_ICON := Vector2(178, 178)
 
 ## Stock, prices and conversion rates: core/meta/market.gd.
 const MARKET = preload("uid://brturtmxacges")  # res://core/meta/market.gd
 
 const RARITY_COLORS := {
-	"common": Color(0.85, 0.85, 0.85),
-	"uncommon": Color(0.45, 0.8, 1.0),
-	"rare": Color(0.72, 0.42, 0.84),
+	"common": Color("#fffaf4"),
+	"uncommon": Color("#d7e9ff"),
+	"rare": Color("#ecd9ff"),
 }
 const PRICE_COLOR := Color(1.0, 0.84, 0.18)
 
@@ -69,6 +43,9 @@ var _equip_stock: Array = []
 var _tool_stock: Array = []
 ## How many times the refresh has been used this visit (price escalates).
 var _refresh_uses: int = 0
+var _sold_tools: Dictionary = {}
+var _sold_equipment: Dictionary = {}
+var _balance_refresh_pending := false
 ## Transient feedback line for the last conversion. Kept as data (not a node)
 ## because the whole content box is rebuilt on every currency change — the
 ## conversion section re-renders it after each rebuild.
@@ -76,6 +53,20 @@ var _convert_status_text: String = ""
 
 ## The whole content host, so currency/building changes can rebuild the lists.
 var _market_box: VBoxContainer = null
+
+
+## Language changes redraw the counter within the same visit.
+func current_visit() -> Dictionary:
+	return {"tools": _tool_stock, "equipment": _equip_stock, "sold_tools": _sold_tools,
+		"sold_equipment": _sold_equipment, "refreshes": _refresh_uses}
+
+
+func restore_visit(visit: Dictionary) -> void:
+	_tool_stock = visit.tools
+	_equip_stock = visit.equipment
+	_sold_tools = visit.sold_tools
+	_sold_equipment = visit.sold_equipment
+	_refresh_uses = visit.refreshes
 
 
 func _build_content(container: VBoxContainer) -> void:
@@ -101,15 +92,40 @@ func _build_content(container: VBoxContainer) -> void:
 
 
 func _on_market_changed(_v: int) -> void:
-	# The shared top bar owns the only persistent balance readout. Purchase and
-	# conversion handlers update their local state/rebuild explicitly.
-	pass
+	# Wait until the whole transaction has settled. This keeps a purchase
+	# callback's button alive through a spend/refund or two-currency exchange.
+	if not _balance_refresh_pending:
+		_balance_refresh_pending = true
+		_refresh_affordability.call_deferred()
+
+
+func _refresh_affordability() -> void:
+	_balance_refresh_pending = false
+	if not is_instance_valid(_market_box):
+		return
+	for node in _market_box.find_children("*", "Button", true, false):
+		var btn := node as Button
+		if not btn.has_meta("offer_cost"):
+			continue
+		var funds := MetaProgress.caps if btn.get_meta("offer_currency") == "caps" else MetaProgress.scrap
+		btn.disabled = bool(btn.get_meta("sold", false)) or funds < int(btn.get_meta("offer_cost"))
+	for node in _market_box.find_children("ExchangeInput", "SpinBox", true, false):
+		var input := node as SpinBox
+		var funds := MetaProgress.caps if input.get_meta("currency") == "caps" else MetaProgress.scrap
+		input.editable = funds >= input.step
+		input.max_value = maxf(input.step, floorf(float(funds) / input.step) * input.step)
+
+
+func _tag_price(btn: Button, cost: int, currency := "caps") -> void:
+	btn.set_meta("offer_cost", cost)
+	btn.set_meta("offer_currency", currency)
 
 
 func _rebuild_market() -> void:
 	if not is_instance_valid(_market_box):
 		return
 	for child in _market_box.get_children():
+		_market_box.remove_child(child)
 		child.queue_free()
 	_populate(_market_box)
 
@@ -141,13 +157,25 @@ func _populate(container: VBoxContainer) -> void:
 	merchant_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	merchant_column.add_child(merchant_space)
 	var clerk := _build_npc_art_stage(MARKET_CLERK_PATH, "MarketShopClerk", Vector2.ZERO, "icon_caps")
+	# A separate waist-up clerk rests his forearm on the painted counter.
 	clerk.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	clerk.anchor_top = 0.0
+	clerk.anchor_bottom = 0.0
+	clerk.offset_top = 158
+	clerk.offset_bottom = 578
+	clerk.offset_left = 8
+	clerk.offset_right = -2
+	var portrait := clerk.get_child(0) as TextureRect
+	if portrait:
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	merchant_space.add_child(clerk)
-	merchant_column.add_child(SHIP_UPGRADE_ROW.new(REROLL_UPGRADE_ID, "icon_refresh"))
+	var reroll := SHIP_UPGRADE_ROW.new(REROLL_UPGRADE_ID, "icon_refresh")
+	reroll.custom_minimum_size.y = 184
+	merchant_column.add_child(reroll)
 
 	var services := VBoxContainer.new()
 	services.name = "MarketServiceColumn"
-	services.add_theme_constant_override("separation", 2)
+	services.add_theme_constant_override("separation", 8)
 	services.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	services.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns.add_child(services)
@@ -222,7 +250,7 @@ func _build_tool_tile(tool_id: String) -> Control:
 		tool_tip += "\n%s" % tool_desc
 	Tooltip.bind_hover(card, tool_tip)
 	card.add_theme_stylebox_override(
-		"panel", T.kit_box("panel_hard_9slice")
+		"panel", FC.shell(true, Color.WHITE, 4)
 	)
 
 	var margin := MarginContainer.new()
@@ -262,7 +290,7 @@ func _build_tool_tile(tool_id: String) -> Control:
 		glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		glyph.add_theme_font_size_override("font_size", 34)
-		glyph.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
+		glyph.add_theme_color_override("font_color", Color("#fffaf4"))
 		icon_holder.add_child(glyph)
 
 	# Frameless name line (tools keep their names — they're hand-authored).
@@ -272,11 +300,14 @@ func _build_tool_tile(tool_id: String) -> Control:
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(name_lbl, 18, TOK_TEXT, 1)
+	name_lbl.add_theme_font_override("font", FC.HUD.font())
+	_style_label(name_lbl, 22, FC.INK, 0)
 	col.add_child(name_lbl)
 
 	var buy_btn := _price_footer(MARKET.tool_price(), 175.0, 47.0)
 	buy_btn.disabled = MetaProgress.caps < MARKET.tool_price()
+	if _sold_tools.has(tool_id):
+		_mark_sold(buy_btn)
 	buy_btn.pressed.connect(_on_buy_tool.bind(tool_id, buy_btn))
 	col.add_child(buy_btn)
 
@@ -284,7 +315,7 @@ func _build_tool_tile(tool_id: String) -> Control:
 
 
 func _on_buy_tool(tool_id: String, btn: Button) -> void:
-	if not MetaProgress.spend_caps(MARKET.tool_price()):
+	if _sold_tools.has(tool_id) or not MetaProgress.spend_caps(MARKET.tool_price()):
 		return
 	if not RunManager.add_tool_to_backpack(tool_id):
 		# Backpack full → refund the Caps so the player isn't charged for nothing.
@@ -292,12 +323,9 @@ func _on_buy_tool(tool_id: String, btn: Button) -> void:
 		if is_instance_valid(btn):
 			_set_price_button_status(btn, tr("UI_MARKET_BACKPACK_FULL"))
 		return
+	_sold_tools[tool_id] = true
 	if is_instance_valid(btn):
-		btn.disabled = true
-		_set_price_button_status(btn, tr("UI_MARKET_BOUGHT"))
-	# caps_changed → _on_market_changed repaints the scrap chip; this button
-	# keeps its SOLD state (pre-reskin behavior: other buttons repaint on the
-	# next full rebuild).
+		_mark_sold(btn)
 
 
 # --- Equipment shop (T2, Caps) ----------------------------------------------
@@ -346,7 +374,7 @@ func _build_equip_tile(entry: Dictionary) -> Control:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Tooltip.bind_hover(card, EQUIP_TOOLTIP.text(data, slot, {"rarity": rarity}))
 	card.add_theme_stylebox_override(
-		"panel", T.state_box("normal", 0, RARITY_COLORS.get(rarity, Color.WHITE))
+		"panel", FC.shell(true, RARITY_COLORS.get(rarity, Color.WHITE), 4)
 	)
 
 	var margin := MarginContainer.new()
@@ -400,11 +428,15 @@ func _build_equip_tile(entry: Dictionary) -> Control:
 	kind_lbl.custom_minimum_size = Vector2(0, 43)
 	kind_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kind_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_style_label(kind_lbl, 18, TOK_TEXT, 1)  # ink reads on every rarity fill
+	kind_lbl.add_theme_font_override("font", FC.HUD.font())
+	_style_label(kind_lbl, 22, FC.INK, 0)
 	col.add_child(kind_lbl)
+	col.move_child(kind_lbl, 0)
 
 	var buy_btn := _price_footer(price, 184.0, 50.0)
 	buy_btn.disabled = MetaProgress.caps < price
+	if _sold_equipment.has(base_id):
+		_mark_sold(buy_btn)
 	buy_btn.pressed.connect(_on_buy_equipment.bind(base_id, rarity, price, buy_btn))
 	col.add_child(buy_btn)
 
@@ -412,7 +444,7 @@ func _build_equip_tile(entry: Dictionary) -> Control:
 
 
 func _on_buy_equipment(base_id: String, rarity: String, price: int, btn: Button) -> void:
-	if not MetaProgress.spend_caps(price):
+	if _sold_equipment.has(base_id) or not MetaProgress.spend_caps(price):
 		return
 	var inst := RunManager.make_equip_instance(base_id, rarity)
 	if not MetaProgress.add_to_base_backpack(inst):
@@ -421,11 +453,15 @@ func _on_buy_equipment(base_id: String, rarity: String, price: int, btn: Button)
 		if is_instance_valid(btn):
 			_set_price_button_status(btn, tr("UI_MARKET_BACKPACK_FULL"))
 		return
+	_sold_equipment[base_id] = true
 	if is_instance_valid(btn):
-		btn.disabled = true
-		_set_price_button_status(btn, tr("UI_MARKET_BOUGHT"))
-	# caps_changed → _on_market_changed repaints the scrap chip; this button
-	# keeps its SOLD state (pre-reskin behavior).
+		_mark_sold(btn)
+
+
+func _mark_sold(btn: Button) -> void:
+	btn.set_meta("sold", true)
+	btn.disabled = true
+	_set_price_button_status(btn, tr("UI_MARKET_BOUGHT"))
 
 
 # --- Refresh (ungated, Caps) --------------------------------------------------
@@ -440,6 +476,8 @@ func _on_refresh_stock() -> void:
 	if not MetaProgress.spend_caps(cost):
 		return
 	_refresh_uses += 1
+	_sold_tools.clear()
+	_sold_equipment.clear()
 	_tool_stock = MARKET.roll_tool_stock()
 	_equip_stock = MARKET.roll_equip_stock()
 	_rebuild_market()
@@ -451,7 +489,7 @@ func _on_refresh_stock() -> void:
 func _refresh_button() -> Button:
 	var cost := _refresh_cost()
 	var btn := _olive_button(tr("UI_MARKET_REFRESH_VERB"))
-	btn.custom_minimum_size = Vector2(152, 38)
+	btn.custom_minimum_size = Vector2(224, 52)
 	Tooltip.bind_hover(btn, "%s\n%s" % [
 		tr("UI_MARKET_REFRESH_NOTE"),
 		tr("UI_HOME_UPGRADE_COST").format({"n": cost}),
@@ -461,6 +499,9 @@ func _refresh_button() -> Button:
 		btn.icon = icon_tex
 		btn.add_theme_constant_override("icon_max_width", 22)
 		btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.expand_icon = true
+	btn.text = _local_text("刷新库存", "Refresh stock")
+	_tag_price(btn, cost)
 	btn.disabled = MetaProgress.caps < cost
 	btn.pressed.connect(_on_refresh_stock)
 	return btn
@@ -537,54 +578,67 @@ func _conversion_row(
 	panel.name = "MarketConversion_%s_to_%s" % [src_cur, dst_cur]
 	panel.custom_minimum_size = Vector2(0, 80)
 	panel.add_theme_stylebox_override(
-		"panel", T.kit_box("panel_hard_9slice")
+		"panel", FC.shell(true, Color.WHITE, 4)
 	)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	Tooltip.bind_hover(panel, tr("UI_MARKET_CONVERT_TAX_NOTE"))
 
-	var m := MarginContainer.new()
-	for side in ["margin_left", "margin_right"]:
-		m.add_theme_constant_override(side, 12)
-	for side in ["margin_top", "margin_bottom"]:
-		m.add_theme_constant_override(side, 8)
-	panel.add_child(m)
-
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 3)
+	panel.add_child(stack)
+	var src_name := tr("UI_MARKET_CONVERT_CUR_%s" % src_cur.to_upper())
+	var dst_name := tr("UI_MARKET_CONVERT_CUR_%s" % dst_cur.to_upper())
+	stack.add_child(FC.label("%s  →  %s" % [src_name, dst_name], 21))
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 10)
-	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	m.add_child(line)
-
+	stack.add_child(line)
 	line.add_child(_ll_icon("icon_%s" % src_cur, 38))
-	line.add_child(_amount_field(src_amount))
-	line.add_child(_ll_icon("icon_arrow_right", 32))
+	var input := SpinBox.new()
+	input.name = "ExchangeInput"
+	input.set_meta("currency", src_cur)
+	input.custom_minimum_size = Vector2(122, 49)
+	input.min_value = src_amount
+	var funds := int(MetaProgress.caps if src_cur == "caps" else MetaProgress.scrap)
+	input.max_value = maxf(src_amount, floorf(float(funds) / src_amount) * src_amount)
+	input.step = src_amount
+	input.value = src_amount
+	input.get_line_edit().add_theme_stylebox_override("normal", FC.plate(FC.WHITE, 7))
+	input.get_line_edit().add_theme_font_override("font", FC.HUD.font())
+	input.get_line_edit().add_theme_font_size_override("font_size", 24)
+	input.get_line_edit().add_theme_color_override("font_color", FC.INK)
+	input.get_line_edit().alignment = HORIZONTAL_ALIGNMENT_CENTER
+	input.editable = affordable
+	line.add_child(input)
+	line.add_child(FC.label("→", 28))
 	line.add_child(_ll_icon("icon_%s" % dst_cur, 38))
-	line.add_child(_amount_field(dst_amount))
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(spacer)
-
+	var output := FC.label(str(dst_amount), 28)
+	output.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(output)
+	input.value_changed.connect(func(amount: float):
+		output.text = str(roundi(amount / src_amount) * dst_amount)
+	)
 	var btn := _olive_button(tr("UI_MARKET_CONVERT_DO"))
-	btn.custom_minimum_size = Vector2(144, 63)
-	btn.add_theme_font_size_override("font_size", 16)
-	Tooltip.bind_hover(btn, tr("UI_MARKET_CONVERT_TAX_NOTE"))
+	btn.custom_minimum_size = Vector2(120, 50)
+	_tag_price(btn, src_amount, src_cur)
 	btn.disabled = not affordable
-	if affordable:
-		btn.pressed.connect(cb)
+	btn.pressed.connect(func():
+		input.apply()
+		cb.call(roundi(input.value / src_amount))
+	)
 	line.add_child(btn)
 	return panel
 
 
-func _on_convert_scrap_to_caps() -> void:
+func _on_convert_scrap_to_caps(lots: int = 1) -> void:
 	var conv: Dictionary = MARKET.conversion("scrap_to_caps")
-	if not MetaProgress.spend_scrap(int(conv["chunk"])):
+	if lots <= 0 or not MetaProgress.spend_scrap(int(conv["chunk"]) * lots):
 		return
-	var out := int(conv["out"])
+	var out := int(conv["out"]) * lots
 	MetaProgress.add_caps(out)
 	_flash_status(
 		tr("UI_MARKET_CONVERT_OK").format(
 			{
-				"src": int(conv["chunk"]),
+				"src": int(conv["chunk"]) * lots,
 				"src_name": tr("UI_MARKET_CONVERT_CUR_SCRAP"),
 				"dst": out,
 				"dst_name": tr("UI_MARKET_CONVERT_CUR_CAPS")
@@ -593,16 +647,16 @@ func _on_convert_scrap_to_caps() -> void:
 	)
 
 
-func _on_convert_caps_to_scrap() -> void:
+func _on_convert_caps_to_scrap(lots: int = 1) -> void:
 	var conv: Dictionary = MARKET.conversion("caps_to_scrap")
-	if not MetaProgress.spend_caps(int(conv["chunk"])):
+	if lots <= 0 or not MetaProgress.spend_caps(int(conv["chunk"]) * lots):
 		return
-	var out := int(conv["out"])
+	var out := int(conv["out"]) * lots
 	MetaProgress.add_scrap(out)
 	_flash_status(
 		tr("UI_MARKET_CONVERT_OK").format(
 			{
-				"src": int(conv["chunk"]),
+				"src": int(conv["chunk"]) * lots,
 				"src_name": tr("UI_MARKET_CONVERT_CUR_CAPS"),
 				"dst": out,
 				"dst_name": tr("UI_MARKET_CONVERT_CUR_SCRAP")
@@ -629,7 +683,7 @@ func _make_section(title: String, with_refresh: bool = false) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override(
-		"panel", T.kit_box("panel_hard_9slice", Vector4.ONE * 7)
+		"panel", FC.shell(false, Color.WHITE, 8)
 	)
 
 	var margin := MarginContainer.new()
@@ -649,10 +703,7 @@ func _make_section(title: String, with_refresh: bool = false) -> PanelContainer:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
 	body.add_child(header)
-	var header_lbl := Label.new()
-	header_lbl.text = title
-	_style_label(header_lbl, TOK_FONT_SECTION, T.panel_header(), 2)
-	header.add_child(header_lbl)
+	header.add_child(FC.heading(title, 32))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -691,12 +742,14 @@ func _locked_section(
 ## `.disabled` / `.pressed`.
 func _price_footer(price: int, plaque_width: float, plaque_height: float) -> Button:
 	var btn := Button.new()
+	_tag_price(btn, price)
 	btn.custom_minimum_size = Vector2(plaque_width, plaque_height)
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	T.apply_concept_price_button(btn, "olive")
-	T.centered_currency_button_content(btn, price, "caps", 20, 22, false, 10)
+	FC.button(btn, FC.GOLD, 26)
+	T.centered_currency_button_content(btn, price, "caps", 26, 33, true, 7)
+	FC.currency_art(btn, "caps", 30, 38)
 	return btn
 
 
@@ -709,30 +762,6 @@ func _set_price_button_status(btn: Button, status: String) -> void:
 	btn.add_theme_font_size_override("font_size", 14)
 
 
-## An orange lightline primary button (concept's main action button).
-func _orange_button(text: String) -> Button:
-	var btn := Button.new()
-	btn.text = text
-	btn.custom_minimum_size = Vector2(0, 40)
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 16)
-	btn.add_theme_color_override("font_color", Color(0.16, 0.10, 0.04))
-	btn.add_theme_color_override("font_hover_color", Color(0.20, 0.13, 0.05))
-	btn.add_theme_color_override("font_pressed_color", Color(0.12, 0.08, 0.03))
-	# Disabled = clearly darker plate + light text (dark-on-dim was unreadable).
-	btn.add_theme_color_override("font_disabled_color", Color(0.88, 0.82, 0.68, 0.95))
-	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.92, 0.72, 0.35))
-	btn.add_theme_constant_override("outline_size", 1)
-	btn.add_theme_stylebox_override("normal", T.ll_button("normal"))
-	btn.add_theme_stylebox_override("hover", T.ll_button("hover"))
-	btn.add_theme_stylebox_override("pressed", T.ll_button("pressed"))
-	var disabled_box := T.ll_button("normal")
-	if disabled_box is StyleBoxTexture:
-		(disabled_box as StyleBoxTexture).modulate_color = Color(0.42, 0.42, 0.42)
-	btn.add_theme_stylebox_override("disabled", disabled_box)
-	return btn
-
-
 ## A cream secondary button (refresh / swap actions), ink text.
 func _olive_button(text: String) -> Button:
 	var btn := Button.new()
@@ -740,33 +769,16 @@ func _olive_button(text: String) -> Button:
 	btn.custom_minimum_size = Vector2(0, 40)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_size_override("font_size", 16)
-	T.apply_concept_price_button(btn, "olive")
+	FC.button(btn, FC.GOLD, 26)
 	return btn
-
-
-## The concept's recessed amount field in a conversion row.
-func _amount_field(amount: int) -> Control:
-	var field := PanelContainer.new()
-	field.custom_minimum_size = Vector2(106, 51)
-	var box := T.input_box()
-	box.content_margin_left = 10
-	box.content_margin_right = 10
-	box.content_margin_top = 5
-	box.content_margin_bottom = 5
-	field.add_theme_stylebox_override("panel", box)
-	var lbl := Label.new()
-	lbl.text = str(amount)
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_style_label(lbl, 18, TOK_TEXT, 1)
-	field.add_child(lbl)
-	return field
 
 
 ## A lightline PNG as a fixed-size TextureRect, or an equal-size empty spacer
 ## when the art is undelivered (warn-free placeholder).
 func _ll_icon(icon_name: String, px: float) -> Control:
 	var tex := T.lightline_tex(icon_name)
+	if icon_name in ["icon_caps", "icon_scrap"]:
+		tex = FC.HUD.symbol(icon_name.trim_prefix("icon_"))
 	if tex == null:
 		var spacer := Control.new()
 		spacer.custom_minimum_size = Vector2(px, px)

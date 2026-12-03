@@ -65,7 +65,11 @@ const COMBAT_SOURCE = preload("uid://jgs131055xrk")  # res://core/combat/combat_
 const CREATURE = preload("uid://kab2636ev63e")  # res://core/combat/creature.gd
 const CREATURE_LAYOUT = preload("uid://bnx6w7s37vqt7")  # res://ui/battle/sts2_creature_layout.gd
 const COMBAT_FEEDBACK_CONTROLLER = preload("uid://po237gnjpbo0")  # res://ui/battle/combat_feedback_controller.gd
+const COMBAT_FX = preload("uid://dx2h4lk8uoasg")  # res://ui/battle/combat_fx.gd
 const DAMAGE_NUMBER = preload("uid://clps6my10jkri")  # res://ui/battle/damage_number_vfx.gd
+const BILL_FRAMES = preload("uid://dmqyxvy0jccmw")  # res://battle_scene/assets/images/heroes/cowboy_bill/spritecast/bill.tres
+const BLOCK_GAIN_SHEET = preload("uid://b50k3djaab1q8")  # res://battle_scene/assets/images/fx/combat_feedback/block_gain.png
+const CONTACT_SHADOW = preload("uid://c7ej2f8wl1jkk")  # res://ui/battle/contact_shadow.gd
 const HERO_DIR = "res://battle_scene/assets/images/heroes/"
 const DEFAULT_HERO_SPRITE_ID = "cowboy_bill"  # fallback when no hero data loaded  # bare-ok: sprite id
 ## Bill's source frames are authored at 384px. The combat board shows the hero
@@ -73,32 +77,38 @@ const DEFAULT_HERO_SPRITE_ID = "cowboy_bill"  # fallback when no hero data loade
 ## same factor as the enemies, so their silhouettes stay comparable.
 const TARGET_DISPLAY_HEIGHT := 256.0 * CREATURE_LAYOUT.CREATURE_SCALE
 const FOOT_BASELINE_Y := -20.0
-const PLAYER_HUD_SIZE := Vector2i(200, 10)
-## Native pixel anchor in the 384px Bill frames.  Runtime scaling converts it
-## to the same global muzzle point for every attack frame.
+## Centre of the open barrel in each authored 384px frame. The hat projects
+## further forward than the pistol when Bill rests his hand beside his thigh.
+const BILL_ATTACK_MUZZLES := [
+	Vector2(271, 305), Vector2(292, 218), Vector2(346, 160), Vector2(375, 144),
+	Vector2(295, 122), Vector2(292, 218), Vector2(298, 283), Vector2(271, 305),
+]
+## Reference point for unregistered hero sheets and the block fallback.
 const MUZZLE_NATIVE_POSITION := Vector2(334, 220)
-## The attack frame MUZZLE_NATIVE_POSITION was measured on. Other frames move the
-## anchor by how far their barrel tip moved from this frame's.
 const MUZZLE_REFERENCE_FRAME := 0
 const MAX_ANIMATION_FRAMES := 16
 ## The still rest pose breathes: a slow vertical stretch pivoted on the feet.
 const BREATH_PERIOD := 2.8
 const BREATH_STRETCH := 0.016
-## Seconds each attack frame holds. Uneven holds read as raise, aim, fire, recoil,
-## return. Frames 0 and 7 hold the gun at the hip, below the rest pose's aim, so
-## the attack starts on frame 1 and ends on reaching frame 7 instead of popping
-## through them. Frame 3 lands at gunshot_fx's 0.22 s wind-up.
+const BILL_BREATH_STRETCH := 0.006
+## Timing for the original loose-sheet comparison. Live SpriteCast timings and
+## the discharge cel are authored with its artwork.
 const ATTACK_FRAME_SECONDS := [0.0, 0.08, 0.14, 0.07, 0.15, 0.09, 0.09, 0.0]
 const ATTACK_FIRST_FRAME := 1
 const ATTACK_FIRE_FRAME := 3
-const ATTACK_END_FRAME := 7
 const ATTACK_FPS := 100.0
-## Code recoil on the firing frame: the body is shoved back, then settles.
+## Fallback recoil for sheets without Bill's drawn shoulder and elbow action.
 const RECOIL_PIXELS := 9.0
 const RECOIL_OUT_SECONDS := 0.05
 const RECOIL_BACK_SECONDS := 0.24
 
 var _sprite: AnimatedSprite2D
+## The historical rig comparison scene requests Bill's original eight drawings.
+var use_frame_sequence := false
+var _uses_bill_poses := false
+var _uses_spritecast := false
+var _awaiting_shot := false
+var _fire_frame := ATTACK_FIRE_FRAME
 var _base_scale := Vector2.ONE
 var _base_position := Vector2.ZERO
 ## Native distance from the canvas centre down to the visible feet.
@@ -153,9 +163,8 @@ func _hero_tint() -> Color:
 	return tint
 
 
-## Hero definitions can opt out of a looping rest animation. Cowboy Bill is
-## intentionally static while waiting so the combat board stays visually calm;
-## future heroes keep animation enabled unless their data says otherwise.
+## Frame-based heroes may hold the first idle cel. The original Bill sequence
+## uses this in the comparison scene. His live rest pose breathes from the soles.
 func _should_animate_idle() -> bool:
 	if RunManager.current_hero_data.has("animate_idle"):
 		return bool(RunManager.current_hero_data["animate_idle"])
@@ -169,37 +178,50 @@ static func _new_creature() -> RefCounted:
 	return c
 
 
-func _init() -> void:
-	creature.pulse_requested.connect(
-		func(kind: String):
-			if kind == "block":
-				play_block_pulse()
-	)
-
-
 func _ready() -> void:
 	# Tag the player so per-entity combat systems can distinguish the hero from enemies.
 	add_to_group("player_entity")
 	creature.healed.connect(_on_healed)
 	_build_visual()
+	if _uses_spritecast:
+		creature.block_gained.connect(play_block_pulse.unbind(1))
+	else:
+		creature.pulse_requested.connect(func(kind: String):
+			if kind == "block":
+				play_block_pulse()
+		)
 
 
 func _build_visual() -> void:
-	if _has_animation_frames():
+	if _hero_sprite_id() == DEFAULT_HERO_SPRITE_ID and not use_frame_sequence:
+		_build_animated_visual(BILL_FRAMES)
+	elif _has_animation_frames():
 		_build_animated_visual()
 	else:
 		_build_fallback_visual()
+	CONTACT_SHADOW.new().attach(self, Vector2(0, FOOT_BASELINE_Y), _stance_width())
 
 	_hud = HUD_SCRIPT.new()
 	_hud.max_health = max_health
 	_hud.current_health = health
 	_hud.current_block = block
 	_hud.is_player_hud = true
-	_hud.bar_width = PLAYER_HUD_SIZE.x
-	_hud.bar_height = PLAYER_HUD_SIZE.y
-	_hud.position = Vector2(-float(PLAYER_HUD_SIZE.x) * 0.5, 28)
+	_hud.position = Vector2(-float(HUD_SCRIPT.HP_SIZE.x) * 0.5, 28)
 	_hud.bind(creature)
 	add_child(_hud)
+
+
+## Measure the resting feet once for the contact shadow.
+func _stance_width() -> float:
+	if _sprite:
+		return CONTACT_SHADOW.stance_width(_first_frame_texture(_sprite.sprite_frames), _sprite.scale.x)
+	if _fallback_sprite:
+		return CONTACT_SHADOW.stance_width(_fallback_sprite.texture, _fallback_sprite.scale.x)
+	var sid := _hero_sprite_id()
+	var idle := _load_texture(HERO_DIR + "%s/idle/%s_idle_0.png" % [sid, sid])
+	if idle == null:
+		return TARGET_DISPLAY_HEIGHT * 0.4
+	return CONTACT_SHADOW.stance_width(idle, TARGET_DISPLAY_HEIGHT / float(idle.get_height()))
 
 
 func _has_animation_frames() -> bool:
@@ -210,21 +232,33 @@ func _has_animation_frames() -> bool:
 	)
 
 
-func _build_animated_visual() -> void:
+func _build_animated_visual(authored: SpriteFrames = null) -> void:
 	_sprite = AnimatedSprite2D.new()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_sprite.scale = Vector2.ONE
 	_sprite.position = Vector2(0, -120)
 	_sprite.flip_h = false
 
-	var frames = SpriteFrames.new()
+	_uses_spritecast = authored != null
+	var frames := authored if authored else SpriteFrames.new()
 	_sprite.sprite_frames = frames
-	_add_animation_frames(frames, "idle", _should_animate_idle(), 6.0)
-	_add_animation_frames(frames, "attack", false, 18.0)
-	_apply_attack_timing(frames)
+	if authored:
+		_fire_frame = int(authored.get_meta(&"attack_fire_frame"))
+	else:
+		_add_animation_frames(frames, "idle", _should_animate_idle(), 6.0)
+		_add_animation_frames(frames, "attack", false, 18.0)
+		_apply_attack_timing(frames)
+	_uses_bill_poses = _uses_spritecast or (
+		_hero_sprite_id() == DEFAULT_HERO_SPRITE_ID
+		and frames.get_frame_count("attack") == BILL_ATTACK_MUZZLES.size()
+		and frames.get_frame_texture("attack", ATTACK_FIRE_FRAME).get_size() == Vector2(384, 384)
+	)
+	_sprite.animation_finished.connect(_on_action_finished)
+	if _has_attack_timing():
+		_sprite.frame_changed.connect(_on_attack_frame_changed)
 	_apply_display_scale(frames)
 	_sprite.modulate = _hero_tint()
-	add_child(_sprite)
+	COMBAT_FX.add_actor_visual(self, _sprite)
 	_show_rest_pose()
 
 
@@ -246,7 +280,7 @@ func _build_fallback_visual() -> void:
 	else:
 		push_warning("PlayerEntity: missing sprite '%s'" % tex_path)
 	_fallback_sprite.modulate = _hero_tint()
-	add_child(_fallback_sprite)
+	COMBAT_FX.add_actor_visual(self, _fallback_sprite)
 
 
 func _add_animation_frames(
@@ -279,7 +313,7 @@ func _apply_attack_timing(frames: SpriteFrames) -> void:
 
 func _has_attack_timing() -> bool:
 	var frames := _sprite.sprite_frames
-	return frames.get_frame_count("attack") == ATTACK_FRAME_SECONDS.size()
+	return _uses_spritecast or frames.get_frame_count("attack") == ATTACK_FRAME_SECONDS.size()
 
 
 func _apply_display_scale(frames: SpriteFrames) -> void:
@@ -379,37 +413,43 @@ func play_attack(playback_speed := 1.0) -> void:
 	var frames = _sprite.sprite_frames
 	if not frames or not frames.has_animation("attack") or frames.get_frame_count("attack") == 0:
 		return
-	if not _sprite.animation_finished.is_connected(_on_attack_finished):
-		_sprite.animation_finished.connect(_on_attack_finished, CONNECT_ONE_SHOT)
-	_sprite.play("attack", playback_speed)
-	_sprite.frame = ATTACK_FIRST_FRAME if _has_attack_timing() else 0
-	if _has_attack_timing() and not _sprite.frame_changed.is_connected(_on_attack_frame_changed):
-		_sprite.frame_changed.connect(_on_attack_frame_changed)
+	_awaiting_shot = _uses_spritecast
+	# The non-looping aim track ends at the sighted cel, even if a slow render
+	# tick advances several cels before combat has authorised the discharge.
+	_sprite.play(&"aim" if _uses_spritecast else &"attack", playback_speed)
+	var start := ATTACK_FIRST_FRAME if _has_attack_timing() and not _uses_spritecast else 0
+	_sprite.set_frame_and_progress(start, 0.0)
 
 
-## Ends the timed attack on reaching its hip-height last frame (see ATTACK_END_FRAME).
+## Return control to the idle animation as the gun reaches its resting position.
 func _on_attack_frame_changed() -> void:
-	if _sprite.animation != "attack" or _sprite.frame < ATTACK_END_FRAME:
+	if _sprite.animation != &"attack":
 		return
-	_sprite.frame_changed.disconnect(_on_attack_frame_changed)
-	if _sprite.animation_finished.is_connected(_on_attack_finished):
-		_sprite.animation_finished.disconnect(_on_attack_finished)
-	_on_attack_finished()
+	if _sprite.frame == _sprite.sprite_frames.get_frame_count(&"attack") - 1:
+		_show_rest_pose()
 
 
-func _on_attack_finished() -> void:
-	_show_rest_pose()
+func _on_action_finished() -> void:
+	if _sprite.animation != &"idle" and not _awaiting_shot:
+		_show_rest_pose()
 
 
-## Shoves the body back on the firing frame (gunshot_fx calls this with the flash).
+func cancel_attack() -> void:
+	if _awaiting_shot:
+		_awaiting_shot = false
+		_show_rest_pose()
+
+
+## Synchronise the drawn contact pose with the flash, including delayed shots.
 func play_recoil() -> void:
 	if is_instance_valid(_sprite) and _has_attack_timing():
 		# A play trigger can postpone the shot past the raise. Sample the barrel
 		# from the firing pose even then; the slide never dictates its position.
-		if _sprite.animation != "attack":
-			play_attack()
+		_awaiting_shot = false
 		_sprite.play("attack")
-		_sprite.set_frame_and_progress(ATTACK_FIRE_FRAME, 0.0)
+		_sprite.set_frame_and_progress(_fire_frame, 0.0)
+	if _uses_bill_poses:
+		return
 	if _recoil_tween and _recoil_tween.is_valid():
 		_recoil_tween.kill()
 	_recoil_tween = create_tween()
@@ -423,7 +463,8 @@ func _process(delta: float) -> void:
 	var stretch := 0.0
 	if _sprite.animation == "idle" and not _sprite.is_playing():
 		_breath_time += delta
-		stretch = BREATH_STRETCH * (0.5 - 0.5 * cos(TAU * _breath_time / BREATH_PERIOD))
+		var amplitude := BILL_BREATH_STRETCH if _uses_bill_poses else BREATH_STRETCH
+		stretch = amplitude * (0.5 - 0.5 * cos(TAU * _breath_time / BREATH_PERIOD))
 	else:
 		_breath_time = 0.0
 	var scale_y := _base_scale.y * (1.0 + stretch)
@@ -436,6 +477,8 @@ func _process(delta: float) -> void:
 
 
 func get_muzzle_global_position() -> Vector2:
+	if _uses_spritecast:
+		return _spritecast_socket(&"muzzles")
 	var tex := _current_sprite_texture()
 	if _sprite and is_instance_valid(_sprite) and tex:
 		var native_origin := Vector2(tex.get_width(), tex.get_height()) * 0.5
@@ -452,6 +495,9 @@ func get_muzzle_global_position() -> Vector2:
 
 
 func _muzzle_anchor_for_texture(tex: Texture2D) -> Vector2:
+	if _uses_bill_poses:
+		var frame := _sprite.frame if _sprite.animation == "attack" else 0
+		return BILL_ATTACK_MUZZLES[frame]
 	if tex == null or tex.get_width() <= 0:
 		return MUZZLE_NATIVE_POSITION
 	var reference := _muzzle_reference_texture()
@@ -472,8 +518,7 @@ func _muzzle_reference_texture() -> Texture2D:
 	return null
 
 
-## The gun is the rightmost thing in the chest band of a frame: its furthest
-## opaque pixel there is the barrel tip. Cached per texture.
+## Unregistered sheets use the furthest opaque pixel in the chest band.
 func _barrel_tip(tex: Texture2D) -> Vector2:
 	var key := tex.get_rid()
 	if _barrel_tips.has(key):
@@ -495,12 +540,27 @@ func _barrel_tip(tex: Texture2D) -> Vector2:
 
 
 func get_hit_global_position() -> Vector2:
-	return global_position + Vector2(0, -TARGET_DISPLAY_HEIGHT * 0.44)
+	if _uses_spritecast:
+		return _spritecast_socket(&"chests")
+	var body := get_node_or_null(NodePath(COMBAT_FX.REACTION_NODE)) as Node2D
+	return (body if body else self).to_global(Vector2(0, -TARGET_DISPLAY_HEIGHT * 0.44))
 
 
-## Returns whichever sprite is actually visible right now: the AnimatedSprite2D
-## if it has playable frames, otherwise the fallback Sprite2D. The feedback
-## controller reacts on this art node so the HUD and status badges stay steady.
+func _spritecast_socket(socket: StringName) -> Vector2:
+	var poses: Dictionary = BILL_FRAMES.get_meta(socket)
+	# Aim references the opening cels of the full attack, including their sockets.
+	var clip := &"attack" if _sprite.animation == &"aim" else _sprite.animation
+	var point: Vector2 = poses[clip][_sprite.frame]
+	return _sprite.to_global(point - _current_sprite_texture().get_size() * 0.5)
+
+
+func _play_hit_pose() -> void:
+	if _uses_spritecast and not _awaiting_shot:
+		_sprite.play(&"hit")
+		_sprite.set_frame_and_progress(0, 0.0)
+
+
+## The feedback controller acts on the visible body while the HUD stays steady.
 func _visible_sprite() -> Node2D:
 	if _current_sprite_texture():
 		return _sprite
@@ -544,15 +604,16 @@ func play_hit(result: Object, feedback_tags: Dictionary = {}) -> void:
 		)
 	)
 	if result.blocked > 0 and is_instance_valid(_hud):
-		_hud.play_block_impact(result.block_broken, feedback_tags.get("source", "") != "status")
+		_hud.play_block_impact(result.block_broken, feedback_tags.get("source", "") != "status", result.hp_lost)
 	if result.hp_lost > 0:
 		_play_hit_audio(profile, feedback_tags)
+		_play_hit_pose()
 	var reaction_target: Node2D = _visible_sprite()
 	if reaction_target == null:
 		reaction_target = self
 	await controller.call(
 		"play_hit", scene, reaction_target, get_hit_global_position(), result.hp_lost, result.blocked, profile, func(): pass,
-		str(feedback_tags.get("vfx", "shot"))
+		str(feedback_tags.get("vfx", "shot")), false, controller.outward_for(scene, self, result, -1.0), self
 	)
 
 
@@ -586,6 +647,8 @@ func _on_healed(amount: int) -> void:
 ## Direct HP loss already applied (cards, events, curses): flash and a floating
 ## damage number.
 func play_hp_loss(amount: int) -> void:
+	if amount > 0:
+		_play_hit_pose()
 	_hit_flash()
 	var scene := get_tree().current_scene if is_inside_tree() else null
 	if scene:
@@ -593,18 +656,43 @@ func play_hp_loss(amount: int) -> void:
 		DAMAGE_NUMBER.spawn(scene, spawn_pos, amount)
 
 
-## Quick scale pulse when gaining block — mirrors the enemy's block-action
-## pulse. Killed/reset if it overlaps so scale always lands at 1.
+## Legacy hero sheets use a scale pulse. Bill's shield has its own visual.
 var _block_pulse_tween: Tween
 
 
 func play_block_pulse() -> void:
+	if _uses_spritecast:
+		_show_block_light()
+		return
 	if _block_pulse_tween and _block_pulse_tween.is_valid():
 		_block_pulse_tween.kill()
 	scale = Vector2.ONE
 	_block_pulse_tween = create_tween()
 	_block_pulse_tween.tween_property(self, "scale", Vector2(1.2, 1.2), 0.1)
 	_block_pulse_tween.tween_property(self, "scale", Vector2.ONE, 0.1)
+
+
+func _show_block_light() -> void:
+	var previous := get_node_or_null("BlockGain")
+	if previous:
+		remove_child(previous)
+		previous.queue_free()
+	var light := Sprite2D.new()
+	light.name = "BlockGain"
+	light.texture = BLOCK_GAIN_SHEET
+	light.hframes = 6
+	light.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# The sheet has clear padding. Its painted peak spans Bill from brim to boot tops.
+	light.scale = Vector2.ONE * (TARGET_DISPLAY_HEIGHT * 1.10 / BLOCK_GAIN_SHEET.get_height())
+	light.position = to_local(get_hit_global_position()) + Vector2(0, -15)
+	light.z_index = 2
+	light.modulate.a = 0.54 if Settings.reduce_flash else 0.94
+	add_child(light)
+	var tween := light.create_tween()
+	tween.tween_method(func(cel: float):
+		light.frame = mini(floori(cel), light.hframes - 1)
+	, 0.0, float(light.hframes), 0.36)
+	tween.tween_callback(light.queue_free)
 
 
 func _refresh_hud() -> void:

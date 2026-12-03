@@ -1,7 +1,7 @@
 {
   "id": "bounty_tags",
   "title": "Bounty Tags",
-  "description": "Gain 40 Gold when picked up.",
+  "description": "Gain 40 Credits when picked up.",
   "icon": "res://run_system/assets/images/relics/bounty_tags.png",
   "rarity": "uncommon",
   "effects": [

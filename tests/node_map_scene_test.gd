@@ -54,6 +54,7 @@ func _run() -> void:
 	RunManager.state.current_node_id = ""
 	RunManager.state.visited_node_ids.clear()
 	RunManager.state.current_floor = 0
+	await _check_relic_choice_layout(map)
 	map.queue_free()
 	await get_tree().process_frame
 
@@ -153,3 +154,21 @@ func _available(view) -> Array:
 	var out: Array = _buttons(view).filter(func(b): return b.state == "available").map(func(b): return b.node_id)
 	out.sort()
 	return out
+
+## Item descriptions must wrap inside each option at the same width as its icon and name.
+func _check_relic_choice_layout(map) -> void:
+	var old_locale := TranslationServer.get_locale()
+	var offers: Array[String] = ["base:crit_clip", "base:capacitor_coil"]
+	for locale in ["zh", "en"]:
+		TranslationServer.set_locale(locale)
+		map._open_relic_choice(tr("UI_MAP_CHOOSE_STARTING_RELIC"), "starting", offers)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var buttons: Array = map._relic_choice_box.find_children("*", "Button", true, false)
+		_expect(buttons.size() == offers.size(), "starting relic choices match the offer")
+		for button: Button in buttons:
+			var labels := button.find_children("*", "Label", true, false)
+			_expect(labels.size() >= 2, "relic name and effect are visible together")
+			for label: Label in labels:
+				_expect(button.get_global_rect().grow(1).encloses(label.get_global_rect()), "%s relic text fits inside its button" % locale)
+	TranslationServer.set_locale(old_locale)

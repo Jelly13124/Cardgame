@@ -24,6 +24,8 @@
 ## programmatic StyleBox (T.ll_*) so a missing Codex asset never crashes.
 extends "res://ui/windows/draggable_window.gd"
 
+const FC = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
+const FACILITY_UPGRADE_ROW = preload("uid://b5mec93p6sl7t")  # res://ui/base/facility_upgrade_row.gd
 const BASE_INVENTORY = preload("uid://p4f5t8025pe2")  # res://core/meta/base_inventory.gd
 const AFFIX_POOL = preload("uid://dvbrdiqme425c")  # res://core/meta/affixes.gd
 const EQUIPMENT_ICON = preload("uid://c6mjhfe52nqj5")  # res://ui/common/equipment_icon.gd
@@ -96,6 +98,8 @@ const BULK_BUTTONS := [
 
 ## The selected tab (one of TABS); forced back to the first unlocked tab if the
 ## current one is tier-locked.
+signal preview_changed(texture: Texture2D)
+
 var _tab: String = "dismantle"
 ## Craft picker state.
 var _craft_slot: String = "head"
@@ -120,7 +124,7 @@ func _ready() -> void:
 	_tab = _default_tab()
 	# Forge owns a deliberately different header: Upgrade + Caps | badge/name | X.
 	# The stock DraggableWindow title bar cannot express that hierarchy.
-	init_window(tr("UI_SHIP_ROOM_WORKSHOP"), WIN_SIZE, false)
+	init_window(tr("UI_SHIP_ROOM_WORKSHOP"), Vector2(574, 920) if ship_room else WIN_SIZE, false)
 	_reskin_chrome()
 	_mount_forge_header()
 	var margin := MarginContainer.new()
@@ -144,7 +148,7 @@ func _ready() -> void:
 
 ## Re-skin the DraggableWindow body. The Forge owns its fixed custom header.
 func _reskin_chrome() -> void:
-	add_theme_stylebox_override("panel", T.ll_charcoal_panel())
+	add_theme_stylebox_override("panel", FC.shell(false, Color.WHITE, 9) if ship_room else T.ll_charcoal_panel())
 
 
 ## Fixed, draggable concept-v2 top bar. Manual anchors keep the badge/name
@@ -277,6 +281,19 @@ func _mount_forge_header() -> void:
 		center.visible = false
 		close_btn.visible = false
 		bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		bar.custom_minimum_size.y = 57
+		left.visible = false
+		_upgrade_button.reparent(stage)
+		_upgrade_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+		_upgrade_button.offset_left = -140
+		_upgrade_button.offset_right = -4
+		_upgrade_button.offset_top = -23
+		_upgrade_button.offset_bottom = 24
+		_upgrade_button.icon = null
+		FC.button(_upgrade_button, FC.MINT, 22)
+		FC.tier_style(_upgrade_button)
+		var heading := FC.heading(tr("UI_SHIP_ROOM_WORKSHOP"), 28)
+		stage.add_child(heading)
 	_refresh_header_state()
 
 
@@ -285,6 +302,9 @@ func _refresh_header_state() -> void:
 		_caps_label.text = str(MetaProgress.caps)
 	if is_instance_valid(_upgrade_button):
 		var tier := MetaProgress.get_building_tier("forge")
+		if ship_room:
+			_upgrade_button.text = "T%d%s" % [tier, "  ↑" if tier < MetaProgress.MAX_BUILDING_TIER else ""]
+			_upgrade_button.disabled = tier >= MetaProgress.MAX_BUILDING_TIER
 		Tooltip.bind_hover(_upgrade_button, (
 			tr("UI_BUILD_MAX")
 			if tier >= MetaProgress.MAX_BUILDING_TIER
@@ -392,7 +412,8 @@ func _rebuild() -> void:
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 10)
-	body.add_child(_build_left_column())
+	if not ship_room:
+		body.add_child(_build_left_column())
 	_content = VBoxContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -407,6 +428,17 @@ func _rebuild() -> void:
 			_fill_craft()
 		"reforge":
 			_fill_reforge()
+
+	if ship_room:
+		_root.add_child(FACILITY_UPGRADE_ROW.new(TOOL_RACK_UPGRADE_ID, "icon_wrench"))
+		var sel := _selected_instance()
+		var base := str(CRAFT_BASE_BY_SLOT[_craft_slot]) if _tab == "craft" else str(sel.get("base", ""))
+		var preview: Texture2D
+		if base != "":
+			var equip_data := RunManager.get_equipment_data(base)
+			var rarity := _craft_rarity if _tab == "craft" else str(sel.get("rarity", "common"))
+			preview = EQUIPMENT_ICON.resolve_equipment_texture(str(equip_data.get("sprite", "")), str(equip_data.get("slot", "hands")), rarity)
+		preview_changed.emit(preview)
 
 
 # --- tab strip ----------------------------------------------------------------
@@ -449,6 +481,9 @@ func _build_tab_icon(tab_id: String) -> Control:
 		btn.add_theme_stylebox_override(state, _forge_tab_style(state, selected, unlocked))
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
+	if ship_room:
+		FC.button(btn, FC.MINT if selected else FC.WHITE, 24)
+		btn.custom_minimum_size.y = 63
 	if not unlocked:
 		btn.disabled = true
 		if TAB_LOCK_KEYS.has(tab_id):
@@ -612,7 +647,7 @@ func _bulk_button_row(rarity: String, label_text: String, icon_name: String) -> 
 		"%s    %s"
 		% [
 			label_text,
-			_local_text("%d 件  ·  +%d 废料" % [count, scrap], "%d ITEMS  ·  +%d SCRAP" % [count, scrap]),
+			_local_text("%d 件  ·  +%d 材料" % [count, scrap], "%d ITEMS  ·  +%d MATERIALS" % [count, scrap]),
 		]
 	)
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -626,6 +661,8 @@ func _bulk_button_row(rarity: String, label_text: String, icon_name: String) -> 
 	button.add_theme_color_override("font_disabled_color", T.PANEL_INK)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		button.add_theme_stylebox_override(state, _dismantle_action_style(state, false))
+	if ship_room:
+		FC.button(button, FC.WHITE, 22)
 	if enabled:
 		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.pressed.connect(func() -> void: _show_bulk_confirm(rar))
@@ -710,9 +747,7 @@ func _dismantle_pending_by_rarity(rarity: String) -> Dictionary:
 	return {"count": count, "scrap": scrap_total}
 
 
-## Bulk-dismantle confirm: a centered glass modal (matches the tier-confirm popup
-## style) showing the pre-scanned count + scrap, wired to the real dismantle only
-## on 确认.
+## The work order quotes the count and the Scrap return before dismantling.
 func _show_bulk_confirm(rarity: String) -> void:
 	if get_node_or_null("ForgeBulkConfirm") != null:
 		return
@@ -721,14 +756,12 @@ func _show_bulk_confirm(rarity: String) -> void:
 	var scrap := int(prev.get("scrap", 0))
 	if count <= 0:
 		return
-	var zh := Settings.language == "zh"
-
 	var layer := CanvasLayer.new()
 	layer.name = "ForgeBulkConfirm"
 	layer.layer = 160
 	add_child(layer)
 	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.62)
+	dim.color = Color(FC.HUD.INK, 0.68)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(dim)
@@ -736,44 +769,25 @@ func _show_bulk_confirm(rarity: String) -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(440, 0)
-	panel.add_theme_stylebox_override("panel", T.ll_panel())
+	panel.custom_minimum_size = Vector2(555, 0)
+	panel.add_theme_stylebox_override("panel", FC.shell(false, Color.WHITE, 25))
 	center.add_child(panel)
-	var m := MarginContainer.new()
-	for s in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		m.add_theme_constant_override(s, 28)
-	panel.add_child(m)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 16)
-	m.add_child(box)
-
-	var title := Label.new()
-	title.text = tr("UI_FORGE_BULK_CONFIRM_TITLE")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(title, 22, T.panel_header())
-	box.add_child(title)
-
-	var msg := Label.new()
-	msg.text = tr("UI_FORGE_BULK_CONFIRM").format({"n": count, "s": scrap})
-	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 19)
+	panel.add_child(box)
+	box.add_child(FC.heading(tr("UI_FORGE_BULK_CONFIRM_TITLE"), 31))
+	box.add_child(FC.rule())
+	var msg := FC.label(tr("UI_FORGE_BULK_CONFIRM").format({"n": count, "s": scrap}), 24)
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(msg, 18, T.PANEL_INK)
 	box.add_child(msg)
-
-	var gain := T.currency_row(scrap, "scrap", 20, 22, "获得:" if zh else "Gain:", T.PANEL_INK)
-	gain.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(gain)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(row)
-	var yes := Button.new()
-	yes.text = "确认" if zh else "Confirm"
-	yes.custom_minimum_size = Vector2(150, 46)
-	yes.focus_mode = Control.FOCUS_NONE
-	T.apply_button_theme(yes)
-	yes.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var yes := FC.key(tr("PAUSE_CONFIRM_YES"), FC.GOLD, 24)
+	yes.name = "ConfirmBulkDismantle"
+	yes.custom_minimum_size = Vector2(188, 54)
 	var rar := rarity
 	yes.pressed.connect(
 		func() -> void:
@@ -787,12 +801,9 @@ func _show_bulk_confirm(rarity: String) -> void:
 			_rebuild()
 	)
 	row.add_child(yes)
-	var no := Button.new()
-	no.text = "取消" if zh else "Cancel"
-	no.custom_minimum_size = Vector2(150, 46)
-	no.focus_mode = Control.FOCUS_NONE
-	T.apply_button_theme(no)
-	no.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var no := FC.key(tr("PAUSE_CONFIRM_NO"), FC.WHITE, 24)
+	no.name = "CancelBulkDismantle"
+	no.custom_minimum_size = Vector2(188, 54)
 	no.pressed.connect(
 		func() -> void:
 			AudioManager.play_sfx("ui_back")
@@ -800,13 +811,28 @@ func _show_bulk_confirm(rarity: String) -> void:
 				layer.queue_free()
 	)
 	row.add_child(no)
+	FC.focus_loop([no, yes])
+	no.grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var dialog := get_node_or_null("ForgeBulkConfirm")
+	if dialog != null and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		AudioManager.play_sfx("ui_back")
+		dialog.queue_free()
 
 
 # --- CRAFT tab -----------------------------------------------------------------
 
 
 func _fill_craft() -> void:
-	_content.add_child(_preview_panel(_ll_icon("icon_hammer", 60)))
+	if ship_room:
+		var data := RunManager.get_equipment_data(str(CRAFT_BASE_BY_SLOT[_craft_slot]))
+		var texture := EQUIPMENT_ICON.resolve_equipment_texture(str(data.get("sprite", "")), _craft_slot, _craft_rarity)
+		_content.add_child(_preview_panel(FC.HUD.icon(texture, Vector2(170, 170))))
+	else:
+		_content.add_child(_preview_panel(_ll_icon("icon_hammer", 60)))
 
 	# Slot picker.
 	var slot_opt := OptionButton.new()
@@ -882,6 +908,8 @@ func _fill_reforge() -> void:
 	var locked := int(sel.get("reforge_index", -1))
 	var rcount := int(sel.get("reforge_count", 0))
 	var affixes := RunManager.equip_affixes(sel)
+	if ship_room and not affixes.is_empty():
+		_content.add_child(FC.heading(_local_text("选择词条", "Select affix"), 23))
 	if locked >= 0:
 		_selected_affix_index = locked
 	if affixes.is_empty():
@@ -930,14 +958,16 @@ func _reforge_selected() -> void:
 ## the same equipment bench avoids a fourth navigation mode while preserving the
 ## existing backend, cost, audio, and backpack-only ownership rules.
 func _append_curse_action(sel: Dictionary) -> void:
-	var divider := HSeparator.new()
-	divider.add_theme_constant_override("separation", 8)
-	_content.add_child(divider)
+	if not ship_room:
+		var divider := HSeparator.new()
+		divider.add_theme_constant_override("separation", 8)
+		_content.add_child(divider)
 
-	var title := Label.new()
-	title.text = tr("UI_FORGE_CURSE_VERB")
-	_style_label(title, 15, T.panel_header())
-	_content.add_child(title)
+	if not ship_room:
+		var title := Label.new()
+		title.text = tr("UI_FORGE_CURSE_VERB")
+		_style_label(title, 15, T.panel_header())
+		_content.add_child(title)
 
 	var unlocked := MetaProgress.building_can("forge", "curse")
 	var cursed := bool(sel.get("cursed", false))
@@ -988,8 +1018,8 @@ func _selected_instance() -> Dictionary:
 func _build_drop_slot(dismantle_on_drop: bool) -> Control:
 	var panel := PanelContainer.new()
 	panel.name = "ForgeWorkbenchDropSlot"
-	panel.custom_minimum_size = Vector2(0, 132)
-	panel.add_theme_stylebox_override("panel", T.ll_inset())
+	panel.custom_minimum_size = Vector2(0, 180 if ship_room else 132)
+	panel.add_theme_stylebox_override("panel", FC.shell(true, Color("#ecf4f2"), 5) if ship_room else T.ll_inset())
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(center)
@@ -997,9 +1027,18 @@ func _build_drop_slot(dismantle_on_drop: bool) -> Control:
 	var sel := _selected_instance()
 	var slot_cell = BACKPACK_CELL.new()
 	slot_cell.name = "ForgeWorkbenchCell"
-	slot_cell.custom_minimum_size = BENCH_CELL_SIZE
+	slot_cell.custom_minimum_size = Vector2(164, 158) if ship_room else BENCH_CELL_SIZE
 	var anvil_slot_tex: Texture2D = null
-	if dismantle_on_drop and sel.is_empty():
+	if ship_room and sel.is_empty():
+		var printer := TextureRect.new()
+		printer.name = "ForgeNpcPortrait"
+		printer.texture = _load_tex_or_null(FORGE_WORKBENCH_PATH)
+		printer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		printer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		printer.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		printer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_cell.add_child(printer)
+	elif dismantle_on_drop and sel.is_empty():
 		# Ink language (sheet 08): corner-bracket drop target + a dim anvil ghost
 		# (the old drop_slot_anvil baked both in the heavier dashed style).
 		anvil_slot_tex = T.lightline_tex(T.INK_SET + "_slot_brackets")
@@ -1025,7 +1064,7 @@ func _build_drop_slot(dismantle_on_drop: bool) -> Control:
 			ghost_rect.modulate = Color(1, 1, 1, 0.28)
 			ghost_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			slot_cell.add_child(ghost_rect)
-	else:
+	elif not ship_room or not sel.is_empty():
 		var slot_icon = EQUIPMENT_ICON.new()
 		slot_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
 		slot_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1047,14 +1086,36 @@ func _build_drop_slot(dismantle_on_drop: bool) -> Control:
 				str(d.get("sprite", "")),
 				str(sel.get("rarity", "common"))
 			)
-		slot_cell.add_child(slot_icon)
+		if ship_room and not sel.is_empty() and slot_cell.preview_tex != null:
+			slot_icon.free()
+			var illustration := FC.HUD.icon(slot_cell.preview_tex, Vector2.ZERO)
+			illustration.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			slot_cell.add_child(illustration)
+		else:
+			slot_cell.add_child(slot_icon)
 	slot_cell.can_accept = func(d):
 		if d.get("src") != "carry" or d.get("entry") == null:
 			return false
 		return RunManager.pending_loadout.find(d.get("entry")) >= 0
 	slot_cell.perform_drop = func(d): _select_dropped(d)
+	if ship_room:
+		panel.set_drag_forwarding(Callable(), can_bench_drop, accept_bench_drop)
 	center.add_child(slot_cell)
 	return panel
+
+
+## Both the left-hand slot and the inspection pad in the room accept a backpack item.
+func can_bench_drop(_at: Vector2, data: Variant) -> bool:
+	return (
+		_tab in ["dismantle", "reforge"] and _tab_unlocked(_tab)
+		and data is Dictionary and data.get("src") == "carry"
+		and data.get("entry") != null and RunManager.pending_loadout.has(data.entry)
+	)
+
+
+func accept_bench_drop(_at: Vector2, data: Variant) -> void:
+	if can_bench_drop(_at, data):
+		_select_dropped(data)
 
 
 func _select_dropped(d: Dictionary) -> void:
@@ -1192,6 +1253,10 @@ func _build_affix_row(
 	btn.add_theme_stylebox_override("hover", _affix_row_style(picked))
 	btn.add_theme_stylebox_override("pressed", _affix_row_style(true))
 	btn.add_theme_stylebox_override("disabled", _affix_row_style(picked))
+	if ship_room:
+		FC.button(btn, FC.MINT if picked else FC.WHITE, 22)
+		btn.text = ("%s   " % ("☑" if picked else "□") if can_pick else "") + AFFIX_POOL.describe(a)
+		btn.custom_minimum_size.y = 50
 	if pickable:
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var ai := affix_index
@@ -1242,17 +1307,23 @@ func _icon_action_row(
 		btn.add_theme_color_override("font_hover_color", Color.WHITE)
 	else:
 		_apply_dark_button(btn)
+	if ship_room:
+		var tint := Color("#f1beb5") if verb == tr("UI_FORGE_CURSE_VERB") else FC.GOLD
+		FC.button(btn, tint, 27)
+		btn.custom_minimum_size.y = 62
 	var badge_color := btn.get_theme_color("font_color")
 	if cost > 0:
 		btn.add_child(T.overlay_cost_badge(cost, "scrap", 15, 16, -10, -72, badge_color))
 	elif cost < 0:
 		btn.add_child(T.overlay_cost_badge(abs(cost), "scrap", 15, 16, -10, -72, badge_color))
+	if ship_room:
+		FC.currency_art(btn, "scrap", 26, 30)
 	if enabled:
 		btn.pressed.connect(cb)
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	else:
 		btn.disabled = true
-		btn.modulate = Color(1, 1, 1, 0.5)
+		btn.modulate = Color.WHITE if ship_room else Color(1, 1, 1, 0.5)
 	row.add_child(btn)
 	return row
 
@@ -1270,14 +1341,16 @@ func _picker_row(icon_name: String, label_text: String, option: OptionButton) ->
 	_style_label(lbl, 15, T.PANEL_INK)
 	row.add_child(lbl)
 	T.apply_dropdown_theme(option)
+	if ship_room:
+		FC.button(option, FC.WHITE, 23)
 	row.add_child(option)
 	return row
 
 
 func _preview_panel(child: Control) -> Control:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(0, 120)
-	panel.add_theme_stylebox_override("panel", T.ll_inset())
+	panel.custom_minimum_size = Vector2(0, 202 if ship_room else 120)
+	panel.add_theme_stylebox_override("panel", FC.shell(true) if ship_room else T.ll_inset())
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(center)
@@ -1337,6 +1410,10 @@ func _refresh_character_backpack() -> void:
 
 
 func _style_label(label: Label, font_size: int, color: Color, outline: int = 0) -> void:
+	if ship_room:
+		label.add_theme_font_override("font", FC.HUD.font())
+		font_size = maxi(18, font_size + 4)
+		color = FC.INK if color.get_luminance() < 0.5 else color
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	if outline > 0:

@@ -30,19 +30,13 @@ const PLANET_ART_DIR := "res://run_system/assets/images/ship/planets/"
 const PLANET_ART_SIZE := 512.0
 const PLANET_ART_DISC := 448.0
 
-## Bridge overlay zones on the 1920x1080 painting. The Codex brief uses the same
-## rects ("paint around these, leave them empty"), so UI and art line up.
-const BOARD_PLAQUE_RECT := Rect2(40, 140, 380, 84)
-const BOARD_RECT := Rect2(48, 236, 360, 520)
-const WINDOW_RECT := Rect2(450, 150, 1020, 540)
-## Console (owner, 2026-11-27): one big depart button in the middle and two small
-## keys beside it (staff file = character, database = card gallery). No lever, globe
-## or rocket. The painting draws each as a blank plate; the game draws the words.
-const DEPART_BUTTON_RECT := Rect2(690, 800, 540, 210)
-const CHARACTER_KEY_RECT := Rect2(430, 830, 220, 170)
-const GALLERY_KEY_RECT := Rect2(1270, 830, 220, 170)
-const SCREEN_A_RECT := Rect2(1520, 270, 190, 160)
-const SCREEN_B_RECT := Rect2(1520, 460, 190, 150)
+## Deployment deck zones in the 1920 × 1080 bridge illustration.
+const BOARD_RECT := Rect2(180, 320, 340, 324)
+const DISPLAY_RECT := Rect2(505, 757, 910, 153)
+const COMMAND_KEY_RECT := Rect2(146, 939, 503, 96)
+const DEPART_BUTTON_RECT := Rect2(686, 924, 548, 111)
+const CHARACTER_KEY_RECT := Rect2(1271, 939, 237, 96)
+const GALLERY_KEY_RECT := Rect2(1535, 939, 239, 96)
 
 
 static func _box(fill: Color, radius: int, border: int = 3) -> StyleBoxFlat:

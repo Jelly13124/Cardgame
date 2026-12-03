@@ -4,6 +4,7 @@
 ## removal, and keeps the saved stock current after every sale.
 extends Control
 
+const FC = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
 const CARD_FACTORY_SCENE = preload("uid://diap3gdfbqvjv")  # res://ui/battle/card_framework_adapters/my_card_factory.tscn
 const RUN_TOP_BAR = preload("uid://dd4fkkrkiwgrj")  # res://ui/common/run_top_bar.gd
@@ -16,10 +17,7 @@ const MERCHANT_CARD_REMOVAL = preload("uid://cb444odpyv0bh")  # res://ui/shop/me
 # Lazy-loaded at call site to avoid map→shop→map cyclic preload.
 const MAP_SCENE_PATH := "uid://d3x5b8wvg2q"  # res://ui/map/map_scene.tscn
 const SHOP_BACKGROUND_PATH := "res://run_system/assets/images/ui_v2/shop/shop_background.png"
-## STS2 merchant_inventory: the goods lie straight on one big rug, cards in
-## the top row and relics, tools and card removal in the row below.
-const SHOP_RUG = preload("uid://c7vwm1yr54e3u")  # res://ui/shop/shop_rug.gd
-const RUG_ANCHORS := Rect2(0.022, 0.2, 0.735, 0.775)
+const INVENTORY_AREA := Rect2(0.022, 0.202, 0.735, 0.737)
 const SHOPKEEPER_PATH := "res://run_system/assets/images/shop/shopkeeper.png"
 
 var inventory
@@ -81,36 +79,41 @@ func _build_ui() -> void:
 	topbar.settings_pressed.connect(func(): PAUSE_PANEL.open(self, RunManager.is_run_active))
 	topbar_layer.add_child(topbar)
 
-	var title := Label.new()
-	title.text = tr("UI_SHOP_TITLE")
-	title.offset_left = 52.0
-	title.offset_top = RUN_TOP_BAR.BAR_HEIGHT + 20.0
-	title.offset_right = 340.0
-	title.offset_bottom = RUN_TOP_BAR.BAR_HEIGHT + 78.0
-	title.add_theme_font_override("font", T.display_font(700))
-	T.game_text(title, 36, T.GAME_TEXT, T.GAME_TEXT_OUTLINE, 15)
+	var title := FC.heading(tr("UI_SHOP_TITLE"), 36)
+	title.position = Vector2(48, RUN_TOP_BAR.BAR_HEIGHT + 12)
 	add_child(title)
 
-	_add_rug()
+	var counter := Panel.new()
+	counter.name = "SupplyCounter"
+	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	counter.anchor_left = INVENTORY_AREA.position.x
+	counter.anchor_top = INVENTORY_AREA.position.y
+	counter.anchor_right = INVENTORY_AREA.end.x
+	counter.anchor_bottom = INVENTORY_AREA.end.y
+	counter.add_theme_stylebox_override("panel", FC.plate(Color("#e1e8dd"), 20, 3, 0))
+	add_child(counter)
+	_shelf_label("UI_SHOP_SECTION_CARDS", 0.046, 0.209)
+	_shelf_label("UI_SHOP_SECTION_RELIC", 0.046, 0.611)
+	_shelf_label("UI_SHOP_SECTION_TOOL", 0.34, 0.611)
+	_shelf_label("UI_SHOP_SECTION_SERVICES", 0.599, 0.611)
 
-	# Top row: the six cards, as large as the rug allows.
 	var card_row := HBoxContainer.new()
 	card_row.name = "CardShelf"
 	card_row.anchor_left = 0.035
-	card_row.anchor_top = 0.225
+	card_row.anchor_top = 0.248
 	card_row.anchor_right = 0.745
-	card_row.anchor_bottom = 0.57
+	card_row.anchor_bottom = 0.598
 	card_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	card_row.add_theme_constant_override("separation", 18)
 	add_child(card_row)
 	for entry in inventory.card_entries:
 		card_row.add_child(MERCHANT_SLOT.create(entry, _card_factory))
 
-	# Bottom row: the three relics, then the tools, then card removal.
+	# Relics, tools and card removal share the lower shelf.
 	var relic_shelf := HBoxContainer.new()
 	relic_shelf.name = "RelicShelf"
 	relic_shelf.anchor_left = 0.05
-	relic_shelf.anchor_top = 0.6
+	relic_shelf.anchor_top = 0.661
 	relic_shelf.anchor_right = 0.31
 	relic_shelf.anchor_bottom = 0.88
 	relic_shelf.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -122,9 +125,9 @@ func _build_ui() -> void:
 	var tool_shelf := HBoxContainer.new()
 	tool_shelf.name = "ToolShelf"
 	tool_shelf.anchor_left = 0.33
-	tool_shelf.anchor_top = 0.61
+	tool_shelf.anchor_top = 0.661
 	tool_shelf.anchor_right = 0.56
-	tool_shelf.anchor_bottom = 0.87
+	tool_shelf.anchor_bottom = 0.88
 	tool_shelf.alignment = BoxContainer.ALIGNMENT_CENTER
 	tool_shelf.add_theme_constant_override("separation", 18)
 	add_child(tool_shelf)
@@ -133,14 +136,13 @@ func _build_ui() -> void:
 
 	removal_service = MERCHANT_CARD_REMOVAL.create(inventory.card_removal_entry, _card_factory)
 	removal_service.anchor_left = 0.59
-	removal_service.anchor_top = 0.57
+	removal_service.anchor_top = 0.661
 	removal_service.anchor_right = 0.725
-	removal_service.anchor_bottom = 0.92
+	removal_service.anchor_bottom = 0.88
 	add_child(removal_service)
 
-	var leave_btn := Button.new()
+	var leave_btn := FC.key(tr("UI_SHOP_LEAVE"), FC.MINT, 27)
 	leave_btn.name = "LeaveButton"
-	leave_btn.text = tr("UI_SHOP_LEAVE")
 	leave_btn.anchor_left = 1.0
 	leave_btn.anchor_top = 1.0
 	leave_btn.anchor_right = 1.0
@@ -149,23 +151,18 @@ func _build_ui() -> void:
 	leave_btn.offset_top = -102.0
 	leave_btn.offset_right = -46.0
 	leave_btn.offset_bottom = -40.0
-	leave_btn.focus_mode = Control.FOCUS_NONE
-	leave_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	leave_btn.add_theme_font_override("font", T.display_font(700))
-	leave_btn.add_theme_font_size_override("font_size", 22)
-	T.apply_action_button(leave_btn, "primary")
 	leave_btn.pressed.connect(_on_leave_pressed)
 	add_child(leave_btn)
 
 
 
-func _add_rug() -> void:
-	var rug: Control = SHOP_RUG.new()
-	rug.anchor_left = RUG_ANCHORS.position.x
-	rug.anchor_top = RUG_ANCHORS.position.y
-	rug.anchor_right = RUG_ANCHORS.end.x
-	rug.anchor_bottom = RUG_ANCHORS.end.y
-	add_child(rug)
+func _shelf_label(key: String, left: float, top: float) -> void:
+	var label := FC.label(tr(key), 24, FC.INK)
+	label.anchor_left = left
+	label.anchor_top = top
+	label.anchor_right = left
+	label.anchor_bottom = top
+	add_child(label)
 
 
 func _add_scene_art() -> void:
@@ -184,12 +181,6 @@ func _add_scene_art() -> void:
 		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(bg)
 
-	var shade := ColorRect.new()
-	shade.color = Color(0.015, 0.010, 0.006, 0.16)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(shade)
-
 	if ResourceLoader.exists(SHOPKEEPER_PATH):
 		var keeper := TextureRect.new()
 		keeper.texture = load(SHOPKEEPER_PATH)
@@ -201,10 +192,10 @@ func _add_scene_art() -> void:
 		keeper.anchor_top = 1.0
 		keeper.anchor_right = 1.0
 		keeper.anchor_bottom = 1.0
-		keeper.offset_left = -430
-		keeper.offset_top = -650
+		keeper.offset_left = -465
+		keeper.offset_top = -775
 		keeper.offset_right = -38
-		keeper.offset_bottom = -34
+		keeper.offset_bottom = -114
 		add_child(keeper)
 
 

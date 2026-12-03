@@ -10,8 +10,6 @@ class_name CardAnimator
 
 ## Scale of the card at the play position.
 const PLAY_SCALE := 0.8
-## Where a flying card lands, relative to the discard pile node.
-const DISCARD_GLYPH_OFFSET := Vector2(80, 110)
 ## Positions kept in a discard flight's trail.
 const TRAIL_POINTS := 12
 ## A flying card dims to this brightness and shrinks to this scale (it stays
@@ -42,6 +40,52 @@ func prepare_for_play(card: Control) -> void:
 	var highlight = card.get("highlight")
 	if highlight:
 		highlight.anim_hide_instantly()
+
+
+## Physical glyph centres, in the same canvas as the moving cards.
+func pile_center(pile: Control) -> Vector2:
+	var icon := pile.get_node_or_null("PileIcon") as Control
+	if icon == null:
+		icon = pile
+	return icon.get_global_transform() * (icon.size * 0.5)
+
+
+func start_pile_flight(card: Card) -> void:
+	# The hidden pile owns a framework positioning tween until departure.
+	if card.move_tween and card.move_tween.is_valid():
+		card.move_tween.kill()
+	card.move_tween = null
+	card.is_moving_to_destination = false
+	card.change_state(card.DraggableState.IDLE)
+	prepare_for_play(card)
+	card.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_DISABLED
+	card.show_front = false
+	card.visible = true
+
+
+func pose_pile_flight(card: Card, start: Vector2, target: Dictionary, progress: float, drawing: bool) -> void:
+	var end: Vector2 = target.center
+	var t := smoothstep(0.0, 1.0, progress)
+	var lift := minf(170.0, start.distance_to(end) * 0.27)
+	var center := _quadratic(start, (start + end) * 0.5 + Vector2.UP * lift * 2.0, end, t)
+	var width := 1.0
+	var angle := -7.0 * sin(t * PI)
+	if drawing:
+		var flip := smoothstep(0.2, 0.64, progress)
+		width = maxf(0.06, absf(cos(flip * PI)))
+		if flip >= 0.5 and not card.show_front:
+			card.show_front = true
+		angle += lerpf(-10.0, target.angle_deg, t)
+	card.rotation = deg_to_rad(angle)
+	card.scale = Vector2(width, 1.0) * lerpf(FLIGHT_END_SCALE, target.scale, t)
+	card.global_position += center - card.get_global_transform() * card.pivot_offset
+
+
+func end_pile_flight(card: Card) -> void:
+	card.mouse_behavior_recursive = Control.MOUSE_BEHAVIOR_INHERITED
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.z_index = 0
+	card.can_be_interacted_with = true
 
 
 # ─── Play-queue zone (STS2 NCardPlayQueue) ────────────────────────────────────
@@ -135,15 +179,15 @@ func _tween_card(card: Control, at: Vector2, card_scale: float, seconds: float) 
 ## Arc into the discard pile: a randomized quadratic arc that speeds up, the
 ## card turning along its path, dimming slightly and shrinking over the first
 ## third, with a fading trail. Resets the card for reuse in the pile on arrival.
-func fly_to_discard(card: Control) -> void:
+func fly_to_discard(card: Control, playback_speed := 1.0) -> void:
 	if not is_instance_valid(card):
 		return
 	var discard_pile = _scene.discard_pile
 	if not is_instance_valid(discard_pile):
 		return
 	card.z_index = 90
-	var start: Vector2 = card.global_position + card.pivot_offset
-	var end: Vector2 = discard_pile.global_position + DISCARD_GLYPH_OFFSET
+	var start: Vector2 = card.get_global_transform() * card.pivot_offset
+	var end := pile_center(discard_pile)
 	var control: Vector2 = (start + end) * 0.5
 	control.y -= 500.0 + randf_range(100.0, 400.0)
 	var duration := randf_range(1.0, 1.75)
@@ -158,18 +202,18 @@ func fly_to_discard(card: Control) -> void:
 		await get_tree().process_frame
 		if not is_instance_valid(card):
 			break
-		var delta := get_process_delta_time()
+		var delta := get_process_delta_time() * playback_speed
 		time += speed * delta
 		speed += accel * delta
 		var at := _quadratic(start, control, end, minf(time / duration, 1.0))
 		var ahead := _quadratic(start, control, end, minf((time + 0.05) / duration, 1.0))
-		card.global_position = at - card.pivot_offset
 		if ahead != at:
 			card.rotation = lerp_angle(card.rotation, (ahead - at).angle() + PI * 0.5, delta * 12.0)
 		var fade := clampf(time * 3.0 / duration, 0.0, 1.0)
 		var shade := lerpf(1.0, FLIGHT_MIN_SHADE, fade)
 		card.modulate = Color(shade, shade, shade, 1.0)
 		card.scale = Vector2.ONE * lerpf(start_scale, FLIGHT_END_SCALE, fade)
+		card.global_position += at - card.get_global_transform() * card.pivot_offset
 		trail.add_point(at)
 		while trail.get_point_count() > TRAIL_POINTS:
 			trail.remove_point(0)

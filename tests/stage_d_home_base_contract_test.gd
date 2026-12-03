@@ -35,7 +35,6 @@ func _run() -> void:
 	_expect(bar.contains('ROOM_ORDER := ["medical", "shop", "bridge", "workshop", "storage"]'), "rooms follow the approved tab order")
 	_expect(bridge.contains("DepartHotspot") and bridge.contains("JobBoard") and bridge.contains("BountyNote"), "the bridge carries depart, board and bounty notes")
 	_expect(planet.contains("SeedField") and planet.contains("StartRunButton") and planet.contains("ContractButton_"), "planet select owns seed, contract level and launch")
-	_expect(planet.contains('T.apply_action_button(launch, "primary"'), "launch uses the shared primary button skin")
 	# 2026-11-27: Character and Gallery are the two small console keys.
 	_expect(bridge.contains("CharacterKey") and bridge.contains("GalleryKey"), "the bridge console keeps Character and Gallery")
 	_expect(scene.contains("HomeBase"), "home scene remains the base entry scene")

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="512" viewBox="0 0 960 512">
+  <title>Bill's laser — contact, deflection and discharge</title>
+  <desc>Original hand-drawn cels. The two contact strips use five 192 px cells with the hit at their centre. The 128 px muzzle tile starts at (0,384), with its socket at (12,64) in the tile.</desc>
+
+  <!-- The cream face and the burnt lower edge are drawn separately so each tip can taper to nothing. -->
+  <g id="contact" fill="#ffc068">
+    <g transform="translate(96 96)">
+      <path fill="#703f2b" d="M4 4 Q1 8 -4 7 Q-5 3 -13 -1 Q-22 -5 -25 -9 Q-13 -7 -6 -4 Q-11 -13 -12 -23 Q-7 -19 -3 -9 Q0 -3 4 -2 Q7 0 4 4Z"/>
+      <path d="M5 0 Q5 4 1 5 Q-3 5 -7 0 Q-16 -3 -24 -9 Q-12 -7 -5 -3 Q-11 -16 -12 -23 Q-6 -16 -1 -5 Q2 -3 5 0Z"/>
+      <path fill="#fff4cc" d="M4 0 Q3 5 -1 3 Q-3 1 -5 -1 L-15 -6 Q-7 -4 -4 -3 L-8 -14 Q-3 -5 1 -2Z"/>
+    </g>
+    <g transform="translate(288 96)">
+      <path fill="#76432d" d="M3 4 Q-3 5 -9 -4 Q-18 -18 -40 -30 Q-48 -35 -53 -41 Q-31 -34 -17 -23 Q-7 -16 2 -4 Q7 0 3 4Z"/>
+      <path d="M3 1 Q0 4 -5 -3 Q-18 -20 -38 -30 Q-49 -36 -53 -41 Q-34 -36 -21 -26 Q-9 -20 -1 -7 Q0 -4 4 -2Z"/>
+      <path fill="#fff3c6" d="M2 1 Q-1 2 -5 -5 Q-15 -19 -32 -28 Q-13 -21 -3 -9 Q-1 -6 3 -3Z"/>
+      <path fill="#94502f" d="M-6 3 Q-19 4 -37 12 L-47 14 Q-36 5 -23 2 Q-15 -1 -8 0Z"/>
+      <path fill="#ffd788" d="M-6 1 Q-22 2 -35 9 L-47 14 Q-36 4 -23 1 Q-13 -2 -6 1Z"/>
+      <path fill="#efa354" d="M-5 8 L-8 15 Q-12 18 -18 22 L-14 15 L-10 11Z"/>
+      <path fill="#fff4cd" d="M-1 -4 Q2 -4 4 -1 Q5 3 2 4 Q-1 3 -2 0Z"/>
+    </g>
+    <g transform="translate(480 96)">
+      <path fill="#995632" d="M-13 -15 Q-19 -21 -36 -28 Q-54 -36 -63 -47 Q-50 -41 -39 -36 Q-24 -30 -16 -23 Q-10 -17 -13 -15Z"/>
+      <path d="M-12 -17 Q-19 -23 -34 -29 Q-53 -36 -63 -47 Q-51 -40 -41 -37 Q-25 -31 -17 -24 Q-13 -21 -12 -17Z"/>
+      <path fill="#ffe1a0" d="M-15 -19 Q-28 -29 -39 -32 Q-51 -38 -55 -41 Q-42 -35 -36 -34 Q-22 -27 -15 -19Z"/>
+      <path fill="#d98646" d="M-22 8 Q-34 10 -49 17 L-58 19 Q-53 14 -46 11 Q-34 6 -22 8Z"/>
+      <path fill="#ffe0a0" d="M-25 8 Q-35 9 -49 15 L-56 18 Q-43 8 -29 7Z"/>
+      <path fill="#e69a50" d="M-15 18 L-18 25 L-28 33 L-26 26 L-20 20Z"/>
+      <path fill="#ffd48a" d="M-15 18 L-18 22 L-26 29 L-23 23Z"/>
+      <path fill="#fff0be" d="M1 0 Q4 -3 4 0 Q3 3 0 4 Q-2 3 1 0Z"/>
+    </g>
+    <g transform="translate(672 96)">
+      <path fill="#df9657" d="M-36 -31 Q-50 -35 -61 -42 Q-66 -46 -70 -51 Q-59 -44 -50 -41 Q-40 -38 -36 -34Z"/>
+      <path fill="#ffcf87" d="M-38 -33 Q-51 -37 -60 -43 L-68 -50 Q-57 -42 -49 -40 Q-41 -37 -38 -33Z"/>
+      <path fill="#e9a563" d="M-46 15 Q-52 17 -61 24 L-65 25 Q-58 17 -49 15Z"/>
+      <path fill="#df9657" d="M-25 32 Q-27 36 -32 39 Q-32 35 -28 32Z"/>
+    </g>
+    <g transform="translate(864 96)">
+      <path fill="#eeb576" d="M-58 -42 Q-67 -45 -74 -52 Q-68 -48 -60 -46Z"/>
+      <path fill="#d19863" d="M-60 23 Q-63 26 -69 28 Q-67 24 -63 23Z"/>
+    </g>
+  </g>
+
+  <!-- A glancing shield hit. A short curve catches the bolt, then its tip skips up the surface. -->
+  <g id="deflection" fill="#a6eadd">
+    <g transform="translate(96 288)">
+      <path fill="#35696e" d="M4 -17 Q0 -5 0 3 Q1 13 6 22 Q-1 18 -4 9 Q-8 -3 4 -17Z"/>
+      <path d="M4 -17 Q-2 -4 -2 3 Q-1 13 5 20 Q-2 15 -4 7 Q-6 -3 4 -17Z"/>
+      <path fill="#f2fff0" d="M0 -7 Q-4 3 0 9 Q-5 7 -4 2 Q-4 -2 0 -7Z"/>
+      <path fill="#a9eadd" d="M-2 1 Q-8 -4 -20 -11 Q-14 -11 -8 -7 Q-3 -4 -2 1Z"/>
+    </g>
+    <g transform="translate(288 288)">
+      <path fill="#325d65" d="M7 22 Q-7 10 -5 -3 Q-3 -15 8 -27 Q3 -14 1 -4 Q-1 7 7 22Z"/>
+      <path d="M7 22 Q-5 9 -3 -3 Q-2 -16 8 -27 Q2 -14 1 -4 Q-1 8 7 22Z"/>
+      <path fill="#f3fff0" d="M1 -14 Q-2 -5 -1 3 Q-1 9 3 15 Q-5 7 -4 0 Q-3 -8 1 -14Z"/>
+      <path fill="#59b7b7" d="M-3 -4 Q-12 -10 -26 -23 Q-37 -34 -44 -36 Q-32 -35 -19 -24 Q-8 -15 -3 -4Z"/>
+      <path fill="#d2fff0" d="M-4 -6 Q-16 -15 -25 -24 Q-35 -33 -43 -36 Q-31 -33 -20 -25 Q-11 -17 -4 -6Z"/>
+    </g>
+    <g transform="translate(480 288)">
+      <path fill="#63c1c0" d="M-17 -20 Q-27 -27 -36 -36 Q-49 -48 -59 -52 Q-45 -50 -32 -39 Q-22 -30 -17 -20Z"/>
+      <path fill="#d6fff0" d="M-19 -22 Q-27 -28 -37 -38 Q-48 -48 -57 -51 Q-44 -48 -34 -39 Q-25 -31 -19 -22Z"/>
+      <path fill="#91d9d0" d="M5 -22 Q1 -10 0 -6 Q-2 -6 0 -13 Q2 -20 5 -22Z"/>
+      <path fill="#7dc9c2" d="M0 8 Q1 16 7 24 Q3 23 -1 15Z"/>
+    </g>
+    <g transform="translate(672 288)">
+      <path fill="#75c7c3" d="M-37 -40 Q-50 -53 -68 -61 Q-56 -60 -47 -53 Q-40 -47 -37 -40Z"/>
+      <path fill="#c2ece0" d="M-41 -45 Q-54 -56 -65 -60 Q-54 -57 -47 -51Z"/>
+    </g>
+    <g transform="translate(864 288)">
+      <path fill="#9bcfc3" d="M-58 -57 Q-66 -62 -76 -65 Q-69 -66 -61 -62Z"/>
+    </g>
+  </g>
+
+  <!-- Discharge: the root sits on the socket. The ragged back edge splits away from the single long tongue. -->
+  <g id="muzzle" transform="translate(12 448)">
+    <path fill="#295c60" d="M-1 1 Q0 -5 8 -7 Q22 -11 34 -21 Q32 -15 25 -9 Q48 -14 77 -12 L103 -13 Q89 -8 70 -4 Q43 1 27 5 Q35 9 39 12 Q25 12 13 9 Q3 8 -1 3Z"/>
+    <path fill="#77dcca" d="M0 1 Q0 -4 9 -6 Q24 -12 34 -21 Q31 -14 24 -8 Q51 -14 74 -12 L103 -13 Q85 -8 66 -5 Q41 -1 23 4 Q30 8 37 11 Q22 11 11 7 Q3 6 0 3Z"/>
+    <path fill="#f3ffe5" d="M1 1 Q6 -3 14 -3 Q31 -4 45 -8 Q66 -11 87 -11 Q63 -5 46 -4 Q30 -1 15 4 Q7 5 1 2Z"/>
+    <path fill="#9ce9d6" d="M30 -18 Q39 -27 48 -27 Q41 -23 35 -18Z"/>
+    <path fill="#74c7b8" d="M44 9 Q52 9 60 13 Q52 13 46 12Z"/>
+  </g>
+</svg>

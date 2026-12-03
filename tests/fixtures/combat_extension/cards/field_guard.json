@@ -1,0 +1,14 @@
+{
+  "id": "field_guard",
+  "title": "Field Guard",
+  "type": "skill",
+  "rarity": "common",
+  "side": "player",
+  "cost": 1,
+  "front_image": "player/defend.png",
+  "vars": { "block": 4 },
+  "effects": [
+    { "type": "gain_block", "amount": "$block" },
+    { "type": "gain_energy", "amount": 1 }
+  ]
+}

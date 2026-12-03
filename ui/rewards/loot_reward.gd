@@ -6,12 +6,14 @@ extends Control
 ## direct-change behavior in _on_proceed_pressed.
 signal closed
 
-# In-run currency is Caps (owner 2026-07-08): same bottle-cap icon as the base.
+# Run payouts use the same Credit Chip as the company ship.
 const GOLD_ICON_PATH := "res://run_system/assets/images/home/currency/caps.png"
 const CARD_REWARD_ICON_PATH := "res://run_system/assets/images/ui_kit_lightline/iconb_cards_fan.png"
 
 # Shared palette lives in ui/common/theme/wasteland_theme.gd as
 # `T.PANEL_BG` etc. — see wasteland_theme.gd for all colors / builders.
+const DRAFT_SCALE := 1.5
+const FC = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
 const RUN_TOP_BAR = preload("uid://dd4fkkrkiwgrj")  # res://ui/common/run_top_bar.gd
 const REWARDS = preload("uid://dao6ryap2ksxs")  # res://core/run/rewards.gd
@@ -40,6 +42,8 @@ var _card_factory: Node = null
 var available_loot = []
 var _rarity_pools = {"common": [], "uncommon": [], "rare": []}
 var _draft_row: Button
+
+var _draft_pointer := true
 var _draft_dealt := false
 var _inspection: Control
 
@@ -253,7 +257,7 @@ func _on_loot_selected(loot_id: String, button: Button) -> void:
 		var put: int = RunManager.add_gold(amount)
 		if put > 0:
 			AudioManager.play_sfx("gold")
-		print("Claimed %d Gold" % put)
+		print("Claimed %d Credits" % put)
 		if put < amount:
 			# Backpack couldn't hold the full reward — leave the row so the
 			# player can retry after freeing a cell, and warn them.
@@ -289,15 +293,6 @@ func _on_proceed_pressed() -> void:
 
 ## --- Level-up attribute choice: pick 1 of 3 random attributes (+1) per level. ---
 const _ATTR_KEYS := ["strength", "constitution", "intelligence", "luck", "charm"]
-## The canonical lw stat icons (same set as clinic / character window); the
-## legacy battle_scene attribute PNGs stay as the per-icon fallback.
-const _ATTR_LL_ICONS := {
-	"strength": "icon_fist",
-	"constitution": "icon_torso",
-	"intelligence": "icon_brain",
-	"luck": "icon_clover",
-	"charm": "icon_star",
-}
 
 
 func _open_attr_choice() -> void:
@@ -320,70 +315,33 @@ func _generate_attr_options() -> void:
 		child.queue_free()
 	for attr in REWARDS.attribute_choices(_ATTR_KEYS, 3):
 		draft_card_container.add_child(_make_attr_slot(str(attr)))
-	draft_card_container.get_child(0).get_node("PickButton").grab_focus()
+	draft_card_container.get_child(0).get_node("PickButton").grab_focus(_draft_pointer)
 
 
 func _make_attr_slot(attr: String) -> Control:
-	var wrapper = Control.new()
-	wrapper.custom_minimum_size = Vector2(248, 306)
-	wrapper.pivot_offset = wrapper.custom_minimum_size * 0.5
-	var frame = Panel.new()
-	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.add_theme_stylebox_override("panel", T.ll_inset_thin())
-	wrapper.add_child(frame)
-	var box = VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 12)
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrapper.add_child(box)
-	# Attribute portrait — the canonical lw stat icon, falling back to the legacy
-	# battle_scene PNG (then text-only) so a missing asset never crashes the pick.
-	var icon_tex := T.lightline_tex(str(_ATTR_LL_ICONS.get(attr, "")))
-	if icon_tex == null:
-		var legacy_path := "res://battle_scene/assets/images/ui/attributes/%s.png" % attr
-		if ResourceLoader.exists(legacy_path):
-			icon_tex = load(legacy_path) as Texture2D
-	if icon_tex != null:
-		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(108, 108)
-		icon.texture = icon_tex
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(icon)
-	var name_lbl = Label.new()
-	name_lbl.text = tr("UI_COMBAT_ATTR_%s" % attr.to_upper())
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_size_override("font_size", 28)
-	name_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.5))
-	box.add_child(name_lbl)
-	var plus = Label.new()
-	plus.text = "+1"
-	plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plus.add_theme_font_size_override("font_size", 48)
-	plus.add_theme_color_override("font_color", Color(0.6, 1.0, 0.7))
-	box.add_child(plus)
-	var button = Button.new()
+	var wrapper := Control.new()
+	wrapper.custom_minimum_size = Vector2(248, 230)
+	var caption := "%s  +1" % tr("UI_COMBAT_ATTR_%s" % attr.to_upper())
+	var button := FC.key("", FC.WHITE)
 	button.name = "PickButton"
-	button.set_anchors_preset(Control.PRESET_FULL_RECT)
-	button.flat = true
-	button.focus_mode = Control.FOCUS_ALL
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.accessibility_name = caption
+	button.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	button.add_theme_stylebox_override("hover", FC.plate(FC.MINT.lightened(0.6), 12, 3))
 	button.pressed.connect(_on_attr_picked.bind(attr))
 	wrapper.add_child(button)
-	# Hover pop, mirroring the card draft's feel (the old version had no feedback).
-	button.mouse_entered.connect(
-		func():
-			var tween = wrapper.create_tween()
-			tween.tween_property(wrapper, "scale", Vector2(1.05, 1.05), 0.10)
-	)
-	button.mouse_exited.connect(
-		func():
-			var tween = wrapper.create_tween()
-			tween.tween_property(wrapper, "scale", Vector2.ONE, 0.10)
-	)
+
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 16)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(box)
+	var icon := FC.HUD.icon(T.attribute_icon(attr), Vector2(82, 82))
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	box.add_child(icon)
+	var label := FC.label(caption, 28)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(label)
 	return wrapper
 
 
@@ -418,7 +376,8 @@ func _open_card_draft() -> void:
 		_generate_draft_options()
 		_draft_dealt = true
 	_refresh_reroll_btn()
-	draft_card_container.get_child(0).get_node("PickButton").grab_focus()
+	draft_card_container.get_child(0).get_node("PickButton").grab_focus(_draft_pointer)
+	_refresh_draft_cards.call_deferred()
 
 
 ## Reward card-draft reroll button — re-rolls the 3 offered cards, spending one of
@@ -443,7 +402,8 @@ func _on_reroll_pressed() -> void:
 	AudioManager.play_sfx("ui_click")
 	_generate_draft_options()
 	_refresh_reroll_btn()
-	draft_card_container.get_child(0).get_node("PickButton").grab_focus()
+	draft_card_container.get_child(0).get_node("PickButton").grab_focus(_draft_pointer)
+	_refresh_draft_cards.call_deferred()
 
 
 func _categorize_cards() -> void:
@@ -477,8 +437,7 @@ func _roll_unique_draft_card_id(used: Dictionary) -> String:
 func _make_draft_card_slot(card_id: String) -> Control:
 	var card_w := 208.0
 	var card_h := 286.0
-	var disp_scale := 1.5
-	var disp := Vector2(card_w, card_h) * disp_scale
+	var disp := Vector2(card_w, card_h) * DRAFT_SCALE
 	var wrapper = Control.new()
 	# Pad so the hover scale-up doesn't clip against the neighbours.
 	wrapper.custom_minimum_size = disp + Vector2(28, 28)
@@ -491,10 +450,10 @@ func _make_draft_card_slot(card_id: String) -> Control:
 		card.suppress_playable_glow = true
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.pivot_offset = Vector2(card_w * 0.5, card_h * 0.5)
-		card.scale = Vector2(disp_scale, disp_scale)
+		card.scale = Vector2(DRAFT_SCALE, DRAFT_SCALE)
 		# Centre the scaled card in the wrapper (scale pivots around the card centre).
 		var tl: Vector2 = (wrapper.custom_minimum_size - disp) * 0.5
-		card.position = tl - Vector2(card_w * 0.5, card_h * 0.5) * (1.0 - disp_scale)
+		card.position = tl - Vector2(card_w * 0.5, card_h * 0.5) * (1.0 - DRAFT_SCALE)
 		wrapper.add_child(card)
 		if card.highlight:
 			card.highlight.anim_hide_instantly()
@@ -512,20 +471,38 @@ func _make_draft_card_slot(card_id: String) -> Control:
 	wrapper.add_child(button)
 
 	if card:
-		var refresh := func():
-			var lit: bool = button.has_focus() or button.is_hovered()
-			if lit:
-				card.highlight.anim_show()
-			else:
-				card.highlight.anim_hide()
-			card.create_tween().tween_property(card, "scale", Vector2.ONE * disp_scale * (1.07 if lit else 1.0), 0.10)
-		button.mouse_entered.connect(refresh)
-		button.mouse_exited.connect(refresh)
-		button.focus_entered.connect(refresh)
-		button.focus_exited.connect(refresh)
+		button.mouse_entered.connect(_refresh_draft_cards, CONNECT_DEFERRED)
+		button.mouse_exited.connect(_refresh_draft_cards, CONNECT_DEFERRED)
+		button.focus_entered.connect(_refresh_draft_cards, CONNECT_DEFERRED)
+		button.focus_exited.connect(_refresh_draft_cards, CONNECT_DEFERRED)
 		button.gui_input.connect(_inspect_input.bind(button, card.card_info))
 
 	return wrapper
+
+
+## Logical focus stays available to the D-pad while the mouse owns the outline.
+func _refresh_draft_cards() -> void:
+	if not draft_overlay.visible or _in_attr:
+		return
+	var hovered := get_viewport().gui_get_hovered_control()
+	for slot in draft_card_container.get_children():
+		var pick := slot.get_node("PickButton") as Button
+		if slot.get_child_count() < 2:
+			continue
+		var card = slot.get_child(0)
+		var lit := (hovered == pick) if _draft_pointer else pick.has_focus()
+		if card.highlight.is_shown() == lit:
+			continue
+		if lit:
+			card.highlight.anim_show()
+		else:
+			card.highlight.anim_hide_instantly()
+		if card.has_meta("draft_scale_tween"):
+			var previous: Tween = card.get_meta("draft_scale_tween")
+			previous.kill()
+		var motion := card.create_tween()
+		card.set_meta("draft_scale_tween", motion)
+		motion.tween_property(card, "scale", Vector2.ONE * DRAFT_SCALE * (1.07 if lit else 1.0), 0.10)
 
 
 func _on_draft_card_selected(card_id: String) -> void:
@@ -585,12 +562,21 @@ func _inspect_input(event: InputEvent, button: Button, info: Dictionary) -> void
 		_inspection.hide()
 		_inspection = null
 		draft_overlay.show()
-		button.grab_focus()
+		button.grab_focus(_draft_pointer)
+		_refresh_draft_cards.call_deferred()
 	, CONNECT_ONE_SHOT)
 	add_child(_inspection)
 
 
 func _input(event: InputEvent) -> void:
+	var pointer := _draft_pointer
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		pointer = true
+	elif event is InputEventKey or event is InputEventJoypadButton or event is InputEventAction or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		pointer = false
+	if pointer != _draft_pointer:
+		_draft_pointer = pointer
+		_refresh_draft_cards.call_deferred()
 	# Godot binds its directional actions to the pad by default. Route A to the
 	# focused reward button through the same press/release path as Enter.
 	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A:

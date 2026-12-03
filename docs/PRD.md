@@ -1,14 +1,16 @@
 # Product Requirements Document
-**Project:** Unnamed Sci-Fi Roguelite Card Game  
-**Art Style:** Original 2D American-comic sci-fi western
+**Project:** 银河殖民局 / Galactic Colonization Bureau\
+**Art style** — Flat 2D American-comic corporate sci-fi. Rust Town is the western-wasteland planet.\
 **Engine:** Godot 4.7  
-**Last Updated:** 2026-11-26
+**Last Updated:** 2026-12-01
 
 ---
 
 ## Overview
 
 A single-player roguelite deckbuilder in an absurd corporate sci-fi setting. The player is a disposable worker of a colony company: each death, the company copies their memory into a new body and sends them out again. The base is the company ship; each run lands on one planet. Planet 1, Rust Town, is a post-apocalyptic scrapyard wasteland (the current act 1, and the whole public demo). Setting, planet list, tax/defection arc and the demo scope: `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`. Players collect cards, relics, and equipment while fighting through escalating routes toward bosses. The visual language is locked to an original flat sci-fi cartoon direction: thick clean dark outlines, large simple shape blocks, grounded nuclear-wasteland silhouettes, broad cel shading, sparse texture, expressive comedy faces, and bright toxic accent colors.
+
+Cowboy Bill, the first playable employee, was once the robot star of the company's westerns. When his films stopped drawing audiences, the company sent him to fight on the frontier. His first posting is Rust Town.
 
 Combat is **Slay the Spire style**: the player has a hand of cards, limited energy, and must choose each turn which cards to play to survive enemy attacks while defeating them.
 
@@ -20,6 +22,14 @@ Project documentation is centralized in `docs/`:
 
 ---
 
+## Title Screen
+
+The approved A layout, **星球调度台**, places the 银河殖民局 wordmark and four ship
+keys to the left of the dispatch hall's planet projection. New Game opens the
+three-slot picker and its Manage Saves option. The manager can resume or delete
+an individual slot. Continue resumes the most recent save and is disabled when
+all slots are empty. Settings contains the language controls. Quit exits the game.
+
 ## Core Gameplay Loop
 
 **Current public-demo contract:** Cowboy Bill + loadout → one 12-floor Act 1 map
@@ -28,11 +38,11 @@ or second act in the demo. The three-act extract-or-push structure remains a
 full-game ruleset. The demo is a run configuration: `content/runs/demo.json` (one act, Bill only) versus `content/runs/full.json`, selected by `ACTIVE_RUN := "base:demo"` in `core/run/acts.gd` and read through `RunManager.is_demo()`.
 
 1. **Hero Select + Loadout** - The demo uses Cowboy Bill (fixed starter deck + attribute spread); the player explicitly moves stored gear into the owned base backpack, which becomes the next-run carry
-2. **Map** - The whole act is a branching node map (12 floors, 2–4 nodes per middle floor, floor 0 relic, floor 6 treasure, floor 10 rest, floor 11 boss); the player picks one of the current node's children. Nodes show only their room type. A won fight pays 8 Caps (elite 18 plus 8–16 Scrap, boss 45).
+2. **Map** - The whole act is a branching node map (12 floors, 2–4 nodes per middle floor, floor 0 relic, floor 6 treasure, floor 10 rest, floor 11 boss); the player picks one of the current node's children. Nodes show only their room type. A won fight pays 8 Scrip (elite 18 plus 8–16 Scrap, boss 45).
 3. **Battle** - STS-style card combat
-4. **Loot Reward** - Post-battle: claim gold/Scrap and optionally draft 1 new card
+4. **Loot Reward** - Post-battle: claim Scrip/Scrap and optionally draft 1 new card
 5. **Demo Boss Victory** - Defeat Rust Titan on floor 12; bank carried currencies while gear returns to the owned base backpack/equipment slots, show the result, and return to base
-6. **Base Building** - Between runs, spend Scrap to unlock and tier-up buildings; Caps remain an inside-building service/permanent-upgrade currency
+6. **Company Ship** - Between runs, spend Scrap to unlock and tier-up buildings; employees use Scrip to buy services and permanent upgrades
 
 ---
 
@@ -71,7 +81,7 @@ All effects are defined in card JSON via the `effects[]` array. One effect regis
 - `apply_short_circuit_scaled` — Apply Intelligence-scaled Short Circuit stacks to one enemy
 - `overload` — Consume all Short Circuit on all enemies and deal the stored delayed damage
 - `discover` — 3-choose-1 popup filtered by `pool` (a card type or theme tag such as `short_circuit`); the picked card enters the **current hand for this combat only**. Optional `free` makes it cost 0 this combat.
-- Economy / curse: `gain_gold`, `lose_gold`, `heal`, `lose_hp`, `add_card_to_hand`, `add_curse_to_deck` — gold / HP swings and shuffling a card (or a permanent curse) into the deck.
+- Economy / curse: `gain_gold`, `lose_gold`, `heal`, `lose_hp`, `add_card_to_hand`, `add_curse_to_deck` — Scrip / HP swings and shuffling a card (or a permanent curse) into the deck.
 
 > The list above is a selection. The **authoritative** set is the effect definitions in `combat_effects.gd` (`DataValidator.allowed_card_effect_types()`) (32 card effect types) — see `docs/conventions/data-files.md` for the full categorized list.
 
@@ -185,7 +195,7 @@ Relics are **passive effects that persist for the entire run**. Unlike equipment
 |---|---|
 | **Cracked Reactor** | Start each battle with 1 extra energy |
 | **Stolen Badge** | Reduce shop prices by 20% |
-| **Junk Magnet** | Enemies drop 1 extra gold on death |
+| **Junk Magnet** | Enemies drop 1 extra Scrip on death |
 | **Failsafe Module** | Once per run, survive a killing blow with 1 HP |
 
 ### Rules
@@ -200,9 +210,9 @@ Relics are **passive effects that persist for the entire run**. Unlike equipment
 
 The planned full game is **3 self-contained acts**, each its own ~12-floor map ending in a single boss (bosses `rust_titan`, `ash_warden`, `junkyard_tyrant` in `content/acts/act1..3.json`; tracked by `RunManager.current_act` / `advance_act()`). The current public demo deliberately caps this architecture to **Act 1 only** (the demo run configuration lists only `act1`) and fixes its boss to `rust_titan`; defeating that boss is a final victory, so the extract-vs-push flow is not shown in the demo.
 
-### The backpack (20 cells)
-All loot lives in a single **20-cell backpack** where **Gold, Scrap, and equipment compete for space**:
-- **Gold** — physical stacks (≤100/cell, auto-merge, used for shop change-making). Gold does **NOT** carry across runs.
+### The backpack (10 usable cells at first, up to 20)
+All loot lives in a single **20-cell backpack** where **Scrip, Scrap, and equipment compete for space**:
+- **Scrip** — company payroll chips. They stack in backpack cells and pay for field purchases. Extraction and victory bank the carried balance at face value.
 - **Scrap** — in-run salvage dropped by elites / bosses / treasure / events (≤30/cell). Not spendable in-run; banks to permanent `MetaProgress.scrap` **only on extract or final victory**.
 - **Equipment** — one item per cell.
 
@@ -220,61 +230,32 @@ All loot lives in a single **20-cell backpack** where **Gold, Scrap, and equipme
 
 | Outcome | Result |
 |---|---|
-| Extract after an act boss | Carried Scrap/Caps bank; gear returns to the owned base backpack/slots; stash is unchanged; run ends |
+| Extract after an act boss | Carried Scrap/Scrip bank; gear returns to the owned base backpack/slots; stash is unchanged; run ends |
 | Push on | More Scrap into the backpack (still at death risk); next act map generated |
 | Clear the final-act boss | Full victory — currencies bank; gear returns to the owned base backpack/slots |
 | Die on any floor | Lose the backpack + equipped gear, EXCEPT safe-cell contents; stash is unchanged |
 
 ---
 
-## Base Building System (基地建造)
+## Company ship (公司飞船)
 
-> **Planned (2026-11-26):** the base becomes the company ship: five rooms (medical bay, company shop, bridge, workshop, storage) switched by top-bar tabs, the job board and depart on the bridge, difficulty and seed moved to a planet-select screen. The current layout below stays until that lands. See `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`.
+The company ship is the base between runs. Its navigation bar shows banked Scrip and Scrap, five room tabs and Settings. The mission monitor mounted beside the bridge window tracks up to three accepted contracts. The yellow centre key opens planet selection, including the contract level and optional seed. Staff File and Card Gallery open from the two right-hand keys. The command terminal compares the current starting pay to the next tier and debits the ship wallet upon purchase. Navigation shows the assigned employee and unlocked contract rules alongside the orbital chart.
 
-Between runs, players return to their **home base**: 4 illustrated buildings with
-**icon-only circular entry markers** floating above them (no name/level plaques),
-a **giant START button** bottom-centre with a **difficulty button** above it (opens an
-A0-A5 picker popup), a **top-left currency HUD** (Caps + Scrap chips in
-`home_base_scene.gd`), a compact **bounty board** panel bottom-left (held contracts + live
-progress only — no reward seals or refresh countdown; see "Bounty System" below), and three
-**nav image buttons bottom-right** — Warehouse
-(stash), Character (hero headshot) and Gallery (card codex — see "Card Gallery" below).
-**Two** meta-currencies fund the base:
-**Scrap** (Forge services + **building unlocks/tier-ups**) and **Caps** (Clinic / Market services +
-the permanent upgrades sold in the ship rooms). See `meta_progress.gd` `BUILDING_DEFS`
-+ `building_cost_currency()`.
+Storage has three sections on one console. Equipment and tools belong to the selected employee, the carried backpack goes into the next run, and the permanent locker holds 25 items. Drag a stored item into the backpack before equipping it. The footer sells safe-cell and capacity upgrades. The standalone employee file uses the same equipment and backpack sections on the bridge and map. In battle it is read-only. The workshop docks a compact copy of the file beside its workbench.
 
-**Windowed UI (2026-07-02/03 refactor).** The base uses Diablo-style **draggable,
-coexisting windows** (`ui/windows/`). Pressing **i** (home base / map / battle)
-toggles the **CharacterWindow** — Diablo-4 layout: paper-doll CENTER, equip slots flanking
-it (head/chest/hands left; weapon/accessory + tools right), **backpack grid BELOW**; modes:
-`base` / `map` (editable) / `battle` (read-only). **Backpack ≠ stash (D4 model):** the
-**StashWindow** (25-slot storage, own window via the right-edge Stash button) is pure
-storage — gear must be dragged stash→backpack to be carried/equipped (equip slots reject
-stash payloads), backpack→stash to store; at base the backpack grid IS the next-run carry
-list (`pending_loadout`). Clicking the **Forge** opens the **ForgeWindow** (craft /
-dismantle / reforge / curse as 4 tabs) beside the character window — cross-window drag.
-ESC closes the topmost window. Clinic / Market and the job board still open fullscreen pages. The
-former Warehouse building was **removed** (loadout → CharacterWindow+StashWindow; resource
-conversion → Market T3; stash cap flat 25).
+Medical, shop and workshop start offline. Their maintenance order shows the first available service, required Scrap and current shortfall. Authorization spends the exact cost and opens the repaired room. Their tier controls open the shared upgrade dialog. The field HUD shares the ship rail's colors, font, currency glyph and far-right settings control. Its first row shows health, experience, carried Scrip, the quick tool, floor, deck and elapsed time. Relics sit on a separate transparent row.
 
-Every building opens even at tier 0. Its integrated top bar owns the upgrade icon,
-Caps balance, centered building identity, and close control. Clicking the upgrade icon
-opens the shared `building_upgrade_popover.gd`, which shows the current/next tier and
-Scrap cost. Locked facilities keep their service content hidden until unlocked. The
-Forge uses the same popover but keeps its distinct workbench header composition.
-
-### The 4 buildings
+### Ship facilities
 | Building | Role |
 |---|---|
-| **Forge (锻造)** | Draggable 4-tab window (lightline icon-tabs): dismantle → Scrap incl. **bulk dismantle by rarity** (confirm dialog; set/cursed gear excluded); craft / reforge / curse (tier-gated, Scrap) |
-| **Clinic (诊所)** | Caps-bought permanent attribute perks + a Max-HP perk (tier raises the cap) |
-| **Market (小卖部)** | Caps tool shop + stock refresh (T1); Caps equipment shop (T2); resource conversion **Caps↔Scrap** bidirectional (T3). All non-curse, non-basic cards are draftable by default — no card-unlock system. _(The daily bounty shelf moved to the Outpost 2026-07-07.)_ |
-| **Outpost (retired 2026-11-28)** | No longer a building. Bounties: the bridge **job board** (任务板) is always open, daily shelf, taking is **FREE**, max 3 held. Its Caps **permanent upgrades** moved into the ship rooms with no building gate: safe cells + backpack size in **storage**, starting Caps on the bridge **command terminal**, reward-reroll tokens in the **company shop**, tool slots in the **workshop**. Profile schema v4 refunds the Scrap spent on it (70 / 170 / 350 by tier). _(The starter-deck editor and in-run shop-discount upgrade were **removed** 2026-07-07; the difficulty selector lives on planet select.)_ |
+| **Workshop (改装台)** | Three tabs provide dismantling, crafting and reforging. Tier 3 curse actions appear under reforging. Bulk dismantling requires confirmation and excludes set and cursed equipment. |
+| **Medical Bay (医疗舱)** | Scrip-bought permanent attribute perks + a Max-HP perk (tier raises the cap) |
+| **Market (小卖部)** | Scrip tool shop + stock refresh (T1); Scrip equipment shop (T2); resource conversion **Scrip↔Scrap** bidirectional (T3). All non-curse, non-basic cards are draftable by default — no card-unlock system. _(The daily bounty shelf moved to the Outpost 2026-07-07.)_ |
+| **Outpost (retired 2026-11-28)** | No longer a building. Bounties: the bridge **job board** (任务板) is always open, daily shelf, taking is **FREE**, max 3 held. Its Scrip **permanent upgrades** moved into the ship rooms with no building gate: safe cells + backpack size in **storage**, starting Scrip on the bridge **command terminal**, reward-reroll tokens in the **company shop**, tool slots in the **workshop**. Profile schema v4 refunds the Scrap spent on it (70 / 170 / 350 by tier). _(The starter-deck editor and in-run shop-discount upgrade were **removed** 2026-07-07; the difficulty selector lives on planet select.)_ |
 
 ### Rules
 - **Building unlocks and tier-ups both cost Scrap** (`building_cost_currency()`).
-- Caps/Scrap are earned by extracting or completing runs — NOT from dying. In a run, Caps are the backpack's gold (the only run currency); extraction or victory banks them 1:1.
+- The company issues Scrip Chips (工分芯片). Balances and price tags abbreviate the unit to Scrip / 工分. Field Scrip banks 1:1 on extraction or victory. On defeat only safe-cell Scrap and equipment survive. Saved profiles retain the existing `caps` balance and run saves retain `gold` cells.
 - Building unlocks + tiers persist permanently across runs (true meta-progression).
 - Hero selection + next-run loadout live in the CharacterWindow's base mode (press **i**).
 - Retired hidden tracks (`med_bay`, `starter_boost`, `scrap_workshop`) are removed; old save levels are refunded once and erased.
@@ -284,7 +265,7 @@ Forge uses the same popover but keeps its distinct workbench header composition.
 ## Bounty System (悬赏契约)
 
 Contracts are taken for free at the bridge **job board**. Held contracts show on the
-home-base **bounty board** (bottom-left) with live progress. Contract data:
+bridge's port-side mission monitor with live progress. Contract data:
 `content/bounties/{bounty_id}.json` (validated by `validate_bounty` in
 `data_validator.gd` — the schema is `id / title / objective{type,count} / reward /
 tier [, price]`; `price` is a legacy optional field, **ignored at runtime**). Catalog
@@ -292,7 +273,7 @@ page: `docs/catalog_html/bounties.html`.
 
 ### Daily job-board shelf
 - Every local-date change rerolls a **3-contract shelf** on the job board — **all free to
-  take** (no Caps price, no once-per-day free-claim cap). The roll is seeded with the
+  take** (no Scrip price, no once-per-day free-claim cap). The roll is seeded with the
   date, so re-entering on the same day keeps the same shelf; already-held ids are excluded.
 - The shelf refresh runs on base entry AND job-board entry (`refresh_bounty_shelf_if_stale`).
 
@@ -303,7 +284,7 @@ page: `docs/catalog_html/bounties.html`.
   `is_run_active`); base/menu activity never counts.
 - **Instant settle**: the moment a contract's count is reached mid-run, the reward pays out
   immediately (a toast announces it at base) — no manual turn-in step.
-- Rewards: any of **Caps / Scrap** (ints) and/or an **equipment drop tier**
+- Rewards: any of **Scrip / Scrap** (ints) and/or an **equipment drop tier**
   (common/uncommon/rare — rolled via `roll_shell_drop` into the active run backpack,
   with the owned base backpack as the defensive out-of-run fallback).
 
@@ -313,9 +294,9 @@ page: `docs/catalog_html/bounties.html`.
 counted by the bounty tracker run listener (`core/listeners/bounty_tracker.gd`),
 whose `OBJECTIVES` the validator uses.
 
-> **`earn_gold` 口径**: counts all gold **entering the backpack** during an active run
-> (kill drops, reward payouts, extraction bonus). Starting gold and save-resume restores
-> do NOT count; spending gold never subtracts.
+> **`earn_gold` 口径**: counts all Scrip **entering the backpack** during an active run
+> (kill drops, reward payouts, extraction bonus). Starting Scrip and save-resume restores
+> do NOT count; spending Scrip never subtracts.
 
 Launch set: **10 contracts** (7 standard, 3 hard) — see the bounties catalog page for the
 objective/reward table.
@@ -325,7 +306,7 @@ The **Gallery** nav button (home base, bottom-right) opens the card codex: every
 card in the game, with a **collected counter**. Demo rule: **used = unlocked** — a card
 unlocks the first time it is *played* in battle (`MetaProgress.mark_card_seen`, persisted
 in `cards_seen`, write-throttled to new ids). Locked entries render as the battle
-card-back. There is no other unlock path (drafting alone doesn't count).
+card-back. The archive lists recorded cards first, filters to them on demand, and opens the actual battle face at reading size. Its upgrade preview uses the rest-site calculation and leaves the deck untouched.
 
 ---
 
@@ -340,7 +321,7 @@ Central source of truth for a run. Persists across scene changes.
 | `player_deck` | Array of card dictionaries (uid + card_id) |
 | `player_attributes` | Five-dimension RPG stat dictionary (str/con/int/lck/chr) |
 | `current_encounter` | Enemy IDs for the next battle |
-| `gold` | In-run currency for shops (not banked across runs) |
+| `gold` | Carried Scrip, available for field purchases and banked at extraction or victory |
 | `current_floor` | Which floor of the run (1–3) |
 | `equipped_items` | Up to 5 equipped item IDs (stat-boosting equipment) |
 | `relics` | Array of relic IDs (passive run effects) |
@@ -358,10 +339,10 @@ Central source of truth for a run. Persists across scene changes.
 
 ### Loot Reward
 Rewards are node-typed (see "Rewards by node type" in Phase 7):
-- **Normal**: Gold + a 3-choose-1 **Card Draft** + a Luck-scaled **Tool** + a Luck-scaled **common Equipment** (independent rolls).
+- **Normal**: Scrip + a 3-choose-1 **Card Draft** + a Luck-scaled **Tool** + a Luck-scaled **common Equipment** (independent rolls).
 - **Elite**: Card Draft + a Luck-scaled **uncommon Equipment** (no tool).
 - **Boss**: a guaranteed **rare Equipment**.
-- Gold is a flat per-fight amount (Luck no longer scales gold). Tools and equipment claim into the **backpack**; tools are then equipped into a tool slot from the character panel.
+- Scrip is a flat per-fight amount (Luck no longer scales Scrip). Tools and equipment claim into the **backpack**; tools are then equipped into a tool slot from the character panel.
 
 ---
 
@@ -520,10 +501,10 @@ Design: `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`.
     (`ui/base/bridge_room.gd`), rooms hosting the clinic / market / forge / stash screens with a
     horizontal slide, shared repair panel for locked rooms (`ui/base/room_repair_panel.gd`), planet
     select with Rust Town, contract level 0–5 and the seed (`ui/base/planet_select.gd`).
-    Placeholder room paintings come from `tools/svg_icons/ship_rooms.py`.
-  - ⬜ Codex room paintings and planets (handoff section K).
-  - ⬜ Title screen on the bridge background; company wording for the rules panel and result screens.
-- ⬜ Full game: planets 2–5, company tax, defection after planet 3, pursuit fights, Earth HQ true ending, new game name and currency.
+    Each room has a separate background painting. Godot draws the controls and handles input.
+  - ✅ A dispatch hall title screen for 银河殖民局 (2026-11-30).
+  - ⬜ Company wording for the rules panel and result screens.
+- ⬜ Full game: planets 2–5, company tax, defection after planet 3, pursuit fights, Earth HQ true ending, and new currency.
 
 ### ✅ Phase 15 — Building UI rebuild (shipped 2026-07-07)
 Function reference: `docs/building-screens-functions.md`.
@@ -535,23 +516,23 @@ Function reference: `docs/building-screens-functions.md`.
   (all/common/uncommon/rare with confirm dialog; **set + cursed gear excluded**).
   Every Forge action consumes or mutates the owned base backpack; the Forge never reads the stash.
 - ✅ **Job board** (the retired Outpost, 2026-11-28): daily bounty shelf,
-  taking is **FREE** (`price` now optional/ignored in `validate_bounty`). The Caps
-  permanent upgrades (starting Caps / backpack / reward-reroll tokens / tool slots / safe
+  taking is **FREE** (`price` now optional/ignored in `validate_bounty`). The Scrip
+  permanent upgrades (starting Scrip / backpack / reward-reroll tokens / tool slots / safe
   cells) are sold in the ship rooms with no building gate.
-- ✅ **Market**: tools T1 / equipment T2 / Caps↔Scrap conversion T3.
+- ✅ **Market**: tools T1 / equipment T2 / Scrip↔Scrap conversion T3.
 - ✅ **Clinic**: reskinned to concept (lightline cards/rows; logic unchanged).
 
 ### ✅ Phase 14 — Two-currency economy (shipped 2026-07-07)
-- ✅ **Meta currencies**: `MetaProgress` persists only Caps and Scrap.
+- ✅ **Meta currencies**: `MetaProgress` persists only Scrip and Scrap.
 - ✅ **Two-currency mapping**: building **unlocks and tier-ups cost Scrap**
   (`unlock_building`/`upgrade_building`; `building_cost_currency(id)` always returns
-  `"scrap"` for building actions), while the permanent upgrades in the ship rooms cost Caps.
+  `"scrap"` for building actions), while the permanent upgrades in the ship rooms cost Scrip.
 - ✅ **In-run Scrap**: battle drops + `total_run_scrap()` +
   `add_scrap_to_backpack()` bank to `MetaProgress.scrap` on extract/victory (same risk/reward,
   backpack cell kind `"scrap"`).
-- ✅ **Market convert** is **Caps↔Scrap bidirectional**.
-- ✅ **Contract rewards** use Caps, Scrap, or equipment.
-- ✅ **UI**: currency HUD shows only Caps + Scrap; building unlock and upgrade badges both use Scrap.
+- ✅ **Market convert** is **Scrip↔Scrap bidirectional**.
+- ✅ **Contract rewards** use Scrip, Scrap, or equipment.
+- ✅ **UI**: currency HUD shows only Scrip + Scrap; building unlock and upgrade badges both use Scrap.
 
 ### ✅ Phase 1 — Core Combat (Complete)
 - STS card play loop (draw 5 / play / discard / enemy turn)
@@ -574,18 +555,18 @@ Function reference: `docs/building-screens-functions.md`.
 
 ### ✅ Phase 3 — Equipment & Relics (Complete)
 - ✅ Equipment system: 5 body-part slots, **rolled affixes** (5-tier common/uncommon/rare/set/cursed = 1/2/3/3/3+curse; `core/meta/affixes.gd`; **each item guarantees 1 attribute affix**), 3 sets with tiered bonuses (3-piece / 5-piece). Gear = **15 generic shells** (`gear_{slot}_{tier}`, art shared by slot×rarity) + **15 set pieces**; set/cursed derived at roll time; cursed drops at Ascension ≥ 3 or via the forge. _(2026-07-02: replaced the 8 bespoke misc items.)_
-- ✅ The 20-cell Extraction Backpack stores Gold, Scrap, equipment, and tools; safe cells govern what survives a failed run.
+- ✅ The 20-cell Extraction Backpack stores Scrip, Scrap, equipment, and tools; safe cells govern what survives a failed run.
 - ✅ Equipment drops are Luck-scaled (normal = common, elite = uncommon, boss = guaranteed rare); the treasure node is a 3-choose-1 relic pick.
 - ✅ Relic system: passive run effects, JSON-driven (RelicEffectSystem)
 - ✅ Shop scene (merchant node): 6 cards + 3 tools + 3 relics + remove-card service (75g) — equipment is no longer sold
 - ✅ Rest site: choice between Heal 25% HP and Upgrade a Card (opens `card_upgrade_modal.gd`)
 - ✅ Card upgrade system: in-run per-card upgrades resolved by `card_upgrade.gd` (deck entries carry an `upgraded` flag, applied at battle start). **Hybrid model**: a card either carries a bespoke `upgrade` block (overrides any of cost/title/description/effects; effects = full replacement) or falls back to a generic numeric formula (`deal_damage` +2, `gain_block` +3, attribute/energy gains +1, `apply_status` stacks +1, `draw_cards` +1); **curses are never upgradeable**. Growth axes: rest campfire = heal-or-upgrade-a-card; elites give a card + Luck-scaled equipment; bosses give guaranteed rare rewards.
-- ✅ Character info panel (map screen): HP / Gold / Floor + equipment slots + inventory + active sets + relics + stats — one consolidated view
+- ✅ Character info panel (map screen): HP / Scrip / Floor + equipment slots + inventory + active sets + relics + stats — one consolidated view
 
 ### ✅ Phase 4 — Base Building & Meta-Progression
-- ✅ Caps and Scrap persist through `MetaProgress` in the active save slot.
+- ✅ Scrip and Scrap persist through `MetaProgress` in the active save slot.
 - ✅ Three tiered buildings provide Forge, Clinic and Market services; the job board and the room upgrades need no building.
-- ✅ Building unlocks and tier-ups spend Scrap; Clinic and Market services and the room permanent upgrades spend Caps.
+- ✅ Building unlocks and tier-ups spend Scrap; Clinic and Market services and the room permanent upgrades spend Scrip.
 - ✅ Death routes to home base and preserves only safe-cell contents from the run backpack.
 - ✅ Hero JSON schema + dynamic loader: content/characters/*.json (cowboy_bill); `ui/battle/player_view.gd` reads sprite/tint/stats from RunManager.current_hero_data
 - ✅ Hero selection and loadout management live in the CharacterWindow.
@@ -601,8 +582,8 @@ Function reference: `docs/building-screens-functions.md`.
 
 ### ✅ Phase 6 — Three-Act Maps · Extraction Economy · Active Attributes (shipped 2026-05–06)
 - ✅ **3-act map**: each act is its own ~12-floor map ending in a boss (`current_act` / `advance_act()`), with per-act enemy stat + pool scaling
-- ✅ **Extraction Backpack Economy**: 20-cell backpack (Gold/Scrap/equipment/tools share cells), safe cells survive death, permanent base stash + next-run loadout, extract-vs-push choice after each non-final act boss
-- ✅ **Active attributes**: Luck → crit (`crit_clip`) + post-battle gold + loot rarity; Charm → shop discount + event gating
+- ✅ **Extraction Backpack Economy**: 20-cell backpack (Scrip/Scrap/equipment/tools share cells), safe cells survive death, permanent base stash + next-run loadout, extract-vs-push choice after each non-final act boss
+- ✅ **Active attributes**: Luck → crit (`crit_clip`) + post-battle Scrip + loot rarity; Charm → shop discount + event gating
 - ✅ **Boss bespoke mechanics**: HP-threshold `phases` + `summon` / `buff_self` enemy actions
 - ✅ **Random events**: the "?" map node opens a full event scene with 2–3 attribute-gated options; 12 event JSON definitions.
 - ✅ Act-aware UI (map top bar / vitals / run history show the act) + i18n (zh) for events
@@ -610,7 +591,7 @@ Function reference: `docs/building-screens-functions.md`.
 ### ✅ Phase 7 — In-Run Leveling · Reward Restructure
 - ✅ **In-run XP / level**: kill enemies → XP; each level-up grants a **pick-1-of-3 random attribute (+1)**. (Intelligence no longer scales XP — **Charm** lowers the per-level XP wall instead, −4%/pt.) `RunManager.xp / level / gain_xp / xp_to_next / pending_attr_points`.
 - ✅ **Starting attributes = 0** (heroes grow via level-ups / gear).
-- ✅ **Rewards by node type**: normal = gold + 3-choose-1 card draft + Luck-scaled tool + Luck-scaled common equipment; elite = card + Luck-scaled uncommon equipment; boss = guaranteed rare equipment.
+- ✅ **Rewards by node type**: normal = Scrip + 3-choose-1 card draft + Luck-scaled tool + Luck-scaled common equipment; elite = card + Luck-scaled uncommon equipment; boss = guaranteed rare equipment.
 - ✅ Current cards use original Cowboy Bill mechanics and visuals; the generated catalog is the content reference.
 
 ### ✅ Phase 8 — Tools · Equipment Economy · A0 Balance
@@ -627,7 +608,7 @@ Function reference: `docs/building-screens-functions.md`.
 - ✅ **Building detail pages are fullscreen** (the shared shell fills the viewport minus a frame
   margin), so big grids fit. The stash window shows the full **25-slot** storage grid.
 - ✅ **Market (黑市)**: tools and equipment use rarity-framed shelf tiles; T3 provides
-  Caps↔Scrap conversion.
+  Scrip↔Scrap conversion.
 - ✅ **Forge (铁匠铺) bench**: the backpack-only workbench includes a vertical
   bulk-dismantle list. Drag gear from CharacterWindow,
   then Dismantle/Reforge/Curse it in place; Craft adds the result to the base backpack.
@@ -638,7 +619,7 @@ Function reference: `docs/building-screens-functions.md`.
 
 ### ✅ Phase 10 — Curse cards
 - ✅ New **`curse`** card type (+ rarity): **unplayable** (returns to hand on play) with an
-  optional `end_turn_in_hand` penalty. 5 curses: 辐射尘 (pure), 漏财 (−5 gold), 铁锈 (−2 HP),
+  optional `end_turn_in_hand` penalty. 5 curses: 辐射尘 (pure), 漏财 (−5 Scrip), 铁锈 (−2 HP),
   怯懦 (Weak), 恐慌 (Frail). They are excluded from every normal card pool and use a dedicated
   no-cost dark-purple shell plus production illustrations.
 - ✅ **3 sources** (source = permanence): **enemy** `add_curse` action → shuffles a curse into
@@ -647,7 +628,7 @@ Function reference: `docs/building-screens-functions.md`.
   (perm). New effects `lose_gold` + `add_curse_to_deck`. New enemy **`hex_drone` 咒术机蛭** +
   the **`cursed_safe` 嗡鸣保险箱** event. All MCP-verified.
 - ✅ **Curse-injection events**: the 怯懦/恐慌/漏财 curses
-  each have a themed "greed-trap" event — `torn_coin_pouch` (+100 gold + 漏财), `deserter_charm`
+  each have a themed "greed-trap" event — `torn_coin_pouch` (+100 Scrip + 漏财), `deserter_charm`
   (heal to full + 怯懦), `adrenaline_shot` (+1 Strength permanent + 恐慌). All three curse cards
   are now obtainable in a run; curses are clearable at the shop's card-removal service.
 
@@ -667,30 +648,30 @@ Function reference: `docs/building-screens-functions.md`.
   the full-game path. The public Bill demo uses a curated 28-card reward pool so its combat
   identity is not diluted (hero-exclusive cards still gate through the hero's `exclusive_cards`).
 - ✅ **Market (黑市)**: T1 **tool shop**, T2 **equipment shop**, T3
-  **Caps↔Scrap conversion**. `BUILDING_DEFS["market"].functions` is
+  **Scrip↔Scrap conversion**. `BUILDING_DEFS["market"].functions` is
   `{tool_shop:1, equip_shop:2, resource_convert:3}`.
 
 ### ✅ Phase 13 — Bounty system + card gallery
 - ✅ **Bounty contracts** (see "Bounty System" section): 10 JSON contracts in
   `content/bounties/` + `validate_bounty` schema; daily date-seeded free job-board
 
-  shelf; max-3 bounty board on the home base; 6 in-run bounty events (attack plays, gold
+  shelf; max-3 bounty board on the home base; 6 in-run bounty events (attack plays, Scrip
   into backpack, kills, elites/boss, extraction, campfire upgrades); instant settle with
-  Caps, Scrap, or equipment rewards.
+  Scrip, Scrap, or equipment rewards.
 - ✅ **Card gallery**: Gallery nav button at base opens the codex — all player cards,
   used = unlocked (`MetaProgress.cards_seen`, marked on first play), locked cards show the
   card back, collected counter.
 
 ### ✅ Demo polish
 - ✅ **Audio overhaul**: procedural BGM regenerated ~50–60s with seamless loop points + new `shop`/`event` slots; all SFX replaced with **Kenney CC0** samples. Licensing in `assets/audio/{music,sfx}/README.md`. _(The licensed menu track was later removed — the title screen is now silent; see `main_menu._ready()`.)_
-- ✅ **Economy**: 99-gold start + per-kill gold drops (toughness-scaled, elites ×2) + shop price retune — the merchant is usable within the one-act demo.
+- ✅ **Economy**: 99-Scrip start + per-kill Scrip drops (toughness-scaled, elites ×2) + shop price retune — the merchant is usable within the one-act demo.
 - ✅ **Wishlist CTA**: result screens expose an `OS.shell_open` button only when `application/config/store_url` is a real Steam `/app/…` URL. Development builds no longer send players to the generic Steam homepage.
 - ✅ **Onboarding**: rules teach Tools / Relics / Equipment sets / Crit / Base and fully define Luck & Charm; the first-battle sequence is persisted only after its final page is completed.
 - ✅ **Combat juice**: damage-scaled screen shake + per-hit sprite feedback (removed the ≥10 gate) + enemy-death thud + energy-orb pop.
 - ✅ **Content**: 3 elites (was 1; now picks one at random per node) — `chrome_warden` + `siege_breaker` reuse existing sprites with distinct movesets; Bill-pool card `lucky_streak` (crit-rate source); event-node frequency bumped. `wildfire` was removed, but Burn remains an enemy/status mechanic.
 - ✅ **Settings/QoL**: Battle Speed toggle (1×/1.5×/2×); one-shot legacy-save migration (`user://meta.json` → slot 1).
 - ✅ **Hit feel and pacing (2026-11-22)**:
-  - Bill's timed 7-frame attack with a recoil shove and a muzzle flash that follows the barrel;
+  - Bill lifts his company pistol from his side, fires at full extension and settles back onto the same foot marks. The drawn recoil follows the muzzle flash.
   - idle breathing;
   - enemy damage on the hit frame;
   - mailbox vsync with the frame rate capped at the screen refresh (this fixed the stutter);

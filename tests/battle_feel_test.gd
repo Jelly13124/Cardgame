@@ -8,6 +8,8 @@ extends Node
 
 const BATTLE_SCENE = preload("uid://dnhj5pp3c1v2l")  # res://ui/battle/battle_screen.tscn
 const FEEDBACK_CONTROLLER = preload("uid://po237gnjpbo0")  # res://ui/battle/combat_feedback_controller.gd
+const MONSTERS = preload("uid://dvu3etytjqum8")  # res://core/combat/monsters.gd
+const RUN_TOP_BAR = preload("uid://dd4fkkrkiwgrj")  # res://ui/common/run_top_bar.gd
 const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/test_save_root.gd
 
 var _failures: PackedStringArray = []
@@ -135,16 +137,30 @@ func _run() -> void:
 		_expect(is_equal_approx(orb.position.x, orb_rest), "the orb returns exactly to rest")
 		_expect(orb.modulate == Color.WHITE, "the orb returns to its colour")
 
-	# Turn banner: shows, never blocks input, then clears itself.
-	ui.show_turn_banner("enemy")
-	await _frames(2)
-	var banner_layer := battle.get_node_or_null("TurnBannerLayer")
-	_expect(banner_layer != null, "the turn banner appears")
-	if banner_layer != null:
-		var band := banner_layer.find_child("TurnBanner", true, false) as Control
-		_expect(band != null and band.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the banner never blocks input")
+	# Either side gets the full-width comic strip, including during a quick handoff.
+	for side in ["player", "enemy"]:
+		ui.show_turn_banner(side)
+		await _real_seconds(0.28)
+		var band := battle.get_node_or_null("TurnBannerLayer/TurnBanner") as Control
+		_expect(band != null, "the %s turn banner appears" % side)
+		if band == null:
+			continue
+		var rect := band.get_global_rect()
+		_expect(rect.is_equal_approx(Rect2(0.0, 330.0, vp_x, 120.0)),
+			"the %s turn banner spans both screen edges at its original position and height (got %s)" % [side, rect])
+		_expect(band.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the banner never blocks input")
 	await _real_seconds(1.2)
-	_expect(battle.get_node_or_null("TurnBannerLayer") == null, "the banner clears itself")
+	_expect(battle.get_node_or_null("TurnBannerLayer/TurnBanner") == null, "the banner clears itself")
+	var titan = battle.view_of(battle.combat.add_enemy(MONSTERS.create("base:rust_titan")))
+	ui.show_turn_banner("enemy")
+	await _real_seconds(0.28)
+	var message := battle.get_node("TurnBannerLayer/TurnBanner") as Control
+	var bounds := message.get_global_rect()
+	var intent: Control = titan.get_node("IntentDisplay")
+	_expect(bounds.position.y >= RUN_TOP_BAR.BAR_HEIGHT
+		and message.get_canvas() == titan.get_canvas() and titan.is_greater_than(message)
+		and intent.get_canvas() == message.get_canvas() and intent.z_index > message.z_index,
+		"the first-act boss and his attack intent draw in front of the enemy-turn banner")
 
 	battle.queue_free()
 	await _frames(3)

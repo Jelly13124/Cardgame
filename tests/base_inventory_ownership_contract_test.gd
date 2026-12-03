@@ -2,6 +2,8 @@ extends Node
 
 const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/test_save_root.gd
 
+const STASH_WINDOW = preload("uid://cgyuqu543lioh")  # res://ui/windows/stash_window.gd
+const CHARACTER_WINDOW = preload("uid://ba0f3y5ua1p6o")  # res://ui/windows/character_window.gd
 const MARKET_SCREEN = preload("uid://5n0ylol4ybmn")  # res://ui/base/market_screen.gd
 
 var failures: PackedStringArray = []
@@ -35,7 +37,7 @@ func _run() -> void:
 	_reset_run_gear()
 
 	_test_atomic_stash_transfers()
-	_test_window_transfer_wiring()
+	await _test_warehouse_controls()
 	_test_base_reward_destination()
 	_test_market_purchase_destination()
 	_test_success_settlement()
@@ -45,6 +47,10 @@ func _run() -> void:
 
 	_restore_state()
 	MetaProgress.delete_slot(99)
+	# The full-bag path triggers a real rejection sound. Let its playback release.
+	for child in AudioManager.get_children():
+		if child is AudioStreamPlayer and child.bus == "SFX" and child.playing:
+			await child.finished
 	if failures.is_empty():
 		print("[OK] Base backpack ownership and settlement contracts passed")
 		get_tree().quit(0)
@@ -120,23 +126,70 @@ func _test_atomic_stash_transfers() -> void:
 	)
 
 
-func _test_window_transfer_wiring() -> void:
-	var character_source := FileAccess.get_file_as_string(
-		"res://ui/windows/character_window.gd"  # path-ok: reads source text
-	)
-	var stash_source := FileAccess.get_file_as_string("res://ui/windows/stash_window.gd")  # path-ok: reads source text
-	_expect(
-		character_source.contains("MetaProgress.move_stash_to_base_backpack(entry)"),
-		"character backpack uses the atomic stash-to-carry API"
-	)
-	_expect(
-		stash_source.contains("MetaProgress.move_base_backpack_to_stash(entry)"),
-		"stash window uses the atomic carry-to-stash API"
-	)
-	_expect(
-		stash_source.contains("MetaProgress.move_base_slot_to_stash(slot)"),
-		"stash window uses the atomic slot-to-stash API"
-	)
+func _test_warehouse_controls() -> void:
+	var common := _equip("base:gear_head_common", "common")
+	var rare := _equip("base:gear_chest_rare", "rare")
+	MetaProgress.stash = [common, rare]
+	RunManager.pending_loadout.clear()
+	RunManager.pending_equipped.clear()
+	var window := STASH_WINDOW.new()
+	window.name = "StashWindow"
+	window.ship_room = true
+	add_child(window)
+	await get_tree().process_frame
+	var sort := window.find_child("StashSortOption", true, false) as OptionButton
+	sort.item_selected.emit(STASH_WINDOW.SORT_RARITY)
+	var stash_grid := window.find_child("StashGrid", true, false)
+	_expect(stash_grid.get_child(0).drag_payload.entry == rare and MetaProgress.stash[0] == common,
+		"rarity dropdown reorders the view while retaining stored order")
+	var organize := window.find_child("StashAutoOrganizeButton", true, false) as Button
+	organize.pressed.emit()
+	_expect(MetaProgress.stash[0] == rare, "organize persists the rarity order")
+	var bag := window.find_child("BackpackGrid", true, false)
+	stash_grid = window.find_child("StashGrid", true, false)
+	var employee := window.find_child("CharacterWindow", true, false)
+	var worn: Control = employee._slot_cells.chest
+	var from_stash: Dictionary = stash_grid.get_child(0).drag_payload
+	_expect(not worn._can_drop_data(Vector2.ZERO, from_stash), "storage cannot equip directly")
+	_drop_on(bag.get_child(0), from_stash, "stash to carried bag")
+	_expect(RunManager.pending_loadout == [rare] and MetaProgress.stash == [common],
+		"stash to bag transfers the exact owned instance")
+	bag = window.find_child("BackpackGrid", true, false)
+	_drop_on(employee._slot_cells.chest, bag.get_child(0).drag_payload, "carried bag to matching slot")
+	_expect(RunManager.pending_equipped.get("chest") == rare and RunManager.pending_loadout.is_empty(),
+		"the worn slot owns the transferred gear")
+
+	for index in RunManager.effective_backpack_size():
+		RunManager.pending_loadout.append(common.duplicate(true))
+	employee.refresh()
+	bag = window.find_child("BackpackGrid", true, false)
+	_drop_on(bag.get_child(0), employee._slot_cells.chest.drag_payload, "full carried bag")
+	_expect(RunManager.pending_equipped.get("chest") == rare
+		and RunManager.pending_loadout.size() == RunManager.effective_backpack_size(),
+		"a full bag leaves the worn item in its slot")
+	stash_grid = window.find_child("StashGrid", true, false)
+	_drop_on(stash_grid.get_child(1), employee._slot_cells.chest.drag_payload, "worn slot to warehouse")
+	_expect(not RunManager.pending_equipped.has("chest") and MetaProgress.stash.has(rare),
+		"the warehouse receives the worn instance")
+	while MetaProgress.stash.size() < MetaProgress.effective_stash_cap():
+		MetaProgress.stash.append(rare.duplicate(true))
+	window.refresh()
+	bag = window.find_child("BackpackGrid", true, false)
+	stash_grid = window.find_child("StashGrid", true, false)
+	var before := RunManager.pending_loadout.duplicate(true)
+	_drop_on(stash_grid.get_child(0), bag.get_child(0).drag_payload, "full warehouse")
+	_expect(RunManager.pending_loadout == before
+		and MetaProgress.stash.size() == MetaProgress.effective_stash_cap(),
+		"the full warehouse leaves all gear with its previous owner")
+	window.queue_free()
+	await get_tree().process_frame
+
+
+func _drop_on(target: Control, payload: Dictionary, description: String) -> void:
+	var accepted := target._can_drop_data(Vector2.ZERO, payload)
+	_expect(accepted, description + " recognizes the payload")
+	if accepted:
+		target._drop_data(Vector2.ZERO, payload)
 
 
 func _test_base_reward_destination() -> void:
@@ -265,9 +318,23 @@ func _test_start_run_consumes_owned_carry() -> void:
 	MetaProgress.stash = [_equip("base:gear_accessory_rare", "rare")]
 	var stash_before: Array = MetaProgress.stash.duplicate(true)
 	RunManager.pending_loadout.assign([_equip("base:gear_hands_common", "common")])
-	RunManager.pending_equipped = {"head": _equip("base:gear_head_common", "common")}
+	var hat := _equip("base:gear_head_common", "common")
+	hat["affixes"] = [{"type": "attr_strength", "value": 3}]
+	RunManager.pending_equipped = {"head": hat}
+	var perks_before := MetaProgress.caps_perk_levels.duplicate()
+	MetaProgress.caps_perk_levels["cyber_str"] = 2
+	var file := CHARACTER_WINDOW.new()
+	file.mode = CHARACTER_WINDOW.MODE_BASE
+	add_child(file)
+	var strength := file.find_child("AttrPill_strength", true, false)
+	_expect(strength != null and strength.find_children("*", "Label", true, false).any(
+		func(label: Label): return label.text == "5"),
+		"the ship employee file includes clinic training and worn gear in the departure preview")
+	file.free()
 
 	RunManager.start_new_run("base:cowboy_bill", [], 0)
+	_expect(RunManager.player_attributes.strength == 5, "launch agrees with the employee file")
+	MetaProgress.caps_perk_levels = perks_before
 
 	_expect(
 		"base:gear_hands_common" in RunManager.backpack_equip_ids(),

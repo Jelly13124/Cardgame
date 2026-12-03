@@ -20,10 +20,11 @@ funny in the demo.
   hero dies), the company copies the worker's memory into a new body and sends them out
   again. This is the in-world reason for the roguelite death loop; meta progression is
   the worker's company file and account.
-- **Cowboy Bill** is one of those bodies: the memory copy went wrong and landed in a
-  broken robot whose only surviving memory is an old western movie, so he believes he is
-  a cowboy. His hero text stays as written. Future heroes are other body models from the
-  company's stock.
+- **Cowboy Bill** was the robot star of the company's westerns. When his films stopped
+  drawing audiences, the company sent him to fight on the frontier. Rust Town is his
+  first assignment in the demo. The hat and red scarf are clothes he wore on camera.
+  His years playing a laconic gunslinger still show in the way he holds a pose.
+  Future playable employees have their own histories.
 - **Tone:** adult absurd sci-fi in the spirit of an adult animated sci-fi comedy. The jokes
   land on the company (cold memos, absurd staff rules, cheap mass-produced gear). Never
   copy any franchise's characters, places, logos or designs.
@@ -42,8 +43,7 @@ are the difficulty ladder and unlock in order.
 | 5 | TBD | TBD | Open defiance |
 | — | Earth HQ | Company headquarters | True ending |
 
-Planet 3 ties the thread together: Bill's western memory may come from the same AI's film
-library. Planet 3 enemies can be "actors" (villain actors, stunt doubles, extras, prop
+Planet 3 enemies can be "actors" (villain actors, stunt doubles, extras, prop
 robots) with the director AI as boss; intents could read like a shot list.
 
 ### Company tax and defection (full game, later)

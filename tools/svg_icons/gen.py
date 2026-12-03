@@ -269,39 +269,34 @@ def deck():
     ic.shape([top], "#c75a3b", "#97412b")
     inner = xform(card_rect(21.5, 16, 44.5, 50), rot_deg=-6, dx=-2.5)
     ic.line(inner + [inner[0]], width=1.5, color="#f1dfb8", amp=0.3)
-    cap = []
-    for i in range(16):  # tiny crimped bottlecap emblem
-        a = 2 * math.pi * i / 16
-        rad = 7.0 if i % 2 == 0 else 5.6
-        cap.append((33 + rad * math.cos(a), 33 + rad * math.sin(a)))
-    cap = xform(cap, rot_deg=-6, dx=-2.5)
-    ic.shape([cap], "#f1dfb8", "#d1b98a", shift=(-1.2, -1.2), line=1.8, drop=False, amp=0.25)
-    ic.flat(xform(circle_pts(33, 33, 2.4, n=10), rot_deg=-6, dx=-2.5), "#97412b", amp=0.15)
     ic.save()
 
 
-def bottlecap():
-    ic = Icon("bottlecap", 41)
-    # crimped skirt: deep teeth all round, seen from slightly above
-    skirt = []
-    n = 42
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        rad = 25.8 if i % 2 == 0 else 23.6
-        skirt.append((32 + rad * math.cos(a), 37 + rad * 0.74 * math.sin(a)))
-    ic.shape([skirt], "#c4452f", "#8f2c1e", shift=(-1.2, -2.8), amp=0.3)
-    # ridges on the front of the skirt
-    for deg in range(14, 175, 17):
-        a = math.radians(deg)
-        x0, y0 = 31.5 + 21.5 * math.cos(a), 31 + 15.5 * math.sin(a)
-        x1, y1 = 32 + 24.5 * math.cos(a), 37 + 24.5 * 0.74 * math.sin(a)
-        ic.line([(x0, y0), (x1, y1)], width=1.5, amp=0.15)
-    top = circle_pts(31.5, 31, 22, 16, n=44, rot=0.2)
-    ic.shape([top], "#e05a40", "#b8432f", shift=(-2.0, -2.0), line=2.6, drop=False)
-    # highlight streak + a dent mark
-    ic.line([(16.5, 28), (20.5, 22.5), (27, 19.5)], width=2.2, color="#f6b29a", amp=0.2)
-    ic.line([(39.5, 35), (43.5, 33.2)], width=1.5)
-    ic.save()
+def battle_controls():
+    energy = '''<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 192 192">
+  <path d="M72 10 127 13 175 54 182 119 139 179 64 181 10 121 18 56Z"
+        fill="#843a37" stroke="#30252a" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M74 15 125 18 170 57 176 117 136 172 67 174 16 119 23 59Z"
+        fill="#bb4e47"/>
+  <path d="m23 59 51-44 50 3-48 3-45 41-8 41-5 12Z" fill="#ce6960"/>
+  <path d="m29 62 28-24 6 11-24 27-9 24-4-3Z" fill="#d97a70"/>
+  <path d="m176 117-40 55-69 2-11-12 16 5 58-3 36-45 4-46Z" fill="#a3443f"/>
+</svg>'''
+    (OUT / "energy_bill.svg").write_text(energy, encoding="utf-8")
+    # The face is tinted by the native end-turn states. Its six-pixel lower
+    # margin leaves room for the fixed socket when the cap is raised.
+    key = '''<svg xmlns="http://www.w3.org/2000/svg" width="203.428571" height="64" viewBox="0 0 178 56">
+  <path d="M13 2h151q3 0 5 2l5 5q2 2 2 5v23q0 3-2 5l-5 5q-2 2-5 2H13q-3 0-5-2l-5-5q-2-2-2-5V14q0-3 2-5l5-5q2-2 5-2Z"
+        fill="#fff" stroke="#192338" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M140 15h7l11 10-11 11h-7l11-11Z" fill="#1c283b"/>
+</svg>'''
+    (OUT / "end_turn_flat.svg").write_text(key, encoding="utf-8")
+
+
+def scrip_chip():
+    from bureau_hud import SCRIP_CHIP
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">'
+    (OUT / "scrip_chip.svg").write_text(svg + SCRIP_CHIP + "</svg>\n", encoding="utf-8")
 
 
 def heart():
@@ -610,7 +605,7 @@ def unknown_intent():
     ic.save()
 
 
-# ---------------------------------------------------------------- currencies (with the bottlecap)
+# ---------------------------------------------------------------- currencies
 def scrap():
     ic = Icon("scrap", 131)
     plate = [(21, 13), (29, 8), (33, 14), (39, 8.5), (45, 15), (54, 12), (57, 22), (52, 29), (57, 38), (45, 46),
@@ -649,17 +644,10 @@ def core():
 
 
 def slider_knob():
-    """Settings slider grabber: a bottle cap seen from above (crimped rim, lighter top)."""
+    """A short mint console fader with a single dark index line."""
     ic = Icon("slider_knob", 71)
-    rim = []
-    n = 28
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        rad = 25.5 if i % 2 == 0 else 22.0
-        rim.append((32 + rad * math.cos(a), 32 + rad * math.sin(a)))
-    ic.shape([rim], "#c4452f", "#8f2c1e", shift=(-1.4, -1.8), line=3.4, amp=0.25)
-    ic.shape([circle_pts(31.5, 31.5, 15.5, n=40)], "#e05a40", "#b8432f", shift=(-1.6, -1.6), line=2.8, drop=False)
-    ic.line([(22, 29), (25, 24), (30, 21.5)], width=2.6, color="#f6b29a", amp=0.2)
+    ic.shape([rrect(14, 8, 50, 55, 7)], "#87e5bc", "#51ac93", shift=(-2, -3), line=3.1, amp=0.3)
+    ic.line([(32, 20), (32, 40)], width=3.6, color="#20344a", amp=0.2)
     ic.save()
 
 
@@ -738,10 +726,11 @@ def tab_storage():
 
 # ---------------------------------------------------------------- build + manifest
 ALL = [
+    (battle_controls, {}),
     (upgrade_arrow, {}),
     (slot_head, {}), (slot_chest, {}), (slot_hands, {}), (slot_weapon, {}),
     (slot_accessory, {}), (slot_tool, {}),
-    (gear, {}), (globe, {}), (deck, {}), (bottlecap, {}), (heart, {}),
+    (gear, {}), (globe, {}), (deck, {}), (scrip_chip, {}), (heart, {}),
     (close_glyph, {}), (refresh_glyph, {}), (lock_glyph, {}), (arrow_glyph, {}),
     (gear, {"name": "menu_settings", "plate": True}), (globe, {"name": "menu_language", "plate": True}),
     (clock, {}), (cards_fan, {}),
@@ -764,12 +753,18 @@ INTENTS = "res://battle_scene/assets/images/ui/combat/intents/"
 # NOT listed here (owner decision 2026-11-25: map nodes keep the hand-drawn art).
 MANIFEST = {
     "heart": [[LL + "icon_heart.png", 120, 114, "trim"]],
-    "bottlecap": [["res://run_system/assets/images/home/currency/caps.png", 128, 128, "trim"]],
+    "scrip_chip": [
+        ["res://run_system/assets/images/home/currency/caps.png", 128, 128, "trim"],
+        [LL + "icon_caps.png", 146, 131, "trim"],
+        ["res://run_system/assets/images/ui_v2/icons/caps.png", 128, 128, "trim"],
+    ],
     "scrap": [["res://run_system/assets/images/home/currency/scrap.png", 128, 128, "trim"]],
     "core": [["res://run_system/assets/images/home/currency/core.png", 128, 128, "trim"]],
     "gear": [[LL + "icon_gear.png", 134, 135, "trim"]],
     # plain globe for the ship-style language button on the title screen (2026-11-28)
     "globe": [[LL + "icon_globe.png", 134, 135, "trim"]],
+    "energy_bill": [[LL + "hud_energy_bill.png", 192, 192]],
+    "end_turn_flat": [["res://battle_scene/assets/images/ui/combat/end_turn_flat.png", 178, 56]],
     "deck": [[LL + "iconb_deck_stack.png", 336, 352, "trim"]],
     "clock": [[LL + "iconb_clock.png", 307, 330, "trim"]],
     "cards_fan": [[LL + "iconb_cards_fan.png", 363, 346, "trim"]],
@@ -793,6 +788,8 @@ for _n in ("block", "buff", "debuff", "charge", "card_debuff", "death_blow", "he
     MANIFEST[f"intent_{_n}"] = [[INTENTS + f"{_n}.png", 128, 128]]
 
 if __name__ == "__main__":
+    import bureau_hud  # Original, runtime-tinted ship and run console symbols.
+    bureau_hud.build()
     for fn, kw in ALL:
         fn(**kw)
     import ship_rooms  # placeholder company-ship room paintings (1920x1080)
@@ -801,6 +798,8 @@ if __name__ == "__main__":
     import ship_kit  # company-ship UI kit nine-slices (T.kit_skin == "ship")
     ship_kit.build()
     MANIFEST.update(ship_kit.manifest())
+    import combat_vitals
+    MANIFEST.update(combat_vitals.build())
     # white copy of the close glyph: the button tints it (ink, rust on hover)
     (OUT / "glyph_close_white.svg").write_text(
         (OUT / "glyph_close.svg").read_text(encoding="utf-8").replace(INK, "#ffffff"), encoding="utf-8")

@@ -67,11 +67,25 @@ func _build() -> void:
 
 	_next_btn = Button.new()
 	_next_btn.custom_minimum_size = Vector2(220, 48)
-	_next_btn.focus_mode = Control.FOCUS_NONE
+	_next_btn.focus_mode = Control.FOCUS_ALL
+	_next_btn.focus_next = NodePath(".")
+	_next_btn.focus_previous = NodePath(".")
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		_next_btn.set_focus_neighbor(side, NodePath("."))
 	_next_btn.add_theme_font_size_override("font_size", 20)
 	T.apply_button_theme(_next_btn)
 	_next_btn.pressed.connect(_advance)
 	box.add_child(_next_btn)
+	_next_btn.grab_focus()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.button_index == JOY_BUTTON_A and _next_btn.has_focus():
+		var accept := InputEventAction.new()
+		accept.action = &"ui_accept"
+		accept.pressed = event.pressed
+		get_viewport().push_input(accept, true)
+		get_viewport().set_input_as_handled()
 
 
 func _show_tip() -> void:

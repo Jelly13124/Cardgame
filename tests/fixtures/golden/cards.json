@@ -162,10 +162,10 @@
   },
   "en|plain|base:leaking_wealth": {
     "effects": "[]",
-    "text": "Unplayable. At the end of your turn while in hand, lose 5 Caps.\n--bbcode--\nUnplayable. At the end of your turn while in hand, lose 5 Caps.",
+    "text": "Unplayable. At the end of your turn while in hand, lose 5 Credits.\n--bbcode--\nUnplayable. At the end of your turn while in hand, lose 5 Credits.",
     "up_cost": "0",
     "up_effects": "[]",
-    "up_text": "Unplayable. At the end of your turn while in hand, lose 5 Caps.\n--bbcode--\nUnplayable. At the end of your turn while in hand, lose 5 Caps."
+    "up_text": "Unplayable. At the end of your turn while in hand, lose 5 Credits.\n--bbcode--\nUnplayable. At the end of your turn while in hand, lose 5 Credits."
   },
   "en|plain|base:limit_break": {
     "effects": "[{\"charge_multiplier\":2.0,\"type\":\"overload\"},{\"type\":\"exhaust_self\"}]",
@@ -477,10 +477,10 @@
   },
   "en|stats|base:leaking_wealth": {
     "effects": "[]",
-    "text": "Unplayable. At the end of your turn while in hand, lose 5 Caps.\n--bbcode--\nUnplayable. At the end of your turn while in hand, lose 5 Caps.",
+    "text": "Unplayable. At the end of your turn while in hand, lose 5 Credits.\n--bbcode--\nUnplayable. At the end of your turn while in hand, lose 5 Credits.",
     "up_cost": "0",
     "up_effects": "[]",
-    "up_text": "Unplayable. At the end of your turn while in hand, lose 5 Caps.\n--bbcode--\nUnplayable. At the end of your turn while in hand, lose 5 Caps."
+    "up_text": "Unplayable. At the end of your turn while in hand, lose 5 Credits.\n--bbcode--\nUnplayable. At the end of your turn while in hand, lose 5 Credits."
   },
   "en|stats|base:limit_break": {
     "effects": "[{\"charge_multiplier\":2.0,\"type\":\"overload\"},{\"type\":\"exhaust_self\"}]",
@@ -792,10 +792,10 @@
   },
   "zh|plain|base:leaking_wealth": {
     "effects": "[]",
-    "text": "无法打出。回合结束时若在手牌中，失去 5 瓶盖。\n--bbcode--\n无法打出。回合结束时若在手牌中，失去 5 瓶盖。",
+    "text": "无法打出。回合结束时若在手牌中，失去 5 信用点。\n--bbcode--\n无法打出。回合结束时若在手牌中，失去 5 信用点。",
     "up_cost": "0",
     "up_effects": "[]",
-    "up_text": "无法打出。回合结束时若在手牌中，失去 5 瓶盖。\n--bbcode--\n无法打出。回合结束时若在手牌中，失去 5 瓶盖。"
+    "up_text": "无法打出。回合结束时若在手牌中，失去 5 信用点。\n--bbcode--\n无法打出。回合结束时若在手牌中，失去 5 信用点。"
   },
   "zh|plain|base:limit_break": {
     "effects": "[{\"charge_multiplier\":2.0,\"type\":\"overload\"},{\"type\":\"exhaust_self\"}]",
@@ -1107,10 +1107,10 @@
   },
   "zh|stats|base:leaking_wealth": {
     "effects": "[]",
-    "text": "无法打出。回合结束时若在手牌中，失去 5 瓶盖。\n--bbcode--\n无法打出。回合结束时若在手牌中，失去 5 瓶盖。",
+    "text": "无法打出。回合结束时若在手牌中，失去 5 信用点。\n--bbcode--\n无法打出。回合结束时若在手牌中，失去 5 信用点。",
     "up_cost": "0",
     "up_effects": "[]",
-    "up_text": "无法打出。回合结束时若在手牌中，失去 5 瓶盖。\n--bbcode--\n无法打出。回合结束时若在手牌中，失去 5 瓶盖。"
+    "up_text": "无法打出。回合结束时若在手牌中，失去 5 信用点。\n--bbcode--\n无法打出。回合结束时若在手牌中，失去 5 信用点。"
   },
   "zh|stats|base:limit_break": {
     "effects": "[{\"charge_multiplier\":2.0,\"type\":\"overload\"},{\"type\":\"exhaust_self\"}]",

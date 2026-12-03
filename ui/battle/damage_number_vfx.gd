@@ -87,11 +87,21 @@ static func spawn_heal(scene_root: Node, world_pos: Vector2, amount: int) -> Nod
 
 
 ## A completely absorbed hit rises a short distance from the shield contact.
-static func spawn_blocked(scene_root: Node, world_pos: Vector2) -> Node2D:
+static func spawn_blocked(scene_root: Node, world_pos: Vector2, beside_deflection := false) -> Node2D:
 	var number := _make(scene_root, world_pos + ORDINARY_HIT_OFFSET, TranslationServer.translate("UI_COMBAT_BLOCKED"), BLOCKED_BLUE, 0.63)
 	if number == null:
 		return null
 	var label: Label = number.get_node("Label")
+	if beside_deflection:
+		# Place the actual translated word beside the shield glint. At the
+		# right edge let it float below the contact instead.
+		var half_width := label.size.x * 0.5 + label.get_theme_constant("outline_size")
+		var view := number.get_viewport_rect()
+		var rightmost := maxf(view.position.x + half_width, view.end.x - half_width)
+		var wanted_x := world_pos.x + 12.0 + half_width
+		number.position.x = clampf(wanted_x, view.position.x + half_width, rightmost)
+		if wanted_x > rightmost:
+			number.position.y += label.size.y + 20.0
 	var tween: Tween = number.create_tween().set_parallel(true)
 	tween.tween_property(number, "position:y", number.position.y - 24.0, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(label, "modulate", Color.WHITE, 0.4)

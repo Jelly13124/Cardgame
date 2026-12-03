@@ -21,9 +21,6 @@ var _had_playable := false
 var _end_hint: Tween
 var inspected_card: Control = null
 var _energy_display: Control
-const TURN_BANNER_LAYER := 8
-const TURN_BANNER_Y := 330.0
-const TURN_BANNER_HEIGHT := 120.0
 const TURN_BANNER_HOLD := 0.42
 const TURN_BANNER_TEXT_SLIDE := 90.0
 ## Energy-denied shake: offsets in px around the orb's rest x.
@@ -169,41 +166,30 @@ func _pop_energy() -> void:
 	)
 
 
-## Turn banner: a comic band sweeps across the battlefield ("YOUR TURN" on cream
-## paper, "ENEMY TURN" on rust) and folds away in about 0.8 s. It never blocks
-## input and the turn never waits for it; a new banner replaces a running one.
+## The full-width comic strip unfolds between the backdrop and the fighters.
+## A tall enemy can act in front of the strip while its title slides past.
 func show_turn_banner(side: String) -> void:
 	if not is_inside_tree():
 		return
-	var old := main.get_node_or_null("TurnBannerLayer")
+	var layer: Control = main.get_node("TurnBannerLayer")
+	var old := layer.get_node_or_null("TurnBanner")
 	if old != null:
-		old.name = "TurnBannerLayerOld"
+		layer.remove_child(old)
 		old.queue_free()
-	var layer := CanvasLayer.new()
-	layer.name = "TurnBannerLayer"
-	layer.layer = TURN_BANNER_LAYER
-	main.add_child(layer)
 	var enemy := side == "enemy"
-	var vp: Vector2 = main.get_viewport().get_visible_rect().size
-	var band := Control.new()
+	var band := Panel.new()
 	band.name = "TurnBanner"
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	band.position = Vector2(0, TURN_BANNER_Y)
-	band.size = Vector2(vp.x, TURN_BANNER_HEIGHT)
+	layer.add_child(band)
+	band.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	band.pivot_offset = band.size * 0.5
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color("#c4452f") if enemy else Color("#f4e8cb")
 	box.border_color = T.PANEL_INK
 	box.border_width_top = 5
 	box.border_width_bottom = 6
-	var bg := Panel.new()
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.add_theme_stylebox_override("panel", box)
-	bg.size = band.size
-	band.add_child(bg)
-	layer.add_child(band)
+	band.add_theme_stylebox_override("panel", box)
 	var label := Label.new()
-	label.size = band.size
 	label.text = tr("UI_COMBAT_ENEMY_TURN" if enemy else "UI_COMBAT_PLAYER_TURN")
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -211,6 +197,7 @@ func show_turn_banner(side: String) -> void:
 	T.style_display(label, 64, 800)
 	label.add_theme_color_override("font_color", Color("#f4e8cb") if enemy else T.PANEL_INK)
 	band.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	band.scale = Vector2(1.0, 0.0)
 	label.position.x = -TURN_BANNER_TEXT_SLIDE
@@ -220,7 +207,7 @@ func show_turn_banner(side: String) -> void:
 	tween.tween_interval(TURN_BANNER_HOLD)
 	tween.tween_property(label, "position:x", TURN_BANNER_TEXT_SLIDE, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tween.parallel().tween_property(band, "scale:y", 0.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tween.tween_callback(layer.queue_free)
+	tween.tween_callback(band.queue_free)
 
 
 ## Not enough energy: the orb shakes side to side and blinks red, so the eye goes
@@ -274,7 +261,9 @@ func _build_energy_display() -> void:
 
 	# The faceted medallion is stationary. The count remains an independent text layer.
 	var medal_rect := Rect2(0.0, 0.0, 104.0, 104.0)
-	var medal_tex := T.lightline_tex("hud_energy_badge_sts2")
+	var hero_id := str(RunManager.current_hero_id)
+	var bill := hero_id.is_empty() or hero_id == "base:cowboy_bill"
+	var medal_tex := T.lightline_tex("hud_energy_bill" if bill else "hud_energy_badge_sts2")
 	if medal_tex != null:
 		var medal := TextureRect.new()
 		medal.name = "Frame"

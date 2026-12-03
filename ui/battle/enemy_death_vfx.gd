@@ -83,9 +83,27 @@ static func spawn(view: Node2D, sprite: AnimatedSprite2D) -> Node2D:
 	var texture: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
 	if texture == null:
 		return null
+	var body := Sprite2D.new()
+	body.texture = texture
+	body.centered = sprite.centered
+	body.offset = sprite.offset
+	body.flip_h = sprite.flip_h
+	body.flip_v = sprite.flip_v
+	body.texture_filter = sprite.texture_filter
+	return _place(view, body, sprite.global_transform, texture.get_size() * sprite.global_scale.abs(),
+		sprite.global_position + sprite.offset * sprite.global_scale)
+
+
+static func spawn_painting(view: Node2D, body: Polygon2D, world: Transform2D) -> Node2D:
+	var size := body.texture.get_size()
+	return _place(view, body, world, size * world.get_scale().abs(), world * (0.5 * size))
+
+
+static func _place(view: Node2D, body: Node2D, world: Transform2D, body_size: Vector2, center: Vector2) -> Node2D:
 	var container := view.get_parent()
 	var host := container.get_parent() if container else null
 	if host == null:
+		body.free()
 		return null
 
 	var vfx = load("uid://cayme2wbim86o").new()  # res://ui/battle/enemy_death_vfx.gd
@@ -93,33 +111,28 @@ static func spawn(view: Node2D, sprite: AnimatedSprite2D) -> Node2D:
 	# Right above the enemies, below everything drawn after them (hand, HUD).
 	host.add_child(vfx, true)
 	host.move_child(vfx, container.get_index() + 1)
-	vfx._build(sprite, texture)
+	vfx._build(body, world, body_size, center)
 	return vfx
 
 
-func _build(sprite: AnimatedSprite2D, texture: Texture2D) -> void:
-	var body := Sprite2D.new()
+func _build(body: Node2D, world: Transform2D, body_size: Vector2, center: Vector2) -> void:
 	body.name = "Body"
-	body.texture = texture
-	body.centered = sprite.centered
-	body.offset = sprite.offset
-	body.flip_h = sprite.flip_h
-	body.flip_v = sprite.flip_v
-	body.texture_filter = sprite.texture_filter
 	var material := ShaderMaterial.new()
 	material.shader = _dissolve_shader()
 	material.set_shader_parameter("seed", Vector2(randf() * 50.0, randf() * 50.0))
 	material.set_shader_parameter("progress", 0.0)
+	if Settings.reduce_flash:
+		material.set_shader_parameter("edge_color", Color(0.59, 0.40, 0.22))
 	body.material = material
 	add_child(body)
-	body.global_transform = sprite.global_transform
+	body.global_transform = world
 
-	var flakes := _make_flakes(texture.get_size() * sprite.global_scale.abs())
+	var flakes := _make_flakes(body_size)
 	add_child(flakes)
-	flakes.global_position = body.global_position + sprite.offset * sprite.global_scale
+	flakes.global_position = center
 	flakes.emitting = true
 
-	body.modulate = Color(1.7, 1.35, 1.15)
+	body.modulate = Color.WHITE if Settings.reduce_flash else Color(1.7, 1.35, 1.15)
 	var tween: Tween = create_tween().set_parallel(true)
 	tween.tween_property(body, "modulate", Color.WHITE, 0.22)
 	tween.tween_method(

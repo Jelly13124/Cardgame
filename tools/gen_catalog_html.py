@@ -5,6 +5,7 @@ enemies) + a keyword glossary, from the project's JSON data + content/UI
 translation CSVs. One-off reference tooling — output lands in docs/catalog_html/.
 Re-run any time data changes:  python tools/gen_catalog_html.py"""
 import card_vars
+from gen_enemy_editor import build as build_enemy_editor
 import csv
 import glob
 import html
@@ -468,7 +469,7 @@ def build_tools():
 
 # ── Bounties (taken FREE at the Outpost; held board on home base) ──────────
 BOUNTY_TIER_COLORS = {"standard": "#9aa3ad", "hard": "#ff6b6b"}
-BOUNTY_REWARD_LABELS = {"caps": ("Caps", "瓶盖", "#ffcf45"),
+BOUNTY_REWARD_LABELS = {"caps": ("Scrip", "工分", "#ffcf45"),
                         "scrap": ("Scrap", "废料", "#b8ccdb")}
 
 
@@ -519,8 +520,8 @@ def build_bounties():
                 "<th>Reward 奖励</th><th>Tier 层级</th></tr>")
         return f'<table class="btable">{head}{rows}</table>'
 
-    note = ('<div class="bnote">📌 <b>earn_gold 口径</b>：统计一局进行中<b>进入背包的全部金币</b>'
-            '(击杀掉落、奖励结算、撤离加成等)；<b>开局初始金币</b>与<b>存档恢复回填的金币</b>不计入。</div>')
+    note = ('<div class="bnote">📌 <b>earn_gold 口径</b>：统计一局进行中<b>进入背包的全部工分</b>'
+            '(击杀掉落、奖励结算、撤离加成等)；<b>开局初始工分</b>与<b>存档恢复回填的工分</b>不计入。</div>')
     body = note
     for tier, label in [("standard", "Standard 标准契约"), ("hard", "Hard 高难契约")]:
         lst = by_tier.get(tier, [])
@@ -711,7 +712,9 @@ def build_enemies():
         group = by_tier.get(tier, [])
         group.sort(key=lambda kv: kv[1].get("max_health", 0))
         body += section(label, len(group), "".join(enemy_block(e, d, tier) for e, d in group))
-    page("enemies.html", "Enemies · 敌人", "All enemies + boss phases, grouped by tier", "", body, len(items))
+    editor = '<a class="tag" href="enemy-editor.html">打开敌人动作编辑器</a>'
+    page("enemies.html", "Enemies · 敌人", "All enemies + boss phases, grouped by tier", editor, body, len(items))
+    build_enemy_editor()
 
 
 # ── Keyword glossary ────────────────────────────────────────────────────────
@@ -782,7 +785,7 @@ def build_keywords():
          "", "".join(body), total)
 
 
-# ── Affixes (parsed from affix_pool.gd) ─────────────────────────────────────
+# ── Affixes (parsed from the runtime affix pool) ────────────────────────────
 def _affix_text(affix_type, value):
     key = "UI_AFFIX_" + affix_type.upper()
     tr = uiequip_tr.get(key, {})
@@ -794,7 +797,8 @@ def _affix_text(affix_type, value):
 
 def build_affixes():
     import re
-    src = open(os.path.join(ROOT, "run_system", "core", "affix_pool.gd"), encoding="utf-8").read()
+    with open(os.path.join(ROOT, "core", "meta", "affixes.gd"), encoding="utf-8") as source:
+        src = source.read()
 
     def parse_block(name):
         m = re.search(name + r"\s*:=\s*\[(.*?)\]", src, re.S)

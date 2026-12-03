@@ -1,0 +1,23 @@
+{
+  "contact": [114, 240], "plant": [287, 331],
+  "bones": [
+    {"name":"Base","pivot":[194,373]},
+    {"name":"Spine","parent":"Base","pivot":[204,280],"pins":[[178,190],[196,213],[176,246],[189,269],[219,286]]},
+    {"name":"Bucket","parent":"Spine","pivot":[195,171],"pins":[[175,103],[201,111],[186,147],[215,155]]},
+    {"name":"Shield","parent":"Spine","pivot":[133,194],"pins":[[111,163],[134,180],[93,219],[127,225],[90,265],[129,279],[92,306],[134,301]]},
+    {"name":"Shoulder","parent":"Spine","pivot":[256,174],"pins":[[250,152],[277,168],[272,192],[279,216]]},
+    {"name":"HammerArm","parent":"Shoulder","pivot":[267,228],"pins":[[254,233],[244,246],[231,251]]},
+    {"name":"Hammer","parent":"HammerArm","pivot":[217,247],"pins":[[197,201],[210,208],[208,225],[216,243],[221,259]]}
+  ],
+  "poses": {
+    "idle":{"Spine":[0,-1.8,-0.6],"Bucket":1,"Shield":0.6,"Hammer":-1.8},
+    "windup":{"Spine":[3,1,3],"Bucket":-3,"Shield":-2,"Shoulder":-7,"HammerArm":-10,"Hammer":12},
+    "attack":{"Spine":[-3,1,-3],"Bucket":2,"Shield":2,"Shoulder":8,"HammerArm":10,"Hammer":-9},
+    "recoil":{"Spine":[1,2,1],"Bucket":-2,"Shoulder":7,"HammerArm":3,"Hammer":8},
+    "breakable_block":{"Spine":[-2,4,-2],"Bucket":6,"Shield":[-5,-8,8],"Shoulder":4,"HammerArm":9,"Hammer":-8},
+    "interrupt":{"Spine":[3,3,3],"Bucket":8,"Shield":-7,"Hammer":14},
+    "hit":{"Spine":[1,2,3],"Bucket":6,"Shield":-6,"Shoulder":-4,"Hammer":7},
+    "blocked":{"Spine":1,"Bucket":2,"Shield":[2,1,-4],"Hammer":2},
+    "armor_break":{"Spine":[3,3,3],"Bucket":7,"Shield":[1,4,-12],"HammerArm":-5,"Hammer":8}
+  }
+}

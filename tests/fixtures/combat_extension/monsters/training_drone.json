@@ -1,0 +1,10 @@
+{
+  "id": "training_drone",
+  "name": "Training Drone",
+  "sprite_id": "hex_drone",
+  "tier": "normal",
+  "max_health": 20,
+  "action_pattern": [
+    { "type": "attack", "amount": 7 }
+  ]
+}

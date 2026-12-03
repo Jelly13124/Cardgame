@@ -3,41 +3,41 @@ UI_HOME_START_RUN,DEPART,出发
 UI_HOME_DIFFICULTY_BTN,Difficulty A{a},难度 A{a}
 UI_HOME_DIFFICULTY_TITLE,Select Difficulty,选择难度
 UI_HOME_TITLE,HOME BASE,大本营
-UI_HOME_CAPS,🔩 CAPS: {n},🔩 瓶盖：{n}
+UI_HOME_CAPS,Credits: {n},信用点：{n}
 UI_HOME_RECENT_RUNS,RECENT RUNS,近期征程
 UI_HOME_NO_RUNS,(no runs yet),（暂无征程记录）
-UI_HOME_RUN_ROW,{icon}  {hero}  Act {act}·F{floor}  +{scrap} Scrap,{icon}  {hero}  第{act}幕·{floor}层  +{scrap} 废料
+UI_HOME_RUN_ROW,{icon}  {hero}  Act {act}·F{floor}  +{scrap} Materials,{icon}  {hero}  第{act}幕·{floor}层  +{scrap} 材料
 UI_HOME_HERO_BILL,Bill,比尔
 UI_HOME_UPGRADE_LEVEL,Level: {dots}  ({cur}/{max}),等级：{dots}  ({cur}/{max})
 UI_HOME_UPGRADE_FULLY_UPGRADED,Fully upgraded.,已强化至满级。
 UI_HOME_UPGRADE_MAXED,MAXED,满级
 UI_HOME_UPGRADE_NEXT,Next: {text},下一级：{text}
-UI_HOME_UPGRADE_COST,Cost: {n} Caps,花费：{n} 瓶盖
+UI_HOME_UPGRADE_COST,Cost: {n} Credits,花费：{n} 信用点
 UI_HOME_UPGRADE_BUY,BUY,购买
 UI_HOME_CYBERDOC_NAME,Cyber Doctor,赛博医生
-UI_HOME_CYBERDOC_DESC,A back-alley ripperdoc. Unlock to augment your attributes with Caps.,后巷义体医师。解锁后可用瓶盖强化属性。
-UI_HOME_CYBERDOC_UNLOCK,Unlock — {n} Scrap,解锁 —— {n} 废料
-UI_HOME_CYBERDOC_PERKS_HINT,Spend Caps to permanently boost an attribute (max 3 each).,花费瓶盖永久强化属性（每项最多 3 级）。
+UI_HOME_CYBERDOC_DESC,The ship’s cybernetics service. Spend Credits here to improve your attributes.,飞船的义体改造服务。在这里花费信用点可以强化属性。
+UI_HOME_CYBERDOC_UNLOCK,Unlock — {n} Materials,解锁 —— {n} 材料
+UI_HOME_CYBERDOC_PERKS_HINT,Spend Credits to permanently boost an attribute (max 3 each).,花费信用点永久强化属性（每项最多 3 级）。
 UI_HOME_PERK_CYBER_STR,Strength Augment (+STR),力量强化（+力量）
 UI_HOME_PERK_CYBER_CON,Constitution Augment (+CON),体质强化（+体质）
 UI_HOME_PERK_CYBER_INT,Intelligence Augment (+INT),智力强化（+智力）
 UI_HOME_PERK_CYBER_LUCK,Luck Augment (+LUCK),幸运强化（+幸运）
 UI_HOME_PERK_CYBER_CHARM,Charm Augment (+CHARM),魅力强化（+魅力）
 UI_HOME_PERK_LEVEL,Lv {cur}/{max},等级 {cur}/{max}
-UI_HOME_PERK_COST,Cost: {n} Caps,花费：{n} 瓶盖
+UI_HOME_PERK_COST,Cost: {n} Credits,花费：{n} 信用点
 UI_HOME_PERK_MAX,MAX,满级
 UI_HOME_BLACKSMITH_TITLE,Workshop,改装台
-UI_HOME_BLACKSMITH_SCRAP,⚙ SCRAP: {n},⚙ 废料：{n}
+UI_HOME_BLACKSMITH_SCRAP,⚙ MATERIALS: {n},⚙ 材料：{n}
 UI_HOME_BLACKSMITH_EMPTY,Stash is empty — extract gear from a run to dismantle or reforge it here.,仓库空空 —— 撤离带回装备后，方可在此拆解或重铸。
 UI_HOME_BLACKSMITH_DISMANTLE,Dismantle (+{n}),拆解（+{n}）
-UI_HOME_BLACKSMITH_REFORGE,Reforge ({n} Scrap),重铸（{n} 废料）
-UI_HOME_SCRAP,Scrap: {n},废料：{n}
+UI_HOME_BLACKSMITH_REFORGE,Reforge ({n} Materials),重铸（{n} 材料）
+UI_HOME_SCRAP,Materials: {n},材料：{n}
 UI_HOME_BUILDINGS,BUILDINGS,建筑
 UI_BUILD_FORGE_NAME,Workshop,改装台
 UI_BUILD_CLINIC_NAME,Medical Bay,医疗舱
 UI_BUILD_MARKET_NAME,Company Shop,小卖部
-UI_BUILD_UNLOCK,Unlock — {n} Scrap,解锁 —— {n} 废料
-UI_BUILD_UPGRADE,Upgrade T{n} — {c} Scrap,升级 T{n} —— {c} 废料
+UI_BUILD_UNLOCK,Unlock — {n} Materials,解锁 —— {n} 材料
+UI_BUILD_UPGRADE,Upgrade T{n} — {c} Materials,升级 T{n} —— {c} 材料
 UI_BUILD_MAX,Max tier,已满级
 UI_BUILD_LOCKED,Locked,未解锁
 UI_BUILD_COMING,Functions coming soon,功能即将到来
@@ -49,35 +49,42 @@ UI_BUILD_UPGRADE_GENERIC,Raise this facility's tier to unlock more functions.,�
 UI_BUILD_MAX_DESC,This facility is fully upgraded.,该设施已完全升级。
 UI_BUILD_FORGE_FLAVOUR,Salvage and reforge gear at the printer.,在打印机前拆解、重铸装备。
 UI_BUILD_FORGE_UNLOCK_DESC,Unlock the Workshop to dismantle and craft equipment.,解锁改装台，拆解并打造装备。
-UI_BUILD_FORGE_PREVIEW,"• Dismantle gear into scrap
+UI_BUILD_FORGE_PREVIEW,"• Dismantle gear into materials
 • Craft & reforge equipment
-• Higher tiers: reroll affixes, remove curses","• 拆解装备换取废料
+• Higher tiers: reroll affixes, remove curses","• 拆解装备换取材料
 • 打造与重铸装备
 • 更高等级：重铸词缀、移除诅咒"
 UI_BUILD_CLINIC_FLAVOUR,Medical bay — permanent attribute perks.,医疗舱——永久属性强化。
 UI_BUILD_CLINIC_UNLOCK_DESC,Unlock the Medical Bay for permanent attribute & max-HP upgrades.,解锁医疗舱，获得永久属性与生命上限强化。
 UI_BUILD_CLINIC_PREVIEW,"• Buy attribute perks (STR/CON/INT/LCK/CHA)
 • Raise max HP
-• Higher tiers: bigger caps","• 购买属性强化（力/体/智/幸/魅）
+• Higher tiers raise perk limits","• 购买属性强化（力/体/智/幸/魅）
 • 提升生命上限
 • 更高等级：更高强化上限"
-UI_BUILD_MARKET_FLAVOUR,Company shop — buy tools and gear with Caps.,小卖部——用瓶盖购买工具与装备。
-UI_BUILD_MARKET_UNLOCK_DESC,Unlock the Company Shop to buy tools with Caps.,解锁小卖部，用瓶盖购买工具。
-UI_BUILD_MARKET_PREVIEW,"• Buy tools with Caps
+UI_BUILD_MARKET_FLAVOUR,Company shop — buy tools and gear with Credits.,小卖部——用信用点购买工具与装备。
+UI_BUILD_MARKET_UNLOCK_DESC,Unlock the Company Shop to buy tools with Credits.,解锁小卖部，用信用点购买工具。
+UI_BUILD_MARKET_PREVIEW,"• Buy tools with Credits
 • Higher tiers: equipment shop
-• Highest tier: refresh the stock","• 用瓶盖购买工具
+• Highest tier: refresh the stock","• 用信用点购买工具
 • 更高等级：装备商店
 • 最高等级：刷新库存"
 UI_HOME_DAILY_TASKS,DAILY TASKS,每日任务
 UI_HOME_DAILY_REFRESH,Refresh: {time},刷新：{time}
 UI_HOME_DAILY_ATTACK_CARDS,Play {n} attack cards,使用{n}张攻击牌
-UI_HOME_DAILY_EARN_CAPS,Earn {n} caps in battle,在战斗中获得 {n} 瓶盖
+UI_HOME_DAILY_EARN_CAPS,Earn {n} Credits in battle,在战斗中获得 {n} 信用点
 UI_HOME_DAILY_DEFEAT_ELITES,Defeat {n} elite enemies,击败精英敌人{n}次
 UI_HOME_ACTION_STASH,WAREHOUSE,仓库
 UI_HOME_ACTION_CHARACTER,CHARACTER,角色
 UI_HOME_ACTION_GALLERY,GALLERY,图鉴
 UI_HOME_CARD_GALLERY_TITLE,CARD GALLERY,卡牌图鉴
 UI_HOME_CARD_GALLERY_EMPTY,No cards unlocked yet.,暂无已解锁卡牌
+UI_ARCHIVE_COUNT,{seen} / {total} recorded,已收录 {seen} / {total}
+UI_ARCHIVE_ALL,All cards,全部卡牌
+UI_ARCHIVE_RECORDED,Recorded,已收录
+UI_ARCHIVE_UNKNOWN,Unrecorded,未收录
+UI_ARCHIVE_UNLOCK,Play a card in battle to record it here.,在战斗中打出卡牌，即可收录到图鉴。
+UI_ARCHIVE_PREVIEW_UPGRADE,Preview upgrade,查看强化效果
+UI_ARCHIVE_PREVIEW_BASE,View base card,查看原版卡牌
 UI_HOME_SEED_PLACEHOLDER,Seed (optional),种子（可选）
 UI_HOME_SEED_INVALID,"Invalid seed: use letters and digits only","种子无效：只能使用字母和数字"
 UI_SHIP_ROOM_MEDICAL,Medical Bay,医疗舱
@@ -85,13 +92,23 @@ UI_SHIP_ROOM_SHOP,Company Shop,小卖部
 UI_SHIP_ROOM_BRIDGE,Bridge,舰桥
 UI_SHIP_ROOM_WORKSHOP,Workshop,改装台
 UI_SHIP_ROOM_STORAGE,Storage,仓库
-UI_SHIP_CURRENCY_CAPS,Caps,瓶盖
-UI_SHIP_CURRENCY_SCRAP,Scrap,废料
+UI_SHIP_CURRENCY_CAPS,Credits,信用点
+UI_SHIP_SCRIP_TOOLTIP,Credit Chip · The company pays disposable workers in Credits.,信用点芯片 · 公司用它给一次性员工发工资。
+UI_SHIP_CURRENCY_SCRAP,Materials,材料
 UI_SHIP_REPAIR_TITLE,Repair the {room},维修{room}
-UI_SHIP_REPAIR_BODY,This room is broken. Spend Scrap to fix it.,这个舱室坏了。花废料修好它。
-UI_SHIP_REPAIR_BUTTON,Repair ({cost} Scrap),维修（{cost} 废料）
-UI_SHIP_REPAIR_SHORT,{n} Scrap short,还差 {n} 废料
+UI_SHIP_REPAIR_BODY,This room is broken. Spend Materials to fix it.,这个舱室坏了。花材料修好它。
+UI_SHIP_REPAIR_BUTTON,Repair ({cost} Materials),维修（{cost} 材料）
+UI_SHIP_REPAIR_SHORT,{n} Materials short,还差 {n} 材料
+UI_SHIP_REPAIR_ORDER,Maintenance order,舱室维修单
+UI_SHIP_REPAIR_OFFLINE,Offline,已停用
+UI_SHIP_REPAIR_PARTS,Repair materials,维修用料
+UI_SHIP_REPAIR_READY,All materials available.,材料齐备，可以开工。
+UI_SHIP_REPAIR_AUTHORIZE,Authorize repair,执行维修
+UI_SHIP_REPAIR_SERVICE_CLINIC,Repair the reprint station to install permanent attribute augments.,修复重印设备后，可为员工安装永久属性强化。
+UI_SHIP_REPAIR_SERVICE_MARKET,Restore the counter to buy field tools from the company.,恢复柜台供电后，可采购公司的外勤工具。
+UI_SHIP_REPAIR_SERVICE_FORGE,Bring the workbench online to dismantle carried gear for Materials.,重新接通工作台后，可把随身装备拆成材料。
 UI_SHIP_BOARD_TITLE,Bounties,悬赏任务
+UI_SHIP_TASK_MONITOR,Job Board,任务板
 UI_SHIP_BOARD_EMPTY,No bounties. Click the board to take one.,暂无悬赏，点任务板承接
 UI_SHIP_BOARD_HINT,Job board: take bounties,任务板：承接悬赏
 UI_SHIP_DEPART,DEPART,出发
@@ -101,7 +118,7 @@ UI_SHIP_KEY_GALLERY,Database,数据库
 UI_SHIP_KEY_GALLERY_HINT,Card gallery,卡牌图鉴
 UI_SHIP_SCREEN_TARGET,Next stop,下一站
 UI_SHIP_SCREEN_RUNS,{n} jobs,出勤 {n} 次
-UI_SHIP_COMMAND_TITLE,Starting Caps,起始瓶盖
+UI_SHIP_COMMAND_TITLE,Starting Credits,起始信用点
 UI_PLANET_TITLE,Choose a Planet,选择星球
 UI_PLANET_RUST_TOWN,Rust Town,锈土镇
 UI_PLANET_RUST_TOWN_DESC,First job: a western wasteland colony. Clear it to its boss.,第一份工作：西部废土殖民地。一路打到首领。
@@ -114,5 +131,29 @@ UI_PLANET_RULE_A1_TOUGH_ENEMIES_DESC,Non-boss enemies have +10% HP per level.,�
 UI_PLANET_RULE_A2_FRAIL_START_DESC,Start with 5 less max HP per level above 1.,每高于 1 级，初始最大生命 -5。
 UI_PLANET_RULE_A3_COLD_START_DESC,The first turn of each combat has 1 less energy.,每场战斗第一回合能量 -1。
 UI_PLANET_RULE_A3_CURSED_GEAR_DESC,Dropped gear can roll cursed.,掉落的装备可能带诅咒。
-UI_PLANET_RULE_A4_MERCHANT_SURCHARGE_DESC,Merchant prices +10%.,商人价格 +10%。
+UI_PLANET_RULE_A4_MERCHANT_SURCHARGE_DESC,Ship supply prices +10%.,舰上补给站价格 +10%。
 UI_PLANET_RULE_A5_ELITE_BIAS_DESC,Each map holds more elites.,地图上的精英更多。
+UI_DISPATCH_CHART,Orbital chart,星区航图
+UI_DISPATCH_OPEN_COUNT,{open} / {total} destinations open,已开放航点 {open} / {total}
+UI_DISPATCH_FORM,Deployment order,派遣单
+UI_DISPATCH_SEED,Route seed,路线种子
+UI_DISPATCH_RANDOM,Leave empty for a random route,留空将随机生成路线
+UI_DISPATCH_DAILY,Today's contracts,今日悬赏
+UI_DISPATCH_HELD,Active contracts,执行中
+UI_DISPATCH_HELD_EMPTY,Accept a bounty to track its progress here.,承接悬赏后可在此查看进度。
+UI_DISPATCH_AUTOPAY,Rewards are paid automatically on completion.,达成目标后自动发放报酬。
+UI_DISPATCH_PAYOUT,Payout,报酬
+UI_DISPATCH_TIER,Tier {now} / {max},等级 {now} / {max}
+UI_DISPATCH_BALANCE,Your balance,账户余额
+UI_DISPATCH_UPGRADE,Upgrade,升级
+UI_DISPATCH_SHORT,Need {n} more Credits,还差 {n} 信用点
+UI_DISPATCH_STANDARD,Standard,普通
+UI_DISPATCH_HARD,Hard,困难
+UI_DISPATCH_EMPLOYEE,Assigned employee,出勤员工
+UI_DISPATCH_CHANGE_HERO,Change Hero,更换英雄
+UI_DISPATCH_CURRENT_HERO,Currently assigned,当前出勤
+UI_DISPATCH_HERO_STATS,Max HP {hp} · Draw {draw} per turn,生命上限 {hp}　每回合抽 {draw} 张牌
+UI_DISPATCH_CONFIRM_HERO,Confirm assignment,确认出勤
+UI_DISPATCH_RETURN_ORDER,Back,返回
+UI_DISPATCH_UNLOCK,Defeat the final boss on A{level} to unlock A{next}.,在 A{level} 击败最终首领可解锁 A{next}。
+UI_DISPATCH_FULL,Board full,名额已满

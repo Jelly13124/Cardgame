@@ -38,6 +38,19 @@ static func heroes() -> Array:
 	return run_config().get("heroes", [])
 
 
+## Both the employee file and the departure order use the same playable roster.
+static func selectable_heroes() -> Array[String]:
+	var ids := MODEL_DB.ids("character")
+	if not is_demo():
+		return ids
+	var allowed := heroes()
+	var result: Array[String] = []
+	for id in ids:
+		if id in allowed:
+			result.append(id)
+	return result
+
+
 ## The definition of act `number` (1-based). Acts the run lists come first; an
 ## act number past the run (stale state, tests) reads the defined act with that
 ## number, else the last defined one.

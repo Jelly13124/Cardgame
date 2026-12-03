@@ -1,7 +1,7 @@
 # Project Rules
 
-**Project:** Unnamed Sci-Fi Roguelite Card Game  
-**Last Updated:** 2026-11-26
+**Project:** 银河殖民局 / Galactic Colonization Bureau
+**Last Updated:** 2026-12-01
 
 ---
 
@@ -20,11 +20,11 @@ Do not reintroduce root-level local workflow docs such as `skills/`; shared proj
 
 ---
 
-## 1. Art Style - Original 2D American-Comic Sci-Fi Western (Non-Negotiable)
+## 1. Art Style — Flat 2D American-Comic Sci-Fi
 
-All visual assets in this project **must** follow the approved **original 2D American-comic sci-fi western** direction in `docs/art-style-reference.md`: clean dark outlines, large readable shapes, sparse interior linework, offbeat salvage-tech silhouettes, restrained bright accents, and broad cel shading. Persistent UI follows the lightweight UI07 language rather than rendered-metal or dark-fantasy chrome.
+The game uses the confident dark outlines, large readable shapes, sparse interior details and broad cel shading of the approved Rust Town enemy roster. Use the same drawing style on the company ship, its employees, their equipment and visiting planets. The ship and field HUD share a navy rail, a mint edge, warm white lettering and a yellow payroll chip.
 
-**Setting (owner, 2026-11-26):** the game is absurd corporate sci-fi: a disposable colony-company worker, a company ship as the base, one planet per run. The western-wasteland cues in this section (dusty materials, patches, dents, salvage) apply to planet 1 (Rust Town) content: Cowboy Bill, its enemies, cards, battle backgrounds, map and events. Ship art (title screen, base rooms) is clean mass-produced corporate sci-fi with no patches, rust, tape or junk; see `docs/art-style-reference.md` and `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`.
+**Setting.** The colony company prints its employees into new bodies and dispatches them from its ship for one planetary assignment per run. Its first playable employee, Cowboy Bill, once starred in the company's westerns. When audiences moved on, the company sent its robot actor to fight on the frontier. He still wears his old screen hat and scarf. Weathered western materials belong to Rust Town's inhabitants, terrain and salvage. Company-issued equipment and payroll chips use clean casings, large inked outlines and flat colors. See `docs/art-style-reference.md` and `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`.
 
 Do not use old project reference images as global style references. `docs/art/cowboy-bill-character-sheet-reference.png` may be used only to preserve Cowboy Bill's identity markers. Designs must stay original and must not copy named show characters, logos, exact scene layouts, franchise-specific props, embedded text, labels, speech bubbles, or UI framing.
 
@@ -42,9 +42,9 @@ The approved production exemplars are:
 - `battle_scene/assets/images/enemies/*/attack/*_attack_0.png` (the 20-enemy roster redrawn on 2026-11-10) — the primary yardstick
 
 - `battle_scene/assets/images/heroes/cowboy_bill/idle/` and `attack/` (the round-head redraw approved 2026-11-22; `cowboy_bill_identity_offbeat_v2.png` is the retired square-head sheet, kept only as an identity record)
-- `battle_scene/assets/images/backgrounds/wasteland_battlefield_act1_v1.png` and `run_system/assets/images/home/home_base_empty_bg.png` — the background exemplars (the base background will be replaced by ship art, handoff section K; act 2, act 3 and the route map parchment were redrawn in commits `d581600` and `14b459c`)
-- `battle_scene/assets/images/cards/player/` as the approved collective card-art reference set (the section J rework cards in `docs/handoffs/2026-11-14-codex-ui-art-handoff.md` were redrawn in commit `d581600`). Compare multiple current cards to preserve composition variety; follow the recurring majority look rather than treating one outlier as the universal template. Skies stay in the desert-dusk palette, and Cowboy Bill stays out of card art (owner, 2026-11-27; see `docs/art-style-reference.md`).
-- `docs/art/previews/ui-v2-style-tile.png` for persistent UI screen style, once the owner approves it (the 2026-07-07 forge preview is superseded as the UI anchor)
+- `battle_scene/assets/images/backgrounds/wasteland_battlefield_act1_v1.png` shows Rust Town's terrain. `run_system/assets/images/ship/rooms/` contains the five finished ship room paintings.
+- `battle_scene/assets/images/cards/player/` supplies the collective card-art reference for line weight and composition. The 2026-11-29 direction places company weapons, a robot hand or an effect on abstract bands of color by card type. See `docs/art-style-reference.md`.
+- `ui/common/theme/bureau_hud.gd` holds the shared ship and field HUD palette, spacing and icons. `ui/base/facility_console.gd` defines the ship's cream panels and mint or gold controls.
 
 ### Visual Rules
 
@@ -64,8 +64,8 @@ The approved production exemplars are:
 ### Character Anchors
 
 - **Style standard:** `docs/art-style-reference.md` is the active global style contract. The approved in-game exemplars listed above are the practical visual yardstick. Old reference images are not global style anchors.
-- **Cowboy Bill:** robot cowboy hero, exactly one large orange camera eye, a rounded robot head (the softer 2026-11-22 redraw), oversized hat with star badge, red scarf, patched duster/poncho, chunky boots, salvaged revolver, faces right. Preserve identity from the Bill sheet, but render him with the active flatter sci-fi cartoon language.
-- **Enemies:** original grounded nuclear-wasteland humanoids, recognizable complete mutated animals, and simple functional salvage machines; enemies face left and follow `docs/enemy-art-direction.md`. Design from combat role and survival occupation rather than literally illustrating the current enemy name.
+- **Cowboy Bill.** The first playable employee faces right and has one large orange camera eye, a hat with a star, a red scarf and chunky boots. The 2026-11-29 direction gives his company-printed body a clean casing and a company laser pistol.
+- **Enemies.** Western wasteland governs enemy art in the wilds and village. The three approved animal designs are Scrap Rat, Cinder Gullet and the original white, spotted Riot Hound. Enemies face left. Use their anatomy, posture or equipment to explain how they fight. Follow the [enemy design and animation rules](enemy-art-direction.md).
 
 ### Canonical Prompt Source
 
@@ -94,7 +94,7 @@ All final in-project visual assets must be PNG art that follows the original 2D 
 
 | Asset Type | Output |
 |---|---|
-| Character / enemy animation | Transparent PNG frames in the entity subfolder |
+| Character / enemy animation | Transparent PNG frames or a rig bound to approved character art in the entity subfolder |
 | Card illustration | PNG card art referenced by card JSON |
 | Battle / map background | PNG background art with no UI or characters baked in |
 | UI icon / FX | Transparent PNG icon or sprite frame |
@@ -109,6 +109,7 @@ All final in-project visual assets must be PNG art that follows the original 2D 
 - Keep animation sheets on a solid `#FF00FF` background for chroma-key cleanup.
 - Keep card and background art free of text, logos, UI labels, and baked-in characters unless the asset is specifically a character illustration.
 - Keep player card illustrations at `512x320` unless the card scene layout is intentionally changed at the same time.
+- Name the colour groups and their 60/30/10 area ratio, and list the banned colour treatments. Generate icon families on one 3×2 grid sheet, and check every icon at its smallest in-game size. Attach Bill's model sheet to every Bill asset. The rules are in `docs/art-style-reference.md` (owner, 2026-12-02).
 
 ---
 
@@ -127,7 +128,7 @@ Follow this pipeline for every new character or enemy:
 
 ## 4. Asset Folder Structure (Expandable - Must Follow Exactly)
 
-Every entity type gets its **own named subfolder**, and within that, each animation lives in its own per-animation subfolder (`idle/`, `attack/`, optional `charge/`). No loose animation PNGs at the entity root. Hero data decides whether `idle/` frames loop or supply only a static rest pose; enemies may still use `attack_0` as their static rest pose when no separate idle exists.
+Each entity has its own named subfolder. Individual frame sequences live in `idle/`, `attack/` or an optional `charge/` folder. Bill's playable actions use the SpriteCast strips and Godot SpriteFrames in `cowboy_bill/spritecast/`. Rust Titan, Armored Patrol, Chrome Warden and Siege Breaker each bind their approved `attack_0` painting with a local `rig.json`.
 
 ```text
 battle_scene/assets/images/
@@ -145,8 +146,10 @@ battle_scene/assets/images/
 |       `-- ...
 |-- heroes/
 |   `-- {hero_id}/                <- one subfolder per hero
-|       |-- idle/                 (Bill currently holds idle_0; no loop)
-|       |-- attack/               (8 frames for Cowboy Bill)
+|       |-- spritecast/           (Bill's live shot and hit cels with per-cel sockets)
+|       |-- rig/                  (Bill's archived skeletal performance for comparison)
+|       |-- idle/                 (original standing sequence)
+|       |-- attack/               (Bill's original eight-frame shot)
 |       `-- {hero_id}_portrait.png
 |-- cards/
 |   `-- player/                   <- card art, referenced by front_image in JSON
@@ -158,7 +161,7 @@ battle_scene/assets/images/
 - **One subfolder per entity** - never put two enemies' frames in the same folder.
 - **Subfolder name = `sprite_id`** - must match exactly what is in the enemy JSON.
 - **Animation frames go in per-animation subfolders** - `idle/` and `attack/`; add optional future animation folders only when runtime actually plays them.
-- **Hero idle behavior is data-driven** - `animate_idle` in the hero JSON decides it. Cowboy Bill has `animate_idle: false` (`content/characters/cowboy_bill.json`): he holds `idle_0` as a still rest pose and attacks with a one-shot sequence; a hero that opts in plays an authored `idle/` loop and must keep the feet baseline and scale stable across it. Enemies may still use `attack_0` as the static rest pose unless they are explicitly wired for idle frames.
+- **Combat poses.** Bill's 24-cel SpriteCast shot keeps his boots planted. The grey elbow bearing stays visible between the ivory plates as his pistol rises and returns to his hip. The draw can hold its final cel until combat fires, including on charged shots. Gaining Block briefly projects a translucent shield from his hat brim to his boots while he keeps his current pose. On both sides the HP fill and full rail turn blue while Block remains. The badge at the left of the rail shows current Block. Enemies use the same physical shield illustration above their heads as the numbered badge beside HP. The overhead number shows how much Block the next action will grant. Ordinary enemies breathe over their first attack frame. [Enemy animation](enemy-art-direction.md#attack-animation)
 - **One-off images stay at the entity root** - portraits and single static images do not need animation subfolders.
 - **No loose animation PNGs at the parent `/enemies/` folder or entity root** - always use a named animation subfolder.
 - **Generation script lives inside the entity subfolder** it generates art for when the script is entity-specific; shared scripts may live at the asset category root.

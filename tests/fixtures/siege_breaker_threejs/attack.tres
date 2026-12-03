@@ -1,0 +1,75 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://bv4nfg38tcxyu"]
+
+[ext_resource type="Texture2D" path="res://tests/fixtures/siege_breaker_threejs/attack.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="Atlas_0"]
+atlas = ExtResource("1")
+region = Rect2(0, 0, 384, 384)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_1"]
+atlas = ExtResource("1")
+region = Rect2(384, 0, 384, 384)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_2"]
+atlas = ExtResource("1")
+region = Rect2(768, 0, 384, 384)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_3"]
+atlas = ExtResource("1")
+region = Rect2(1152, 0, 384, 384)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_4"]
+atlas = ExtResource("1")
+region = Rect2(0, 384, 384, 384)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_5"]
+atlas = ExtResource("1")
+region = Rect2(384, 384, 384, 384)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_6"]
+atlas = ExtResource("1")
+region = Rect2(768, 384, 384, 384)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="Atlas_7"]
+atlas = ExtResource("1")
+region = Rect2(1152, 384, 384, 384)
+filter_clip = true
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 85.0,
+"texture": SubResource("Atlas_0")
+}, {
+"duration": 95.0,
+"texture": SubResource("Atlas_1")
+}, {
+"duration": 100.0,
+"texture": SubResource("Atlas_2")
+}, {
+"duration": 80.0,
+"texture": SubResource("Atlas_3")
+}, {
+"duration": 60.0,
+"texture": SubResource("Atlas_4")
+}, {
+"duration": 70.0,
+"texture": SubResource("Atlas_5")
+}, {
+"duration": 90.0,
+"texture": SubResource("Atlas_6")
+}, {
+"duration": 80.0,
+"texture": SubResource("Atlas_7")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 1000.0
+}]

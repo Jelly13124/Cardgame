@@ -6,6 +6,7 @@ extends Control
 ## shows it, moves the player when a node is chosen and opens its room.
 
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
+const FC = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
 const NODE_MAP_VIEW = preload("uid://lrkaemmv8tjv")  # res://ui/map/node_map_view.gd
 const CHARACTER_WINDOW = preload("uid://ba0f3y5ua1p6o")  # res://ui/windows/character_window.gd
 const RUN_DECK_VIEWER_MODAL = preload("uid://jvxfh15gtinx")  # res://ui/common/run_deck_viewer_modal.gd
@@ -374,7 +375,7 @@ func _build_relic_choice_layer() -> void:
 
 	var overlay = ColorRect.new()
 	overlay.name = "Overlay"
-	overlay.color = Color(0.0, 0.0, 0.0, 0.56)
+	overlay.color = Color(FC.INK, 0.75)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(overlay)
@@ -387,8 +388,8 @@ func _build_relic_choice_layer() -> void:
 
 	var panel = PanelContainer.new()
 	panel.name = "Panel"
-	panel.custom_minimum_size = Vector2(720, 410)
-	panel.add_theme_stylebox_override("panel", T.panel_textured("dark"))
+	panel.custom_minimum_size = Vector2(720, 0)
+	panel.add_theme_stylebox_override("panel", FC.plate(FC.PAPER, 20, 3, 34))
 	center.add_child(panel)
 
 	_relic_choice_box = VBoxContainer.new()
@@ -418,32 +419,7 @@ func _open_relic_choice(
 		_node_click_pending = false
 		return
 
-	for child in _relic_choice_box.get_children():
-		child.queue_free()
-
-	var title_label = Label.new()
-	title_label.text = title
-	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_paper_title(title_label)
-	_relic_choice_box.add_child(title_label)
-
-	var hint = Label.new()
-	hint.text = tr("UI_MAP_RELIC_PICK_HINT")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 20)
-	hint.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
-	_relic_choice_box.add_child(hint)
-
-	# Lay the choices out side-by-side (left-right), not stacked.
-	var choices_row := HBoxContainer.new()
-	choices_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	choices_row.add_theme_constant_override("separation", 28)
-	_relic_choice_box.add_child(choices_row)
-	for relic_id in choices:
-		choices_row.add_child(_make_relic_choice_button(relic_id, source_type))
-
-	_is_relic_choice_open = true
-	_relic_choice_layer.visible = true
+	_present_relic_choices(title, choices, source_type)
 
 
 ## Later-act start node: upgrade the held start relic (an upgrade REPLACES the
@@ -454,31 +430,34 @@ func _open_clip_upgrade_choice(choices: Array, replaces: Dictionary) -> void:
 		return
 	_upgrade_replaces = replaces.duplicate()
 
+	_present_relic_choices(tr("UI_MAP_CHOOSE_CLIP_UPGRADE"), choices, "upgrade")
+
+
+func _present_relic_choices(title: String, choices: Array, source_type: String) -> void:
 	for child in _relic_choice_box.get_children():
+		_relic_choice_box.remove_child(child)
 		child.queue_free()
-
-	var title_label = Label.new()
-	title_label.text = tr("UI_MAP_CHOOSE_CLIP_UPGRADE")
+	var title_label := FC.label(title, 40)
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_paper_title(title_label)
 	_relic_choice_box.add_child(title_label)
-
-	var hint = Label.new()
-	hint.text = tr("UI_MAP_CLIP_UPGRADE_HINT")
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 20)
-	hint.add_theme_color_override("font_color", T.PANEL_INK_SOFT)
-	_relic_choice_box.add_child(hint)
+	if source_type == "upgrade":
+		var hint := FC.label(tr("UI_MAP_CLIP_UPGRADE_HINT"), 24, FC.SOFT)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_relic_choice_box.add_child(hint)
 
 	var choices_row := HBoxContainer.new()
 	choices_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	choices_row.add_theme_constant_override("separation", 28)
+	choices_row.add_theme_constant_override("separation", 20)
 	_relic_choice_box.add_child(choices_row)
+	var buttons: Array[Control] = []
 	for relic_id in choices:
-		choices_row.add_child(_make_relic_choice_button(relic_id, "upgrade"))
-
+		var pick := _make_relic_choice_button(relic_id, source_type)
+		choices_row.add_child(pick)
+		buttons.append(pick)
 	_is_relic_choice_open = true
 	_relic_choice_layer.visible = true
+	FC.focus_loop(buttons)
+	buttons[0].grab_focus(true)
 
 
 func _make_relic_choice_button(relic_id: String, source_type: String) -> Button:
@@ -488,73 +467,40 @@ func _make_relic_choice_button(relic_id: String, source_type: String) -> Button:
 	)
 	var description = Settings.t("RELIC_%s_DESC" % MODEL_ID.key_entry(relic_id), str(data.get("description", "")))
 
-	var button = Button.new()
-	button.custom_minimum_size = Vector2(300, 200)
-	button.focus_mode = Control.FOCUS_NONE
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_stylebox_override("normal", T.button_textured("normal"))
-	button.add_theme_stylebox_override("hover", T.button_textured("hover"))
-	button.add_theme_stylebox_override("pressed", T.button_textured("pressed"))
-	# Description shows on hover only — the card itself shows just the name.
-	Tooltip.bind_hover(button, description)
+	var button := FC.key("", FC.WHITE)
+	button.accessibility_name = title
+	button.accessibility_description = description
+	button.add_theme_stylebox_override("hover", FC.plate(FC.MINT.lightened(0.64), 12, 3))
 	button.pressed.connect(_on_relic_choice_selected.bind(relic_id, source_type))
 
-	var margin = MarginContainer.new()
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 16)
-	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	button.add_child(margin)
-
-	# Vertical card: icon on top, name below.
-	var col = VBoxContainer.new()
+	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 12)
-	margin.add_child(col)
-
-	var icon_path = str(data.get("icon", ""))
-	var icon_texture = _load_texture(icon_path) if not icon_path.is_empty() else null
-	var icon_slot := CenterContainer.new()
-	icon_slot.custom_minimum_size = Vector2(0, 96)
-	icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(icon_slot)
-	if icon_texture:
-		var icon = TextureRect.new()
-		icon.custom_minimum_size = Vector2(88, 88)
-		icon.texture = icon_texture
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		icon_slot.add_child(icon)
-	else:
-		var icon = Label.new()
-		icon.custom_minimum_size = Vector2(88, 88)
-		icon.text = title.substr(0, 1).to_upper()
-		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		icon.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		icon.add_theme_font_size_override("font_size", 44)
-		icon.add_theme_color_override("font_color", Color(0.35, 0.95, 1.0))
-		icon_slot.add_child(icon)
-
-	var title_text = Label.new()
-	title_text.text = title
-	title_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title_text.add_theme_font_size_override("font_size", 22)
-	title_text.add_theme_color_override("font_color", T.PANEL_INK)
-	col.add_child(title_text)
+	button.add_child(col)
+	var width := 334.0
+	var inset := 21.0
+	col.position = Vector2(inset, inset)
+	col.custom_minimum_size.x = width - 2.0 * inset
+	col.size.x = col.custom_minimum_size.x
+	var icon_path := str(data.get("icon", ""))
+	var icon_tex := _load_texture(icon_path) if not icon_path.is_empty() else null
+	if icon_tex:
+		col.add_child(FC.HUD.icon(icon_tex, Vector2(105, 105)))
+	var caption := FC.label(title, 29)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(caption)
+	var effect := FC.label(description, 24)
+	effect.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(effect)
+	# A translated effect may wrap to several lines. Let the tallest choice size the row.
+	var fit := func():
+		button.custom_minimum_size = Vector2(width, maxf(315.0, col.get_combined_minimum_size().y + 2.0 * inset))
+	col.minimum_size_changed.connect(fit)
+	fit.call()
 
 	return button
-
-
-## Relic popups sit on a cream paper panel: ink title, never the gold game text
-## meant for dark surfaces (owner, 2026-11-29: the gold names were unreadable).
-func _paper_title(label: Label) -> void:
-	label.add_theme_font_size_override("font_size", 30)
-	label.add_theme_color_override("font_color", T.PANEL_HEADER)
 
 
 func _on_relic_choice_selected(relic_id: String, source_type: String) -> void:

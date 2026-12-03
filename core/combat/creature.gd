@@ -9,10 +9,13 @@ const STATUS_EFFECTS = preload("uid://cq4eulp4ci8is")  # res://core/combat/statu
 
 signal health_changed(new_amount: int)
 signal block_changed(new_amount: int)
+## Positive combat gains only. Restoring or resetting the total emits block_changed.
+signal block_gained(amount: int)
 signal energy_changed(new_amount: int)
 signal stats_changed
 signal status_changed
 signal intent_changed
+signal phase_entered
 signal died
 ## HP actually restored by heal() (views show the number).
 signal healed(amount: int)
@@ -112,6 +115,7 @@ func apply_damage(amount: int, from_player := false) -> Dictionary:
 		add_status(_breakable_armor_status, _breakable_armor_stacks)
 	if not dead and moves != null:
 		if moves.check_phases(health, max_health):
+			phase_entered.emit()
 			intent_changed.emit()
 	return out
 
@@ -145,6 +149,7 @@ func add_block(amount: int) -> void:
 		return
 	block += amount
 	block_changed.emit(block)
+	block_gained.emit(amount)
 
 
 func set_block(value: int) -> void:

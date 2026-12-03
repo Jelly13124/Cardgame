@@ -4,7 +4,7 @@
 ## No class_name per project convention.
 extends HBoxContainer
 
-const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
+const FC = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
 
 var _action: String = ""
 var _btn: Button = null
@@ -15,22 +15,14 @@ func setup(action: String, label_text: String) -> void:
 	_action = action
 	add_theme_constant_override("separation", 12)
 	custom_minimum_size.y = 46
-	var l := Label.new()
-	l.text = label_text
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_color_override("font_color", T.PANEL_INK)
-	l.add_theme_font_size_override("font_size", 20)
+	var l := FC.label(label_text, 20)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(l)
 	# Cream key cap with ink text (the secondary plate), like every paper button.
-	_btn = Button.new()
+	_btn = FC.key("", FC.WHITE, 18)
+	_btn.name = "Rebind_" + action
 	_btn.custom_minimum_size = Vector2(150, 42)
 	_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_btn.focus_mode = Control.FOCUS_NONE
-	_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_btn.add_theme_font_override("font", T.display_font(600))
-	_btn.add_theme_font_size_override("font_size", 18)
-	T.apply_action_button(_btn, "secondary", Vector4(10, 6, 10, 8))
 	_btn.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
 	_btn.pressed.connect(_start_listening)
 	add_child(_btn)
@@ -59,9 +51,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key := event as InputEventKey
 		if key.keycode == KEY_ESCAPE:
-			# Cancel the rebind (let ESC still bubble so it can close the overlay).
 			_listening = false
 			refresh()
+			get_viewport().set_input_as_handled()
 			return
 		_listening = false
 		Settings.set_key(_action, key.keycode)

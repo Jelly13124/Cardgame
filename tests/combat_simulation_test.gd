@@ -9,6 +9,7 @@ const COMBAT_MANAGER = preload("uid://dumevejih8ygv")  # res://core/combat/comba
 const COMBAT_PRESENTER = preload("uid://d2bnp6o5g3mb6")  # res://core/combat/combat_presenter.gd
 const CREATURE = preload("uid://kab2636ev63e")  # res://core/combat/creature.gd
 const RUN_RNG_SET = preload("uid://ealvw2c6utr7")  # res://core/rng/run_rng_set.gd
+const MODEL_DB = preload("uid://8k42t37sefpw")  # res://core/content/model_db.gd
 
 const STARTER := [
 	"base:strike", "base:strike", "base:strike", "base:strike", "base:weak_strike",
@@ -71,6 +72,7 @@ func _run() -> void:
 	await _test_cleared_reservations()
 	await _test_created_cards_respect_hand_limit()
 	await _test_turn_draw()
+	await _test_data_only_encounter()
 	RunManager.run_rng = saved_rng
 	if failures.is_empty():
 		print("[OK] combat simulation passed")
@@ -221,6 +223,37 @@ func _combat_with(extra: Dictionary) -> RefCounted:
 	var player = CREATURE.player(60, 60)
 	var combat = COMBAT_MANAGER.new()
 	var config := {"player": player, "deck": STARTER, "encounter": ["base:trash_robot"], "relics": false}
-	config.merge(extra)
+	config.merge(extra, true)
 	combat.setup(config)
 	return combat
+
+
+## Adding a card and an enemy that use existing effects must work by data alone,
+## from drawing the card through resolving the enemy's move.
+func _test_data_only_encounter() -> void:
+	const CARD := "fixture:field_guard"
+	const ENEMY := "fixture:training_drone"
+	MODEL_DB.inject_dir("res://tests/fixtures/combat_extension", "fixture")
+	var loaded := MODEL_DB.has("card", CARD) and MODEL_DB.has("monster", ENEMY)
+	_expect(loaded, "the extra card and enemy load from their JSON files")
+	if loaded:
+		var combat = _combat_with({"deck": [CARD], "encounter": [ENEMY], "hand_draw": 1})
+		await combat.start()
+		var hand: Array = combat.state.piles.hand.cards
+		var enemies: Array = combat.state.living_enemies()
+		var matched: bool = (
+			hand.size() == 1 and hand[0].model_id == CARD
+			and enemies.size() == 1 and enemies[0].enemy_id == ENEMY
+		)
+		_expect(matched, "the combat starts with the configured card and enemy")
+		if matched:
+			var hp: int = combat.player.health
+			var energy: int = combat.player.energy
+			_expect(combat.play_card(hand[0], null), "the configured card is playable")
+			await _drain(combat)
+			_expect(combat.player.block == 4 and combat.player.energy == energy, "the card grants 4 block and refunds its 1 energy")
+			_expect(combat.request_end_turn(), "the new enemy gets its turn")
+			await _drain(combat)
+			_expect(combat.player.health == hp - 3, "the configured 7-damage move deals 3 through 4 block")
+	MODEL_DB.remove("card", CARD)
+	MODEL_DB.remove("monster", ENEMY)

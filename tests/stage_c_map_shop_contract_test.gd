@@ -40,17 +40,17 @@ func _run() -> void:
 
 	# Removal is a product in the same shelf language: icon, title and currency
 	# price are independent children, rather than a two-line bare button label.
-	_expect(removal.contains("ui_v2/shop/remove_service.png"), "removal slot shows the ui_v2 burn-barrel service")
+	_expect(removal.contains("ui_v2/icons/remove_card.png"), "removal slot shows the card removal glyph")
 	_expect(removal.contains("RemoveCardIcon"), "removal slot names its product icon")
 	_expect(removal.contains("RemoveCardTitle"), "removal slot names its product title")
 	_expect(removal.contains("centered_currency_button_content"), "removal price uses shared currency content")
-	_expect(removal.contains("54") and removal.contains("39") and removal.contains("15"), "removal price keeps the 54px icon and 39/15 typography")
+	_expect(removal.contains('FC.currency_art(_price_content, "caps", 32, 39)'), "removal price uses the legible console icon and amount")
 
 	# Relics and prices use the same shared tooltip/currency conventions as the
 	# rest of the shop, including the relic description on hover.
 	_expect(slot.contains("Tooltip.bind_hover"), "relic slot binds the shared hover tooltip")
 	_expect(slot.contains("RELIC_%s_DESC"), "relic tooltip includes the localized description")
-	_expect(slot.contains("54") and slot.contains("39") and slot.contains("15"), "shop prices keep the 54px icon and 39/15 typography")
+	_expect(slot.contains('FC.currency_art(_price_content, "caps", 32, 39)'), "shop prices use the legible console icon and amount")
 
 	if failures.is_empty():
 		print("[OK] Stage C map/shop contract passed")

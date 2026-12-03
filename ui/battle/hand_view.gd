@@ -12,6 +12,7 @@ var hand: Node
 var card_factory: Node
 
 var _nodes: Dictionary = {}  # card instance -> card node
+var _returning_discards: Dictionary = {}  # played nodes still flying to the right pile
 var _busy := false
 var _queue: Array = []  # [kind, payload]
 
@@ -48,18 +49,14 @@ func create_node(card: Object, pile: String) -> Node:
 	return node
 
 
-## Put a card node that just finished a flight into the container of the pile
-## its card is in now.
-func land(card: Object, node: Node) -> void:
-	if node.card_container and node.card_container.has_card(node):
-		return
-	match screen.combat.state.piles.where(card):
-		"hand":
-			hand.add_card(node)
-		"draw":
-			deck.add_card(node)
-		_:
-			discard_pile.add_card(node)
+## A resolved play always completes its visible trip to discard. A queued
+## reshuffle can then take the same card out, even if the rules have moved on.
+func finish_played_discard(node: Control) -> void:
+	_returning_discards[node] = true
+	await screen.card_animator.fly_to_discard(node)
+	if is_instance_valid(node) and is_inside_tree():
+		discard_pile.add_card(node)
+	_returning_discards.erase(node)
 
 
 ## Play a draw's events (core/combat/piles.gd) after any batch still running.
@@ -68,13 +65,13 @@ func animate_draw(events: Array) -> void:
 
 
 ## End of turn: each discarded hand card flies to the discard pile.
-func animate_discard(cards: Array) -> void:
-	await _run_queued("discard", cards)
+func animate_discard(cards: Array, overlap_enemy_turn := false) -> void:
+	await _run_queued("discard", cards, overlap_enemy_turn)
 
 
-func _run_queued(kind: String, payload: Array) -> void:
+func _run_queued(kind: String, payload: Array, overlap_enemy_turn := false) -> void:
 	var done := [false]
-	_queue.append([kind, payload, done])
+	_queue.append([kind, payload, done, overlap_enemy_turn])
 	if not _busy:
 		_drain()
 	while not done[0] and is_inside_tree():
@@ -88,73 +85,103 @@ func _drain() -> void:
 		if item[0] == "draw":
 			await _play_draw(item[1])
 		else:
-			await _play_discard(item[1])
+			await _play_discard(item[1], item[2] if item[3] else [])
 		item[2][0] = true
 	_busy = false
 
 
-## Single draws are staggered 0.1 s. A reshuffle moves every discard card back
-## to the deck first (no flight); the draws after it move in ONE batch so the hand re-fans
-## once.
+## Consecutive draws overlap; a reshuffle is a barrier between two deals.
 func _play_draw(events: Array) -> void:
 	var i := 0
 	while i < events.size():
-		var e: Dictionary = events[i]
-		match str(e["kind"]):
-			"draw":
-				var node = node_of(e["card"])
-				if node != null and not _is_mid_flight(node):
-					hand.move_cards([node])
-				screen._update_ui_labels()
-				if i < events.size() - 1 and events[i + 1]["kind"] == "draw":
-					await _wait(0.1)
-			"reshuffle":
-				await _play_reshuffle(e["cards"])
-				var batch: Array = []
-				while i + 1 < events.size() and events[i + 1]["kind"] == "draw":
-					i += 1
-					var n = node_of(events[i]["card"])
-					# A reshuffled card still flying to the discard pile can be drawn
-					# straight back; it lands in the hand when its flight ends.
-					if n != null and not _is_mid_flight(n):
-						batch.append(n)
-				if not batch.is_empty():
-					hand.move_cards(batch)
-				screen._update_ui_labels()
-			"hand_full":
-				screen.show_notification("HAND FULL", Color(1, 0.4, 0.4))
+		var event: Dictionary = events[i]
+		if event.kind == "draw":
+			var nodes: Array = []
+			while i < events.size() and events[i].kind == "draw":
+				var node := node_of(events[i].card)
+				if node != null and deck.has_card(node):
+					nodes.append(node)
+				i += 1
+			if not nodes.is_empty():
+				await _fly_batch(nodes, true)
+			continue
+		if event.kind == "reshuffle":
+			var returning: Array = []
+			for card in event.cards:
+				var node := node_of(card)
+				if node != null:
+					returning.append(node)
+			# Played-card discard flights run alongside the action queue.
+			# Leave those cards alone until they actually reach the right pile.
+			while returning.any(func(node) -> bool: return _returning_discards.has(node)):
+				await get_tree().process_frame
+			returning = returning.filter(discard_pile.has_card)
+			if not returning.is_empty():
+				await _fly_batch(returning, false)
+		elif event.kind == "hand_full":
+			screen.show_notification("HAND FULL", Color(1, 0.4, 0.4))
 		i += 1
 
 
-func _play_reshuffle(cards: Array) -> void:
-	# No card flight: the playtest found the face-down cards flying back to the
-	# deck distracting, so the cards move straight over and only the pile
-	# counters and the notification show the reshuffle.
-	screen.show_notification("RESHUFFLING", Color(0.4, 0.8, 1.0))
-	for c in cards:
-		var n = node_of(c)
-		if n == null or not is_instance_valid(n):
-			continue
-		# Grabbing a flying card made it jump between the two piles; its flight
-		# ends with land(), which puts it in the draw pile.
-		if _is_mid_flight(n):
-			continue
-		n.card_container.remove_card(n)
-		deck.add_card(n)
-	screen._update_ui_labels()
-	await _wait(0.15)
+## Transfer the actual nodes. A card counts in its source up to departure,
+## in neither pile in flight, and in its destination only after it lands.
+func _fly_batch(nodes: Array, drawing: bool) -> void:
+	var source: Node = deck if drawing else discard_pile
+	var duration := 0.38 if drawing else 0.50
+	var stagger := 0.075 if drawing else minf(0.045, 0.23 / maxi(1, nodes.size() - 1))
+	var elapsed := 0.0
+	var launched := 0
+	var landed := 0
+	if drawing:
+		var order: Array = hand.get_cards().duplicate()
+		order.append_array(nodes)
+		# A rule may also grant a card directly to hand while this batch is
+		# queued. Insert the deal before that later grant, in the model's order.
+		# An end-turn command can already have emptied the logical hand.
+		var model_order: Array = []
+		for card in screen.combat.state.piles.hand.cards:
+			var node := node_of(card)
+			if order.has(node):
+				model_order.append(node)
+		hand.reserve_deal(model_order if model_order.size() == order.size() else order)
+	while landed < nodes.size() and is_inside_tree():
+		var start: Vector2 = screen.card_animator.pile_center(source)
+		var target := {
+			"center": screen.card_animator.pile_center(deck),
+			"angle_deg": 0.0,
+			"scale": screen.card_animator.FLIGHT_END_SCALE,
+		}
+		for i in range(landed, nodes.size()):
+			var age := elapsed - i * stagger
+			if age < 0.0:
+				break
+			var node: Control = nodes[i]
+			if i >= launched:
+				source.remove_card(node)
+				screen.card_animator.start_pile_flight(node)
+				launched += 1
+			if drawing:
+				target = hand.target_of(node)
+			screen.card_animator.pose_pile_flight(node, start, target, minf(1.0, age / duration), drawing)
+			if age >= duration:
+				screen.card_animator.end_pile_flight(node)
+				if drawing:
+					hand.receive_dealt_card(node)
+				else:
+					deck.add_card(node)
+				landed += 1
+				screen._update_ui_labels()
+		if landed < nodes.size():
+			await get_tree().process_frame
+			elapsed += get_process_delta_time()
+	if drawing:
+		hand.finish_deal()
 
 
-## A node outside every container is still flying (to the discard pile after a
-## play). Every node gets a container when created, so this means in the air;
-## land() places it in the pile its card is in once the flight ends.
-func _is_mid_flight(node: Node) -> bool:
-	return node.card_container == null or not node.card_container.has_card(node)
-
-
-## Each card flies with a small stagger; the turn moves on once all landed.
-func _play_discard(cards: Array) -> void:
-	const STAGGER := 0.07
+## The enemy can prepare during the last two flights. The hand keeps ownership
+## of the entire batch so the next draw never overtakes a card on its way out.
+func _play_discard(cards: Array, ready_for_enemy: Array) -> void:
+	const STAGGER := 0.055
 	var landed := [0]
 	var flying := 0
 	for k in range(cards.size()):
@@ -169,11 +196,14 @@ func _play_discard(cards: Array) -> void:
 		if k < cards.size() - 1:
 			await _wait(STAGGER)
 	while landed[0] < flying and is_inside_tree():
+		if not ready_for_enemy.is_empty() and flying - landed[0] <= 2:
+			ready_for_enemy[0] = true
 		await get_tree().process_frame
 
 
 func _discard_after_flight(node: Node, landed: Array) -> void:
-	await screen.card_animator.fly_to_discard(node)
+	# The simultaneous end-of-turn fan has a shorter flight than one just-played card.
+	await screen.card_animator.fly_to_discard(node, 1.25)
 	if is_instance_valid(node):
 		discard_pile.add_card(node)
 	landed[0] += 1

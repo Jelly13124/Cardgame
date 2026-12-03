@@ -3,7 +3,6 @@ Generate pixel art HUD assets for the Wasteland card game.
 Produces:
   - hp_bar_frame.png : Gritty brown frame for the HP bar.
   - hp_bar_fill.png  : Green fill texture for the HP bar.
-  - block_badge.png  : Pixel-art shield icon background.
   - intent_attack.png : Jagged red sword icon.
   - intent_block.png  : Steel blue shield icon.
   - intent_buff.png   : Upward green arrow icon.
@@ -27,7 +26,6 @@ COLOR_HP_SH       = (20, 100, 30) # Green shadow
 
 COLOR_BLOCK_MAIN  = (50, 120, 220)# Blue
 COLOR_BLOCK_HI    = (120, 180, 255)# Light blue
-COLOR_BLOCK_SH    = (20, 60, 140) # Dark blue
 
 def draw_nine_patch(draw, w, h, main, hi, sh, thick=2):
     # Base fill
@@ -74,29 +72,6 @@ def build_hp_bar_fill():
     img.save(out)
     print(f"  Saved: {out}")
 
-# ─── 3. Block Badge ───────────────────────────────────────────────────────────
-def build_block_badge():
-    w, h = 32, 32
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    
-    # Simple shield shape (crude pixel art)
-    points = [
-        (4, 2), (w-5, 2), # Top
-        (w-3, 6), (w-3, 16), # Right
-        (16, h-3), (2, 16), (2, 6) # Bottom point and left
-    ]
-    d.polygon(points, fill=COLOR_BLOCK_MAIN)
-    
-    # Edge lines
-    d.line([(4, 2), (w-5, 2)], fill=COLOR_BLOCK_HI)
-    d.line([(4, 2), (2, 6), (2, 16), (16, h-3)], fill=COLOR_BLOCK_HI) # Left/Top side
-    d.line([(w-5, 2), (w-3, 6), (w-3, 16), (16, h-3)], fill=COLOR_BLOCK_SH) # Right/Bottom side
-    
-    out = os.path.join(OUTPUT_DIR, "block_badge.png")
-    img.save(out)
-    print(f"  Saved: {out}")
-
 # ─── 4. Intent Icons ──────────────────────────────────────────────────────────
 def build_intent_icons():
     # Icons are 24x24
@@ -133,6 +108,5 @@ if __name__ == "__main__":
     print("Generating pixel art HUD assets...")
     build_hp_bar_frame()
     build_hp_bar_fill()
-    build_block_badge()
     build_intent_icons()
     print("Done!")

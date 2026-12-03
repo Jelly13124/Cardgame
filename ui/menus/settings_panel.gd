@@ -1,10 +1,8 @@
 ## Reusable builder for the settings controls. Shared by the main-menu settings
 ## overlay and the pause panel (battle, map, shop, home base) so they stay in sync.
 ##
-## Layout: rust section headers, then rows of "label | control" with one fixed
-## label column so every control starts on the same line. Choices are segmented
-## buttons (the picked one is the rust primary plate, the others cream secondary
-## plates); volumes are sliders with a bottle-cap knob and a percent readout.
+## The ship terminal has an aligned control column, mint selected keys and a
+## numeric readout alongside each volume slider.
 ##
 ## Preloaded, not class_name (project convention). Labels are resolved via
 ## TranslationServer.translate (tr() needs an instance; these builders are
@@ -13,6 +11,7 @@
 extends RefCounted
 
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
+const FC = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
 const KEYBIND_ROW = preload("uid://kgnqlot8dw5g")  # res://ui/menus/keybind_row.gd
 
 ## Width of the label column; the pause panel's 470 px scroll still fits a row.
@@ -107,14 +106,10 @@ static func add_key_controls(box: VBoxContainer) -> void:
 		var key_row = KEYBIND_ROW.new()
 		box.add_child(key_row)
 		key_row.setup(pair[0], TranslationServer.translate(pair[1]))
-	var reset := Button.new()
-	reset.text = TranslationServer.translate("SETTINGS_RESET_KEYS")
+	var reset := FC.key(TranslationServer.translate("SETTINGS_RESET_KEYS"), FC.WHITE, 18)
+	reset.name = "ResetBindings"
 	reset.custom_minimum_size = Vector2(170, 42)
-	reset.focus_mode = Control.FOCUS_NONE
-	reset.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_END
-	reset.add_theme_font_size_override("font_size", 18)
-	T.apply_action_button(reset, "secondary")
 	reset.pressed.connect(
 		func() -> void:
 			AudioManager.play_sfx("ui_click")
@@ -126,24 +121,16 @@ static func add_key_controls(box: VBoxContainer) -> void:
 	box.add_child(reset)
 
 
-## A section title (rust on paper, deep teal under the ship skin) with a thin ink
-## rule under it.
+## A section title with a thin rule. The parent supplies column spacing.
 static func section_header(key: String) -> Control:
 	var wrap := VBoxContainer.new()
 	wrap.add_theme_constant_override("separation", 4)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 6
 	wrap.add_child(gap)
-	var title := Label.new()
-	title.text = TranslationServer.translate(key)
-	T.style_display(title, 22, 700)
-	title.add_theme_color_override("font_color", T.panel_header())
+	var title := FC.label(TranslationServer.translate(key), 23, Color("#236b61"))
 	wrap.add_child(title)
-	var rule := ColorRect.new()
-	rule.color = Color(T.PANEL_INK, 0.35)
-	rule.custom_minimum_size = Vector2(0, 2)
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrap.add_child(rule)
+	wrap.add_child(FC.rule(Color(FC.INK, 0.35)))
 	return wrap
 
 
@@ -160,35 +147,21 @@ static func row(key: String, control: Control) -> HBoxContainer:
 	return line
 
 
-## Segmented choice: one button per [text, value]; the picked one is rust.
+## The selected value remains visibly pressed and is exposed to keyboard focus.
 static func _segmented(options: Array, current, on_pick: Callable) -> HBoxContainer:
 	var group := HBoxContainer.new()
 	group.add_theme_constant_override("separation", 6)
-	var buttons: Array[Button] = []
+	var choices := ButtonGroup.new()
 	for option in options:
-		var b := Button.new()
-		b.text = String(option[0])
+		var b := FC.key(String(option[0]), FC.WHITE, 18)
 		b.custom_minimum_size = SEGMENT_SIZE
-		b.focus_mode = Control.FOCUS_NONE
-		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		b.add_theme_font_override("font", T.display_font(600))
-		b.add_theme_font_size_override("font_size", 18)
-		b.set_meta("value", option[1])
+		b.toggle_mode = true
+		b.button_group = choices
+		b.button_pressed = _same(option[1], current)
+		b.add_theme_stylebox_override("pressed", FC.plate(FC.MINT, 12, 2, 5))
 		group.add_child(b)
-		buttons.append(b)
-	var paint := func(picked) -> void:
-		for b in buttons:
-			var on: bool = _same(b.get_meta("value"), picked)
-			T.apply_action_button(b, "primary" if on else "secondary", Vector4(10, 6, 10, 8))
-	paint.call(current)
-	for b in buttons:
-		b.pressed.connect(
-			func() -> void:
-				AudioManager.play_sfx("ui_click")
-				var value = b.get_meta("value")
-				paint.call(value)
-				on_pick.call(value)
-		)
+		b.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
+		b.pressed.connect(on_pick.bind(option[1]))
 	return group
 
 
@@ -230,10 +203,6 @@ static func _volume(value: float, setter: Callable) -> HBoxContainer:
 
 
 static func _label(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
+	var l := FC.label(text, LABEL_FONT_SIZE)
 	l.custom_minimum_size.x = LABEL_WIDTH
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.add_theme_color_override("font_color", T.PANEL_INK)
-	l.add_theme_font_size_override("font_size", LABEL_FONT_SIZE)
 	return l

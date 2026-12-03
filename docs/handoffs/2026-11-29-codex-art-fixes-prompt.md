@@ -24,8 +24,8 @@ do not overwrite any hero or card file the game loads.
   and the hero is a company-printed robot body. Only the planet itself (Rust Town: its enemies,
   battle backgrounds, map and events) keeps the western-wasteland look.
 - **Card art no longer uses the desert.** Card backgrounds become a clean company setting.
-- **The hero is redrawn as a company robot that still dresses as a cowboy.** His memory copy
-  went wrong, so he believes he is a cowboy. He keeps his one orange eye, the cowboy hat with its
+- **The hero is redrawn as a company robot that still dresses as a cowboy.** Bill wore that
+  costume as the star of the company's westerns. He keeps his one orange eye, the cowboy hat with its
   star badge, the red scarf and the revolver, and loses the patches, rags and rust.
 - **Enemy intents go back to Codex's icon set from commit `30085e8`**, redrawn at 128 px. The
   block shield becomes a plain blue shield like Slay the Spire's.
@@ -83,8 +83,8 @@ The game now shows your 64 px set from commit `30085e8` (`git show 30085e8:<path
 
 ## B. Hero design options (pilot, previews only)
 
-Cowboy Bill is a company-printed worker body whose memory copy went wrong: he believes he is a
-cowboy. Redesign him so he reads as company tech first, cowboy second.
+Cowboy Bill is a company-built robot and a former western film star. When audiences lost interest,
+the company reassigned him to frontier combat. His cowboy clothes come from his film career.
 
 - **Body:** a mass-produced company robot from the same product line as the medical bot and the
   sales robot. Clean off-white and light-grey rounded plastic shell, round joints, one mint

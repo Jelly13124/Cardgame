@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- A round projected field. The cells compress towards the limb of the dome. -->
+  <defs>
+    <clipPath id="disc"><circle cx="64" cy="62" r="45"/></clipPath>
+  </defs>
+  <circle cx="64" cy="62" r="46.5" fill="#205d9e" fill-opacity=".57"/>
+  <g clip-path="url(#disc)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M29 43Q28 36 32 30Q39 24 47 21Q55 21 62 25Q61 33 62 41Q51 44 44 50Q35 47 29 43Z"
+          fill="#45c3ef" opacity=".56"/>
+    <path d="M62 25Q69 21 77 21Q86 24 92 31Q95 37 95 44Q87 45 79 50Q72 44 62 41Q61 33 62 25Z"
+          fill="#439cda" opacity=".36"/>
+    <path d="M29 43Q35 47 44 50Q42 60 44 69Q37 72 29 74Q23 69 20 65Q18 57 21 50Z"
+          fill="#56b8e8" opacity=".34"/>
+    <path d="M62 41Q72 44 79 50Q81 59 78 69Q70 75 61 79Q51 75 44 69Q42 60 44 50Q51 44 62 41Z"
+          fill="#358ed0" fill-opacity=".35" stroke="#8be3f0" stroke-width="2.8"/>
+    <g fill="none" stroke="#78d2ed" stroke-width="2.55">
+      <path d="M62 41Q61 33 62 25Q69 21 77 21Q86 24 92 31Q95 37 95 44Q87 45 79 50"/>
+      <path d="M62 25Q55 21 47 21Q39 24 32 30Q28 36 29 43Q35 47 44 50"/>
+      <path d="M29 43Q24 46 21 50Q18 57 20 65Q23 70 29 74Q37 72 44 69"/>
+      <path d="M95 44Q101 46 106 52Q109 58 107 65M102 70Q99 72 96 74Q87 70 78 69" opacity=".64"/>
+      <path d="M96 74Q97 81 92 89Q89 92 85 94M76 99Q68 98 61 94Q62 86 61 79" opacity=".49"/>
+      <path d="M61 94Q54 99 46 99Q37 96 31 89Q29 82 29 74" opacity=".68"/>
+    </g>
+    <path d="M47 21l-2-5M77 21l1-5M92 31l7-2M106 52l6-1M107 65l6 1M92 89l5 4M76 99l1 9M46 99l-2 7M31 89l-7 4M20 65l-5 1M21 50l-5-2M32 30l-6-2"
+          fill="none" stroke="#66c3e6" stroke-width="1.7" opacity=".68"/>
+    <path d="M31 35Q29 39 29 43Q35 47 44 50Q51 44 62 41"
+          fill="none" stroke="#c3f8f4" stroke-width="3.1"/>
+  </g>
+  <circle cx="64" cy="62" r="46.5" fill="none" stroke="#193e59" stroke-width="3.8"/>
+  <circle cx="64" cy="62" r="45.5" fill="none" stroke="#58bfe6" stroke-width="2.25"/>
+  <path d="M20.3 49.3A45.5 45.5 0 0 1 66.5 16.6"
+        fill="none" stroke="#b7f4f1" stroke-width="3.1" stroke-linecap="round"/>
+  <path d="M16 45.5A51 51 0 0 1 37 18.8"
+        fill="none" stroke="#78daf0" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="m42.8 45.7 1.9 2.8 3.6 1.7-3.1 1.7-1.9 4.1-1.1-4.4-3.1-1.8 3.4-1.2Z"
+        fill="#dbfffa"/>
+</svg>

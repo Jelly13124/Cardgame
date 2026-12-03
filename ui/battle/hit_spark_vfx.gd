@@ -1,15 +1,20 @@
 extends RefCounted
 
-## A one-shot comic impact star at the point of contact, drawn in the roster
-## style: a flat jagged star with a thick ink outline, a smaller accent star
-## inside and a few ink speed marks. It pops in, holds for a beat and fades,
-## all in about a quarter second. The kind of hit (a bullet, an area blast, an
-## electric discharge or an enemy's blow) picks the spike count and colours.
+## A one-shot effect pinned to the contact point. A shield catches every kind
+## of attack and Bill's laser adds its reflected sliver to the same burst.
 
 const KIND_SHOT := "shot"
 const KIND_BLAST := "blast"
 const KIND_SHOCK := "shock"
 const KIND_BLUNT := "blunt"
+const KIND_LASER := "laser_contact"
+const KIND_DEFLECTION := "laser_deflection"
+const KIND_BLOCK := "block"
+
+const BLOCK_SPARK = preload("uid://bkffolq4t8qds")  # res://ui/battle/block_spark.tscn
+const LASER_SHEET := preload("uid://cs02hojfrmxlk")  # res://battle_scene/assets/images/fx/gunshot/laser_sparks.png
+## Instant catch, longer split and travel, then two cooling cels.
+const LASER_CEL_SECONDS := [0.020, 0.033, 0.034, 0.032, 0.027]
 
 const INK := Color("#1f1610")
 const OUTLINE_WIDTH := 4.0
@@ -18,6 +23,29 @@ const BASE_RADIUS := 46.0
 const POP_SECONDS := 0.06
 const HOLD_SECONDS := 0.06
 const FADE_SECONDS := 0.14
+
+
+## The surface can change pose while the outer battle container is shaking.
+## RemoteTransform propagates the latter in the same transform update, including
+## tweens that run after _process. The effect retains its screen-space size.
+class SurfacePin extends RemoteTransform2D:
+	var actor: Node2D
+
+	func _process(_delta: float) -> void:
+		global_position = actor.get_hit_global_position()
+
+
+static func follow_surface(effect: Node2D, actor: Node2D, visual: Node2D) -> void:
+	if effect == null or not is_instance_valid(actor) or not is_instance_valid(visual):
+		return
+	var pin := SurfacePin.new()
+	pin.actor = actor
+	pin.update_rotation = false
+	pin.update_scale = false
+	visual.add_child(pin)
+	pin.global_position = effect.global_position
+	pin.remote_path = pin.get_path_to(effect)
+	effect.tree_exiting.connect(pin.queue_free, CONNECT_ONE_SHOT)
 
 ## Per kind: spike count, size multiplier, speed marks, star fill, accent fill.
 const KINDS := {
@@ -40,26 +68,34 @@ const KINDS := {
 }
 
 
-## Spawns the impact for `kind` at `world_pos`; `emphasis` scales it (heavy and
-## lethal hits land bigger stars). Unknown kinds fall back to a shot. Returns
-## the star node, whose parent layer is named CombatHitSpark_<kind>.
+## Returns the effect node. Its parent layer identifies the kind for overlapping hits.
 static func spawn(scene_root: Node, world_pos: Vector2, kind: String, emphasis := 1.0) -> Node2D:
 	if not is_instance_valid(scene_root) or scene_root.get_tree() == null:
 		return null
-	var resolved := kind if KINDS.has(kind) else KIND_SHOT
-	var settings: Dictionary = KINDS[resolved]
-	var radius := BASE_RADIUS * float(settings["size"]) * sqrt(maxf(emphasis, 0.1))
+	var shield_contact := kind == KIND_BLOCK or kind == KIND_DEFLECTION
+	var resolved := kind if shield_contact or kind == KIND_LASER or KINDS.has(kind) else KIND_SHOT
+	var size_scale := sqrt(maxf(emphasis, 0.1))
 
 	var layer := CanvasLayer.new()
 	layer.name = "CombatHitSpark_%s" % resolved
 	layer.layer = 50
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	scene_root.add_child(layer, true)  # readable names keep the kind when bursts overlap
+	if shield_contact:
+		return _add_block_spark(layer, world_pos, size_scale, resolved == KIND_DEFLECTION)
+	if resolved == KIND_LASER:
+		var laser := _add_laser_cels(layer, world_pos, size_scale, false)
+		laser.tree_exiting.connect(layer.queue_free, CONNECT_ONE_SHOT)
+		return laser
 
+	var settings: Dictionary = KINDS[resolved]
+	var radius := BASE_RADIUS * float(settings["size"]) * size_scale
 	var star := Node2D.new()
 	star.name = "Star"
 	star.position = world_pos
 	star.rotation = randf() * TAU
+	if Settings.reduce_flash:
+		star.modulate.a = 0.55
 	star.set_meta("radius", radius)
 	layer.add_child(star)
 	var spikes := int(settings["spikes"])
@@ -77,6 +113,51 @@ static func spawn(scene_root: Node, world_pos: Vector2, kind: String, emphasis :
 	# Game time, so a hitstop holds the star frozen with everything else.
 	scene_root.get_tree().create_timer(POP_SECONDS + HOLD_SECONDS + FADE_SECONDS + 0.05).timeout.connect(layer.queue_free)
 	return star
+
+
+static func _add_block_spark(layer: CanvasLayer, contact: Vector2, size_scale: float, deflected: bool) -> Node2D:
+	var burst := BLOCK_SPARK.instantiate() as Node2D
+	burst.position = contact
+	burst.scale = Vector2.ONE * size_scale
+	if Settings.reduce_flash:
+		burst.modulate.a = 0.55
+		burst.get_node("Flash").hide()
+	layer.add_child(burst)
+	var tail := 0.0
+	for emitter: GPUParticles2D in burst.get_children():
+		emitter.restart()
+		tail = maxf(tail, emitter.lifetime)
+	if deflected:
+		_add_laser_cels(burst, Vector2.ZERO, 1.0, true)
+	# A scene-bound clock also retires offscreen bursts when GPU simulation is culled.
+	var cleanup := burst.create_tween()
+	cleanup.tween_interval(tail + 0.05)
+	cleanup.tween_callback(layer.queue_free)
+	return burst
+
+
+static func _add_laser_cels(parent: Node, contact: Vector2, size_scale: float, deflected: bool) -> Sprite2D:
+	var spark := Sprite2D.new()
+	spark.name = "LaserSpark"
+	spark.texture = LASER_SHEET
+	spark.hframes = LASER_CEL_SECONDS.size()
+	spark.vframes = 2
+	var first := spark.hframes if deflected else 0
+	spark.frame = first
+	spark.position = contact
+	spark.scale = Vector2.ONE * size_scale
+	# Sparks peel back towards Bill, with a small variation along the surface.
+	spark.rotation = randf_range(-0.04, 0.04)
+	spark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if Settings.reduce_flash and not deflected:
+		spark.modulate.a = 0.55
+	parent.add_child(spark)
+	var tween := spark.create_tween()
+	for cel in LASER_CEL_SECONDS.size():
+		tween.tween_callback(spark.set_frame.bind(first + cel))
+		tween.tween_interval(LASER_CEL_SECONDS[cel])
+	tween.tween_callback(spark.queue_free)
+	return spark
 
 
 ## The star's points: outer tips of slightly uneven length between inner notches.

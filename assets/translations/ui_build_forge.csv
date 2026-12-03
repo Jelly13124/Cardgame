@@ -37,6 +37,6 @@ UI_FORGE_BULK_UNCOMMON,Uncommon,罕见
 UI_FORGE_BULK_RARE,Rare,稀有
 UI_FORGE_BULK_ALL,All Items,所有物品
 UI_FORGE_BULK_CONFIRM_TITLE,Bulk Dismantle,批量拆解
-UI_FORGE_BULK_CONFIRM,"Dismantle {n} items for {s} scrap?",将拆解 {n} 件装备，获得 {s} 废料？
+UI_FORGE_BULK_CONFIRM,"Dismantle {n} items for {s} materials?",将拆解 {n} 件装备，获得 {s} 材料？
 UI_FORGE_BULK_NONE,No items of this rarity to dismantle.,没有该品质的装备可拆解。
 UI_FORGE_DISMANTLE_DROP_HINT,"Drag a stash item here to dismantle it — or bulk-dismantle by rarity below.",把仓库装备拖到这里即可拆解 —— 或用下方按钮按品质批量拆解。

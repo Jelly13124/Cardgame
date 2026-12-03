@@ -1,0 +1,23 @@
+{
+  "contact": [222, 249], "plant": [286, 329],
+  "bones": [
+    {"name":"Base","pivot":[231,372]},
+    {"name":"Spine","parent":"Base","pivot":[240,275],"pins":[[236,200],[219,228],[215,256],[257,266],[293,274],[179,278]]},
+    {"name":"Hood","parent":"Spine","pivot":[267,157],"pins":[[269,81],[290,94],[245,112],[274,127],[243,146]]},
+    {"name":"TriggerArm","parent":"Spine","pivot":[289,172],"pins":[[291,174],[273,195],[255,211],[211,197],[191,180]]},
+    {"name":"Barrel","parent":"TriggerArm","pivot":[193,151],"pins":[[49,112],[45,144],[81,124],[81,151],[111,148],[130,128],[156,141],[175,145],[197,142]]},
+    {"name":"SupportArm","parent":"Spine","pivot":[176,211],"pins":[[160,209],[144,195],[126,187],[107,171]]},
+    {"name":"Scarf","parent":"Spine","pivot":[317,148],"pins":[[329,175],[339,199],[338,230],[338,248]]}
+  ],
+  "poses": {
+    "idle":{"Spine":[0,-1.3,-0.4],"Hood":0.9,"TriggerArm":0.5,"Barrel":-0.9,"SupportArm":0.6,"Scarf":-2.2},
+    "telegraph":{"Spine":[-4,6,-4],"Hood":8,"TriggerArm":3,"Barrel":3,"SupportArm":5,"Scarf":7},
+    "windup":{"Spine":[-4,5,-3],"Hood":6,"TriggerArm":3,"Barrel":3,"SupportArm":4,"Scarf":5},
+    "attack":{"Spine":[-2,-1,-3],"Hood":3,"TriggerArm":[-6,-2,1],"Barrel":[-6,0,-2],"SupportArm":4,"Scarf":-6},
+    "recoil":{"Spine":[8,0,5],"Hood":-7,"TriggerArm":[6,-2,3],"Barrel":[10,0,4],"SupportArm":-9,"Scarf":12},
+    "block":{"Spine":[1,5,3],"Hood":4,"TriggerArm":-5,"Barrel":-6,"SupportArm":-2,"Scarf":5},
+    "interrupt":{"Spine":[2,1,5],"Hood":6,"TriggerArm":-5,"Barrel":-11,"SupportArm":-5,"Scarf":10},
+    "hit":{"Spine":[2,2,3],"Hood":4,"TriggerArm":-2,"Barrel":2,"SupportArm":-4,"Scarf":7},
+    "blocked":{"Spine":1,"Hood":2,"Barrel":-3,"SupportArm":2}
+  }
+}

@@ -17,6 +17,8 @@ func _expect(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
+	var original_floor := RunManager.current_floor
+	RunManager.current_floor = 0
 	var original_backpack := RunManager.backpack.duplicate(true)
 	RunManager.backpack = [{"kind": "gold", "amount": 100}, {"kind": "gold", "amount": 64}]
 	RunManager.backpack.resize(RunManager.MAX_INVENTORY)
@@ -26,7 +28,20 @@ func _run() -> void:
 	for _i in range(3):
 		await get_tree().process_frame
 
-	_expect(window.custom_minimum_size.x <= 600.0, "character window is no wider than 600 px")
+	var vitals := window.find_child("EmployeeVitals", true, false) as Label
+	for floor_number in [0, 1]:
+		RunManager.current_floor = floor_number
+		window.refresh()
+		var expected := tr("UI_EQUIP_VITALS").format({"hp": RunManager.current_health,
+			"max": RunManager.max_health, "gold": RunManager.gold, "act": RunManager.current_act,
+			"floor": floor_number})
+		_expect(vitals != null and vitals.text == expected,
+			"employee vitals display the same floor number as the run bar")
+	await get_tree().process_frame
+	var equipment := window.find_child("EquipmentSection", true, false) as Control
+	var bag := window.find_child("BackpackSection", true, false) as Control
+	_expect(equipment != null and bag != null and equipment.get_global_rect().end.x <= bag.global_position.x,
+		"employee sheet and carried bag occupy adjacent sections")
 	_expect(
 		not _has_label_text(window, tr("UI_EQUIP_ACTIVE_SETS")),
 		"character window removes the active-set section"
@@ -40,15 +55,16 @@ func _run() -> void:
 	_expect(portrait != null, "character window exposes the cropped HeroPortrait")
 	if portrait:
 		_expect(
-			not _has_panel_ancestor_before(portrait, window),
-			"HeroPortrait has no inset black panel around it"
+			equipment.is_ancestor_of(portrait),
+			"HeroPortrait belongs to the equipment section"
 		)
 
 	var grid := window.find_child("BackpackGrid", true, false) as GridContainer
 	_expect(grid != null, "character window exposes BackpackGrid")
 	if grid:
-		_expect(grid.columns == 7, "backpack uses seven columns")
-		_expect(grid.get_child_count() == 21, "backpack renders three rows of seven cells")
+		_expect(grid.columns == 4, "backpack uses four columns")
+		_expect(grid.get_child_count() == ceili(float(RunManager.effective_backpack_size()) / 4) * 4,
+			"backpack displays all unlocked cells and pads only the last row")
 		_test_safe_resource_labels(grid)
 
 	var strip := window.find_child("RunAttributeStrip", true, false)
@@ -58,9 +74,22 @@ func _run() -> void:
 			_expect(_has_label_text(strip, tr("UI_EQUIP_ATTR_SHORT_" + attribute)),
 				"attribute %s has a visible localized label" % attribute)
 
+	_test_run_equipment_drops(window)
 	window.queue_free()
 	await get_tree().process_frame
+	var inspector := CHARACTER_WINDOW.new()
+	inspector.mode = inspector.MODE_BATTLE
+	add_child(inspector)
+	await get_tree().process_frame
+	var battle_cell := inspector.find_child("BackpackGrid", true, false).get_child(0)
+	_expect(battle_cell._get_drag_data(Vector2.ZERO) == null
+		and not battle_cell._can_drop_data(Vector2.ZERO, {"src": "slot", "slot": "head"})
+		and not battle_cell.click_handler.is_valid(),
+		"battle inspection permits neither dragging, dropping nor clicking to edit")
+	inspector.queue_free()
+	await get_tree().process_frame
 	RunManager.backpack = original_backpack
+	RunManager.current_floor = original_floor
 	if failures.is_empty():
 		print("[OK] Character window layout contract passed")
 		get_tree().quit(0)
@@ -69,10 +98,42 @@ func _run() -> void:
 	get_tree().quit(1)
 
 
+func _test_run_equipment_drops(window: Control) -> void:
+	var original_slot := RunManager.equipped_items.duplicate(true)
+	var hat := RunManager.make_equip_instance("base:gear_head_common", "common")
+	var selected := hat.duplicate(true)
+	selected["affixes"] = [{"stat": "strength", "value": 2}]
+	RunManager.backpack[0] = {"kind": "equip", "item": hat}
+	RunManager.backpack[1] = {"kind": "equip", "item": selected}
+	RunManager.equipped_items["head"] = {}
+	window.refresh()
+	var bag := window.find_child("BackpackGrid", true, false)
+	var target: Control = window._slot_cells.head
+	var payload: Dictionary = bag.get_child(1).drag_payload
+	_expect(target._can_drop_data(Vector2.ZERO, payload), "run equipment accepts its matching slot")
+	target._drop_data(Vector2.ZERO, payload)
+	_expect(RunManager.equipped_items.head == selected and RunManager.backpack[0].item == hat
+		and RunManager.backpack[1] == null, "equipping selects the dragged roll among duplicates")
+	var empty = bag.get_child(2)
+	payload = bag.get_child(0).drag_payload
+	_expect(empty._can_drop_data(Vector2.ZERO, payload), "an empty field backpack cell accepts carried gear")
+	empty._drop_data(Vector2.ZERO, payload)
+	_expect(RunManager.backpack[0] == null and RunManager.backpack[2].item == hat,
+		"field backpack movement uses the chosen destination")
+	for index in RunManager.effective_backpack_size():
+		RunManager.backpack[index] = {"kind": "gold", "amount": 10}
+	window.refresh()
+	target.click_handler.call(MOUSE_BUTTON_LEFT)
+	_expect(RunManager.equipped_items.head == selected and RunManager.free_cells() == 0,
+		"unequipping into a full run bag preserves the worn roll")
+	RunManager.equipped_items = original_slot
+	RunManager.recompute_attributes()
+
+
 func _test_safe_resource_labels(grid: GridContainer) -> void:
 	for index in range(2):
 		var cell := grid.get_child(index) as Control
-		_expect(cell.size == Vector2(64, 64), "safe currency cells retain their 64 px footprint")
+		_expect(cell.size == CHARACTER_WINDOW.GRID_CELL_SIZE, "safe currency cells retain their normal footprint")
 		var border := cell.get_node_or_null("SafeCellBorder") as Panel
 		_expect(border != null, "safe currency cells retain the survival-state marker")
 		if border == null:
@@ -117,13 +178,4 @@ func _has_label_text(root: Node, target: String) -> bool:
 	for child in root.find_children("*", "Label", true, false):
 		if (child as Label).text == target:
 			return true
-	return false
-
-
-func _has_panel_ancestor_before(node: Node, stop: Node) -> bool:
-	var parent := node.get_parent()
-	while parent != null and parent != stop:
-		if parent is PanelContainer:
-			return true
-		parent = parent.get_parent()
 	return false

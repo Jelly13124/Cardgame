@@ -2,6 +2,7 @@ extends Node
 
 const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/test_save_root.gd
 
+const FC = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
 const HOME_BASE = preload("uid://c6bvuu6kbx0pq")  # res://ui/base/home_base_scene.tscn
 const PLANET_SELECT = preload("uid://dhsgokhdn54ol")  # res://ui/base/planet_select.gd
 
@@ -92,11 +93,20 @@ func _test_shared_home_skin(home: Node) -> void:
 	var back := planet.find_child("PlanetBackButton", true, false) as Button
 	var seed_field := planet.find_child("SeedField", true, false) as LineEdit
 	_expect(depart != null and back != null and seed_field != null, "planet select keeps its launch controls")
-	for item in [[depart, "primary"], [back, "secondary"]]:
-		var button := item[0] as Button
+	for button in [depart, back]:
 		if button == null:
 			continue
-		_test_home_action_layers(button, str(item[1]))
+		var face := button.get_theme_stylebox("normal") as StyleBoxFlat
+		var hover := button.get_theme_stylebox("hover") as StyleBoxFlat
+		var pressed := button.get_theme_stylebox("pressed") as StyleBoxFlat
+		var disabled := button.get_theme_stylebox("disabled") as StyleBoxFlat
+		var ring := button.get_theme_stylebox("focus") as StyleBoxFlat  # bare-ok: Godot button theme state
+		_expect(face != null and face.bg_color == (FC.GOLD if button == depart else FC.MINT),
+			"the deployment order uses a gold launch key and a mint return key")
+		_expect(hover != null and pressed != null and disabled != null and face != null
+			and hover.bg_color != face.bg_color and pressed.bg_color != face.bg_color
+			and disabled.bg_color != face.bg_color and ring != null and not ring.draw_center,
+			"the key shows distinct hover, press, disabled and keyboard-focus states")
 	if seed_field != null:
 		_expect(
 			_uses_shared_skin(seed_field.get_theme_stylebox("normal")),
@@ -105,67 +115,12 @@ func _test_shared_home_skin(home: Node) -> void:
 	planet.call("close")
 
 
-func _test_home_action_layers(button: Button, role: String) -> void:
-	var visuals := button.get_node_or_null("ActionVisuals") as Control
-	_expect(visuals != null and visuals.get("role") == role,
-		"home %s uses the shared layered %s role" % [button.name, role])
-	if visuals == null:
-		return
-	var face := visuals.get_node_or_null("Face") as NinePatchRect
-	var shadow := visuals.get_node_or_null("Shadow") as NinePatchRect
-	var outline := visuals.get_node_or_null("Outline") as NinePatchRect
-	_expect(face != null and shadow != null and outline != null,
-		"home %s keeps face, shadow and feedback outline separate" % button.name)
-	if face == null or shadow == null or outline == null:
-		return
-	_expect(face.texture != null and _is_kit_file(face.texture, "button_%s_base.png" % role)
-		and shadow.texture == face.texture and outline.texture != null
-		and _is_kit_file(outline.texture, "button_%s_outline.png" % role),
-		"home %s resolves all artwork through the shared %s skin" % [button.name, role])
-	var was_disabled := button.disabled
-	var bounds := button.get_global_rect()
-	var tints: Array[Color] = []
-	button.disabled = false
-	button.button_up.emit()
-	button.mouse_exited.emit()
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		if state == "hover":
-			button.mouse_entered.emit()
-		elif state == "pressed":
-			button.button_down.emit()
-		elif state == "disabled":
-			button.disabled = true
-		visuals.call("sync_state", true)
-		_expect(visuals.get("feedback_state") == state,
-			"home %s supplies the shared %s visual state" % [button.name, state])
-		_expect(button.get_theme_stylebox(state) is StyleBoxEmpty,
-			"home %s leaves %s artwork to its independent layers" % [button.name, state])
-		_expect(not tints.has(face.modulate),
-			"home %s gives %s a distinct surface tint" % [button.name, state])
-		tints.append(face.modulate)
-		_expect(button.get_global_rect() == bounds and button.scale == Vector2.ONE,
-			"home %s preserves its input area throughout %s feedback" % [button.name, state])
-	button.disabled = was_disabled
-	button.button_up.emit()
-	button.mouse_exited.emit()
-	visuals.call("sync_state", true)
-
-
 func _uses_shared_skin(style: StyleBox) -> bool:
 	var texture_style := style as StyleBoxTexture
 	return (
 		texture_style != null and texture_style.texture != null
 		and (texture_style.texture.resource_path.begins_with("res://run_system/assets/images/ui/kit/")
 			or texture_style.texture.resource_path.begins_with("res://run_system/assets/images/ui/kit_ship/"))
-	)
-
-
-## The shared kit file in either skin: the wasteland kit (ui/kit/) or, on the ship
-## base, its ship twin (ui/kit_ship/, 2026-11-27).
-func _is_kit_file(texture: Texture2D, file_name: String) -> bool:
-	return texture != null and (
-		texture.resource_path.ends_with("/kit/" + file_name)
-		or texture.resource_path.ends_with("/kit_ship/" + file_name)
 	)
 
 
@@ -445,9 +400,9 @@ func _test_accepted_building_surfaces(home: Node) -> void:
 			for price_button in price_buttons:
 				_expect(
 					price_button.text.is_empty()
-					and str(price_button.get_meta("currency_order", "")) == "amount_first"
+					and str(price_button.get_meta("currency_order", "")) == "icon_first"
 					and price_button.find_child("CenteredCurrencyContent", false, false) != null,
-					"market price plaque is amount-first, centered, and has no Buy verb"
+					"market price plaque is icon-first, centered, and has no Buy verb"
 				)
 			if not tool_cards.is_empty() and not equipment_cards.is_empty():
 				var first_tool := tool_cards[0] as PanelContainer
@@ -485,6 +440,7 @@ func _test_accepted_building_surfaces(home: Node) -> void:
 					not bool(Tooltip.get("_visible")),
 					"market equipment exit hides only its own tooltip"
 				)
+			await _test_market_exchange(overlay)
 		else:
 			# The bridge job board (the retired Outpost's bounty shelf): bounties only.
 			_expect(overlay.find_child("JobBoardBountyPanel", true, false) != null, "the job board shows the bounty shelf")
@@ -494,10 +450,80 @@ func _test_accepted_building_surfaces(home: Node) -> void:
 				overlay.find_children("JobBoardPoster_*", "PanelContainer", true, false).size() == 3,
 				"the job board renders the three free bounty posters in one row"
 			)
+			await _test_bounty_actions(overlay)
 
 		if is_instance_valid(overlay):
 			overlay.queue_free()
 		await _frames(2)
+
+
+func _test_bounty_actions(overlay: Node) -> void:
+	var previous := MetaProgress.active_bounties.duplicate(true)
+	var older_id := "base:open_fire"
+	var goal := int(MetaProgress.get_bounty_data(older_id)["objective"]["count"])
+	MetaProgress.active_bounties = [{"id": older_id, "progress": 2}]
+	MetaProgress.bounties_changed.emit()
+	var held := overlay.find_child("HeldContract_open_fire", true, false)
+	var bar := held.find_child("BountyProgress", true, false) as ProgressBar if held != null else null
+	_expect(bar != null and bar.value == 2 and bar.max_value == goal, "older contracts keep their live progress")
+	var balance := MetaProgress.caps
+	var first := overlay.find_child("TakeBounty_war_profiteer", true, false) as Button
+	first.grab_focus()
+	first.pressed.emit()
+	var taken := overlay.find_child("TakeBounty_war_profiteer", true, false) as Button
+	_expect(MetaProgress.caps == balance and taken.disabled and MetaProgress.is_bounty_active("base:war_profiteer"),
+		"a free accept updates the actual contract and disables its poster")
+	(overlay.find_child("TakeBounty_elite_purge", true, false) as Button).pressed.emit()
+	var waiting := overlay.find_child("TakeBounty_scavenger_haul", true, false) as Button
+	_expect(waiting.disabled and overlay.find_children("HeldContract_*", "VBoxContainer", true, false).size() == 3,
+		"a full board keeps all three active records and blocks further accepts")
+	MetaProgress.bounty_progress_add("play_attack_cards", goal - 2)
+	waiting = overlay.find_child("TakeBounty_scavenger_haul", true, false) as Button
+	_expect(not waiting.disabled and overlay.find_child("HeldContract_open_fire", true, false) == null,
+		"automatic settlement frees a slot and re-enables the available poster immediately")
+	MetaProgress.active_bounties = previous
+	MetaProgress.bounties_changed.emit()
+	# Settlement plays the bridge's payout cue. Let the audio thread release
+	# its playback before this short headless scene closes.
+	for player in AudioManager.get_children():
+		if player is AudioStreamPlayer and player.playing and player.stream.resource_path.ends_with("/reward.wav"):
+			await player.finished
+
+
+## An exchange can buy several economy-defined lots. Spending the last Caps
+## disables every other offer, and a currency credit enables them again.
+func _test_market_exchange(overlay: Node) -> void:
+	var exchange := overlay.find_child("MarketConversion_caps_to_scrap", true, false)
+	var input := exchange.find_child("ExchangeInput", true, false) as SpinBox
+	var button := _exchange_button(exchange)
+	_expect(input != null and button != null, "exchange exposes its editable source amount and convert button")
+	if input == null or button == null:
+		return
+	var market = overlay.get_child(0)
+	var rate: Dictionary = market.MARKET.conversion("caps_to_scrap")
+	var scrap_before := MetaProgress.scrap
+	MetaProgress.caps = int(rate.chunk) * 2
+	MetaProgress.caps_changed.emit(MetaProgress.caps)
+	await _frames(2)
+	input.value = input.max_value
+	await _frames(2)
+	button.pressed.emit()
+	await _frames(3)
+	_expect(MetaProgress.caps == 0 and MetaProgress.scrap == scrap_before + int(rate.out) * 2,
+		"two whole lots settle at the displayed conversion rate")
+	var shelf := overlay.find_child("MarketToolShelf", true, false)
+	var offers := _concept_price_buttons(shelf)
+	_expect(offers.all(func(offer: Button): return offer.disabled), "spending the last Caps disables shelf purchases")
+	MetaProgress.add_caps(int(market.MARKET.tool_price()))
+	await _frames(2)
+	_expect(offers.all(func(offer: Button): return not offer.disabled), "credit enables newly affordable shelf purchases")
+
+
+func _exchange_button(panel: Node) -> Button:
+	for child in panel.find_children("*", "Button", true, false):
+		if child.text == tr("UI_MARKET_CONVERT_DO"):
+			return child
+	return null
 
 
 func _test_popover_does_not_reflow_services(home: Node) -> void:

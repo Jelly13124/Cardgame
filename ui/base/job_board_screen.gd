@@ -1,313 +1,308 @@
-## The bridge job board (悬赏任务), opened by clicking the board on the bridge.
-## It was the Outpost building's screen until 2026-11-28; the Outpost is gone, so
-## the board is always open and shows only today's bounty shelf: one charcoal
-## wanted-poster card per contract (poster art + title + objective + reward icons
-## + the 免费承接 button). Taking is FREE (MetaProgress.take_bounty). Held
-## contracts and their progress show on the bridge board itself, not here. The
-## Outpost's upgrades now live in the ship rooms (ui/common/ship_upgrade_row.gd).
-##
-## Every lightline PNG lookup falls back to a programmatic StyleBox / spacer so
-## a missing Codex asset never crashes (warn-free placeholder rule).
-## NO class_name (project convention) — instantiate via the base preload below.
+## The bridge's work orders. Today's contracts retain their own illustrations;
+## the monitor beside them follows every held contract, including older orders.
 extends "res://ui/base/building_screen_base.gd"
 
-
+const HUD = preload("uid://bce7d8t1gx9nr")  # res://ui/common/theme/bureau_hud.gd
 const MODEL_ID = preload("uid://ddtqasxna3kbq")  # res://core/content/model_id.gd
 
-## Poster-card fixed width; the shelf centres the cards in the room.
-const POSTER_CARD_WIDTH := 300.0
-## Poster art height inside the card.
-const POSTER_ART_HEIGHT := 200.0
-const SHELF_GAP := 28
+var _shelf: HBoxContainer
+var _held: VBoxContainer
+var _occupied: Label
+var _back: Button
+var _take_buttons: Array[Control] = []
 
 
-## Fill the content area. Called once by the base `_build()`; rebuilt wholesale
-## by `_rebuild_content()` when bounties change so taken-states stay live.
-func _build_content(container: VBoxContainer) -> void:
-	# Roll today's shelf BEFORE connecting bounties_changed so a stale-date
-	# reroll can't re-enter the rebuild mid-populate (booting straight into the
-	# board after midnight).
+func _build() -> void:
 	MetaProgress.refresh_bounty_shelf_if_stale()
-	# Taking a contract flips its poster button to 已承接 (and may grey the rest
-	# at 3/3 held); settling one frees a board slot — both arrive here.
+	_add_scene_background()
+	var veil := ColorRect.new()
+	veil.color = Color(HUD.INK, 0.43)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(veil)
+
+	var shell := PanelContainer.new()
+	shell.name = "JobBoardBountyPanel"
+	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shell.offset_left = 66
+	shell.offset_right = -66
+	shell.offset_top = S.BAR_HEIGHT + 43
+	shell.offset_bottom = -58
+	shell.add_theme_stylebox_override("panel", FC.shell(false, Color.WHITE, 30))
+	add_child(shell)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 18)
+	shell.add_child(body)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 18)
+	body.add_child(header)
+	var title := FC.heading(tr("UI_SHIP_BOARD_TITLE"), 43)
+	title.get_child(0).name = "BuildingTopBarTitle"
+	header.add_child(title)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(spacer)
+	_back = FC.key("←  " + tr("UI_PLANET_BACK"), FC.MINT, 23)
+	_back.name = "BuildingCloseButton"
+	_back.custom_minimum_size = Vector2(250, 60)
+	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_back.pressed.connect(_on_close_pressed)
+	header.add_child(_back)
+	body.add_child(FC.rule())
+
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 28)
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(columns)
+	var offers := VBoxContainer.new()
+	offers.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	offers.size_flags_stretch_ratio = 2.85
+	offers.add_theme_constant_override("separation", 12)
+	columns.add_child(offers)
+	offers.add_child(FC.label(tr("UI_DISPATCH_DAILY"), 34))
+	_shelf = HBoxContainer.new()
+	_shelf.name = "JobBoardBountyShelf"
+	_shelf.add_theme_constant_override("separation", 14)
+	_shelf.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	offers.add_child(_shelf)
+	_add_active_monitor(columns)
+
 	MetaProgress.bounties_changed.connect(_rebuild_content)
-	_populate(container)
+	_rebuild_content()
+	_first_action().grab_focus()
 
 
-## Tear down and repaint the content VBox from scratch.
+func _add_active_monitor(parent: Container) -> void:
+	var glass := PanelContainer.new()
+	glass.name = "ActiveContractMonitor"
+	glass.custom_minimum_size.x = 375
+	glass.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var frame := HUD.box(HUD.NAVY, 18, HUD.INK, 3)
+	frame.set_content_margin_all(23)
+	glass.add_theme_stylebox_override("panel", frame)
+	parent.add_child(glass)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 13)
+	glass.add_child(column)
+	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override("separation", 10)
+	column.add_child(heading)
+	var title := FC.label(tr("UI_DISPATCH_HELD"), 28, HUD.CREAM)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.add_child(title)
+	_occupied = FC.label("", 27, HUD.MINT)
+	_occupied.name = "HeldCount"
+	heading.add_child(_occupied)
+	column.add_child(FC.rule(Color("#617087")))
+	var scroll := ScrollContainer.new()
+	scroll.name = "ActiveContractScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(scroll)
+	_held = VBoxContainer.new()
+	_held.name = "ActiveContractList"
+	_held.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_held.add_theme_constant_override("separation", 15)
+	scroll.add_child(_held)
+	column.add_child(FC.rule(Color("#617087")))
+	var policy := FC.label(tr("UI_DISPATCH_AUTOPAY"), 20, HUD.MUTED)
+	policy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(policy)
+
+
 func _rebuild_content() -> void:
-	if not is_instance_valid(_content_box):
-		return
-	for child in _content_box.get_children():
-		child.queue_free()
-	_populate(_content_box)
-
-
-func _populate(container: VBoxContainer) -> void:
-	var bounties := _lightline_section(tr("UI_OUTPOST_SECT_BOUNTIES"), "icon_poster")
-	bounties.name = "JobBoardBountyPanel"
-	bounties.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	container.add_child(bounties)
-	_fill_bounty_section(bounties.get_meta("body") as VBoxContainer)
-
-
-# --- Bounty shelf (free take) ------------------------------------------------
-
-
-## The poster shelf: one parchment wanted-poster card per shelf contract.
-## Taken contracts stay on the shelf greyed (已承接); at 3/3 held every open
-## button disables with the 悬赏已满 tooltip. Held contracts + progress live on
-## the bridge board, not here.
-func _fill_bounty_section(body: VBoxContainer) -> void:
-	if MetaProgress.bounty_shelf.is_empty():
-		body.add_child(_body_label(tr("UI_OUTPOST_BOUNTY_EMPTY"), true))
-		return
-
-	var shelf := HBoxContainer.new()
-	shelf.name = "JobBoardBountyShelf"
-	shelf.add_theme_constant_override("separation", SHELF_GAP)
-	shelf.alignment = BoxContainer.ALIGNMENT_CENTER
-	shelf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(shelf)
+	var focused := get_viewport().gui_get_focus_owner()
+	var moved_action := focused != null and _shelf.is_ancestor_of(focused)
+	for list in [_shelf, _held]:
+		for child in list.get_children():
+			list.remove_child(child)
+			child.queue_free()
+	_take_buttons.clear()
 	for id in MetaProgress.bounty_shelf:
-		shelf.add_child(_build_poster_card(str(id)))
-
-
-## One wanted-poster card: card_poster frame, poster-art placeholder (named node
-## per contract so Codex per-bounty art drops in later), translated title,
-## objective line, REAL reward icon row, and the orange 免费承接 button.
-func _build_poster_card(bounty_id: String) -> Control:
-	var data: Dictionary = MetaProgress.get_bounty_data(bounty_id)
-	var title := Settings.t("BOUNTY_%s_TITLE" % MODEL_ID.key_entry(bounty_id), str(data.get("title", bounty_id)))
-	var objective_v = data.get("objective", {})
-	var objective: Dictionary = objective_v if typeof(objective_v) == TYPE_DICTIONARY else {}
-	var reward_v = data.get("reward", {})
-	var reward: Dictionary = reward_v if typeof(reward_v) == TYPE_DICTIONARY else {}
-
-	var card := PanelContainer.new()
-	card.name = "JobBoardPoster_%s" % MODEL_ID.key_entry(bounty_id)
-	card.custom_minimum_size = Vector2(POSTER_CARD_WIDTH, 0)
-	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	# poster_frame_blank = the CLEAN 9-slice parchment frame (2026-07-08 Codex
-	# delivery). Its predecessor card_poster was a pre-composed poster whose
-	# baked art frame + button plate ghosted behind the real children — never
-	# use that one as a stylebox.
-	card.add_theme_stylebox_override(
-		"panel", T.lightline_box("poster_frame_blank", _poster_fallback_style(), 30)
-	)
-	var m := MarginContainer.new()
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		m.add_theme_constant_override(side, 12)
-	card.add_child(m)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	m.add_child(col)
-
-	# Poster art — the per-contract Codex illustration (2026-07-08 delivery);
-	# a named node with the inset+icon placeholder while an id's art is absent.
-	var art := PanelContainer.new()
-	art.name = "PosterArt_%s" % MODEL_ID.key_entry(bounty_id)
-	art.custom_minimum_size = Vector2(0, POSTER_ART_HEIGHT)
-	var art_path := "res://run_system/assets/images/ui/bounty_posters/poster_art_%s.png" % MODEL_ID.key_entry(bounty_id)
-	var art_tex: Texture2D = null
-	if ResourceLoader.exists(art_path):
-		art_tex = load(art_path) as Texture2D
-	if art_tex != null:
-		var pic := TextureRect.new()
-		pic.texture = art_tex
-		pic.custom_minimum_size = Vector2(0, POSTER_ART_HEIGHT)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		art.add_child(pic)
+		var data := MetaProgress.get_bounty_data(str(id))
+		if not data.is_empty():
+			_shelf.add_child(_build_poster_card(str(id), data))
+	if _shelf.get_child_count() == 0:
+		var empty := FC.label(tr("UI_OUTPOST_BOUNTY_EMPTY"), 28, FC.SOFT)
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_shelf.add_child(empty)
 	else:
-		art.add_theme_stylebox_override("panel", T.ll_inset())
-		var art_center := CenterContainer.new()
-		art_center.set_anchors_preset(Control.PRESET_FULL_RECT)
-		art.add_child(art_center)
-		art_center.add_child(_ll_icon("icon_poster", 84))
+		# Each daily slot keeps its width as completed contracts leave the shelf.
+		for unused in range(_shelf.get_child_count(), MetaProgress.BOUNTY_SHELF_SIZE):
+			var space := Control.new()
+			space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			space.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_shelf.add_child(space)
+	for entry in MetaProgress.active_bounties:
+		if entry is Dictionary:
+			_add_held_contract(entry)
+	_occupied.text = "%d / %d" % [MetaProgress.active_bounties.size(), MetaProgress.MAX_ACTIVE_BOUNTIES]
+	if _held.get_child_count() == 0:
+		var hint := FC.label(tr("UI_DISPATCH_HELD_EMPTY"), 23, HUD.MUTED)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_held.add_child(hint)
+	var controls: Array[Control] = [_back]
+	controls.append_array(_take_buttons)
+	FC.focus_loop(controls)
+	for button in _take_buttons:
+		button.focus_neighbor_top = button.get_path_to(_back)
+	if moved_action:
+		_first_action().grab_focus()
+
+
+func _first_action() -> Control:
+	return _take_buttons[0] if not _take_buttons.is_empty() else _back
+
+
+func _build_poster_card(id: String, data: Dictionary) -> PanelContainer:
+	var token := MODEL_ID.key_entry(id)
+	var card := PanelContainer.new()
+	card.name = "JobBoardPoster_%s" % token
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", FC.shell(true, Color.WHITE, 14))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 11)
+	card.add_child(col)
+	var hard := str(data.get("tier", "")) == "hard"
+	var art := Panel.new()
+	art.name = "PosterArt_%s" % token
+	art.custom_minimum_size.y = 212
+	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art.clip_contents = true
+	var art_ink := Color("#e4bd83") if hard else Color("#b3d3c9")
+	art.add_theme_stylebox_override("panel", FC.plate(art_ink, 11, 2, 0))
 	col.add_child(art)
-
-	# The poster frame is charcoal (2026-11 redraw), so its copy is cream.
-	var name_lbl := Label.new()
-	name_lbl.text = title
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_lbl.add_theme_font_size_override("font_size", 17)
-	name_lbl.add_theme_color_override("font_color", T.UI_V2_CREAM)
-	col.add_child(name_lbl)
-
-	var obj_lbl := Label.new()
-	obj_lbl.text = _bounty_objective_text(objective)
-	obj_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	obj_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	obj_lbl.add_theme_font_size_override("font_size", 14)
-	obj_lbl.add_theme_color_override("font_color", Color("#c9b894"))
-	col.add_child(obj_lbl)
-
-	col.add_child(_build_reward_row(reward))
-	col.add_child(_build_take_button(bounty_id))
+	var art_path := "res://run_system/assets/images/ui/bounty_posters/poster_art_%s.png" % token
+	if ResourceLoader.exists(art_path):
+		var pic := HUD.icon(load(art_path), Vector2.ZERO)
+		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pic.offset_top = 32
+		pic.offset_bottom = -5
+		pic.offset_left = 7
+		pic.offset_right = -7
+		art.add_child(pic)
+	var tier := PanelContainer.new()
+	tier.position = Vector2(10, 10)
+	var tier_style := HUD.box(HUD.INK, 6)
+	tier_style.content_margin_left = 11
+	tier_style.content_margin_right = 11
+	tier.add_theme_stylebox_override("panel", tier_style)
+	tier.add_child(FC.label(tr("UI_DISPATCH_HARD") if hard else tr("UI_DISPATCH_STANDARD"), 18, HUD.CREAM))
+	art.add_child(tier)
+	var title := FC.label(_bounty_title(id, data), 31)
+	title.name = "PosterTitle"
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(title)
+	var objective := FC.label(_objective(data.get("objective", {})), 23, FC.SOFT)
+	objective.name = "PosterObjective"
+	objective.custom_minimum_size.y = 74
+	objective.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(objective)
+	col.add_child(FC.rule(Color("#b5aaab")))
+	col.add_child(FC.label(tr("UI_DISPATCH_PAYOUT"), 18, FC.SOFT))
+	col.add_child(_reward_row(data.get("reward", {})))
+	var take := FC.key(tr("UI_OUTPOST_BOUNTY_TAKE"), FC.GOLD, 24)
+	take.name = "TakeBounty_%s" % token
+	take.custom_minimum_size.y = 61
+	take.disabled = MetaProgress.is_bounty_active(id) or MetaProgress.active_bounties.size() >= MetaProgress.MAX_ACTIVE_BOUNTIES
+	if MetaProgress.is_bounty_active(id):
+		take.text = "✓  " + tr("UI_OUTPOST_BOUNTY_TAKEN")
+	elif take.disabled:
+		take.text = tr("UI_DISPATCH_FULL")
+		Tooltip.bind_hover(take, tr("UI_OUTPOST_BOUNTY_FULL"))
+	else:
+		take.pressed.connect(_take_bounty.bind(id))
+		_take_buttons.append(take)
+	col.add_child(take)
 	return card
 
 
-## The concept's reward strip: real currency icons (icon_caps / icon_scrap) with
-## amounts, plus icon_armor + tier letter for an equipment reward.
-func _build_reward_row(reward: Dictionary) -> Control:
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 10)
-	for cur in ["caps", "scrap"]:
-		var amt := int(reward.get(cur, 0))
-		if amt <= 0:
+func _add_held_contract(entry: Dictionary) -> void:
+	var id := str(entry.get("id", ""))
+	var data := MetaProgress.get_bounty_data(id)
+	if data.is_empty():
+		return
+	if _held.get_child_count() > 0:
+		_held.add_child(FC.rule(Color("#4a576e")))
+	var record := VBoxContainer.new()
+	record.name = "HeldContract_%s" % MODEL_ID.key_entry(id)
+	record.add_theme_constant_override("separation", 5)
+	_held.add_child(record)
+	var title := FC.label(_bounty_title(id, data), 26, HUD.CREAM)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	record.add_child(title)
+	var objective: Dictionary = data.get("objective", {})
+	var description := FC.label(_objective(objective), 19, HUD.MUTED)
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	record.add_child(description)
+	var progress := HBoxContainer.new()
+	progress.add_theme_constant_override("separation", 12)
+	record.add_child(progress)
+	var target := maxi(1, int(objective.get("count", 1)))
+	var amount := clampi(int(entry.get("progress", 0)), 0, target)
+	var bar := ProgressBar.new()
+	bar.name = "BountyProgress"
+	bar.max_value = target
+	bar.value = amount
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 12
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_stylebox_override("background", HUD.box(Color("#4b5871"), 6))
+	bar.add_theme_stylebox_override("fill", HUD.box(HUD.MINT, 6))
+	progress.add_child(bar)
+	progress.add_child(FC.label("%d / %d" % [amount, target], 20, HUD.MINT))
+	record.add_child(_reward_row(data.get("reward", {}), true))
+
+
+func _reward_row(reward: Dictionary, compact := false) -> Control:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 12)
+	row.add_theme_constant_override("v_separation", 3)
+	var ink := HUD.CREAM if compact else FC.INK
+	var icon_px := 26 if compact else 36
+	var label_px := 18 if compact else 24
+	for currency in ["caps", "scrap"]:
+		var amount := int(reward.get(currency, 0))
+		if currency == "scrap":
+			amount += int(reward.get("core", 0))
+		if amount == 0:
 			continue
-		var chip := HBoxContainer.new()
-		chip.add_theme_constant_override("separation", 3)
-		chip.add_child(_ll_icon("icon_%s" % cur, 26))
-		var amt_lbl := Label.new()
-		amt_lbl.text = str(amt)
-		amt_lbl.add_theme_font_size_override("font_size", 16)
-		amt_lbl.add_theme_color_override("font_color", T.UI_V2_CREAM)
-		chip.add_child(amt_lbl)
-		row.add_child(chip)
-	var equip_tier := str(reward.get("equipment", ""))
-	if equip_tier != "":
-		var echip := HBoxContainer.new()
-		echip.add_theme_constant_override("separation", 3)
-		echip.add_child(_ll_icon("icon_armor", 26))
-		var tier_lbl := Label.new()
-		tier_lbl.text = equip_tier.substr(0, 1).to_upper()
-		Tooltip.bind_hover(tier_lbl, Settings.t("UI_BOUNTY_REWARD_EQUIP", "Equipment ({t})").format(
-			{"t": equip_tier}
-		))
-		tier_lbl.add_theme_font_size_override("font_size", 16)
-		tier_lbl.add_theme_color_override("font_color", Color("#9ec8e8"))
-		echip.add_child(tier_lbl)
-		row.add_child(echip)
+		var item := HBoxContainer.new()
+		item.add_theme_constant_override("separation", 4)
+		item.add_child(HUD.icon(HUD.symbol(currency), Vector2.ONE * icon_px))
+		var words := tr("UI_SHIP_CURRENCY_%s" % currency.to_upper())
+		item.add_child(FC.label("%d %s" % [amount, words], label_px, ink))
+		row.add_child(item)
+	var tier := str(reward.get("equipment", ""))
+	if not tier.is_empty():
+		var tier_name := Settings.t("UI_MARKET_RARITY_%s" % tier.to_upper(), tier)
+		var equipment := tr("UI_BOUNTY_REWARD_EQUIP").format({"t": tier_name})
+		row.add_child(FC.label(equipment, label_px, ink))
 	return row
 
 
-## The poster's action button. State matrix (in order):
-##   held already          → disabled 已承接
-##   board full (3/3 held) → disabled + 悬赏已满 tooltip
-##   otherwise             → live orange 免费承接 → MetaProgress.take_bounty.
-func _build_take_button(bounty_id: String) -> Button:
-	var btn := _orange_button(tr("UI_OUTPOST_BOUNTY_TAKE"))
-	T.apply_concept_price_button(btn, "orange")
-	btn.custom_minimum_size = Vector2(199, 65)
-	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	btn.add_theme_font_size_override("font_size", 20)
-	btn.add_theme_color_override("font_color", Color(0.98, 0.91, 0.72))
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.84))
-	btn.add_theme_color_override("font_pressed_color", Color(0.90, 0.82, 0.64))
-	btn.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.02, 0.9))
-	btn.add_theme_constant_override("outline_size", 1)
-	if MetaProgress.is_bounty_active(bounty_id):
-		btn.text = tr("UI_OUTPOST_BOUNTY_TAKEN")
-		btn.disabled = true
-	elif MetaProgress.active_bounties.size() >= MetaProgress.MAX_ACTIVE_BOUNTIES:
-		btn.disabled = true
-		Tooltip.bind_hover(btn, tr("UI_OUTPOST_BOUNTY_FULL"))
-	else:
-		btn.pressed.connect(_on_take_bounty.bind(bounty_id))
-	return btn
+func _bounty_title(id: String, data: Dictionary) -> String:
+	return Settings.t("BOUNTY_%s_TITLE" % MODEL_ID.key_entry(id), str(data.get("title", id)))
 
 
-func _on_take_bounty(bounty_id: String) -> void:
-	if not MetaProgress.take_bounty(bounty_id):
-		# Guards raced (e.g. board filled from another path) — no state change
-		# means no rebuild fires, so just signal the miss.
-		AudioManager.play_sfx("error")
-		return
-	AudioManager.play_sfx("purchase")
-	# bounties_changed → _rebuild_content flips this poster to 已承接; the bridge
-	# board gains its progress row through the same signal.
+func _objective(data: Dictionary) -> String:
+	var kind := str(data.get("type", ""))
+	var count := int(data.get("count", 1))
+	return Settings.t("UI_BOUNTY_OBJ_%s" % kind.to_upper(), "%s × %d" % [kind, count]).format({"n": count})
 
 
-## Human-readable objective line ("Play {n} attack cards"). Keys are the shared
-## UI_BOUNTY_OBJ_* set (they live in ui_build_market.csv; tr()/Settings.t works
-## globally), with a raw "type × n" fallback for an unmapped future type.
-func _bounty_objective_text(objective: Dictionary) -> String:
-	var type := str(objective.get("type", ""))
-	var count := int(objective.get("count", 1))
-	var text := Settings.t("UI_BOUNTY_OBJ_%s" % type.to_upper(), "%s × %d" % [type, count])
-	return text.format({"n": count})
+func _take_bounty(id: String) -> void:
+	AudioManager.play_sfx("purchase" if MetaProgress.take_bounty(id) else "error")
 
 
-# --- Small UI helpers --------------------------------------------------------
-
-
-## A lightline-framed titled section: ll_section panel + a header row (small
-## lightline icon + gold title) over a content VBox stored on the "body" meta.
-func _lightline_section(title: String, icon_name: String) -> PanelContainer:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", T.ll_section())
-
-	var margin := MarginContainer.new()
-	for side in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(side, TOK_MARGIN_OUTER)
-	panel.add_child(margin)
-
-	var body := VBoxContainer.new()
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", TOK_ROW_SEP)
-	margin.add_child(body)
-
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 8)
-	body.add_child(header)
-	header.add_child(_ll_icon(icon_name, 28))
-	var lbl := Label.new()
-	lbl.text = title
-	_style_label(lbl, TOK_FONT_SECTION, T.panel_header(), 2)
-	header.add_child(lbl)
-
-	panel.set_meta("body", body)
-	return panel
-
-
-## An orange lightline primary button (concept's main action button).
-func _orange_button(text: String) -> Button:
-	var btn := Button.new()
-	btn.text = text
-	btn.custom_minimum_size = Vector2(0, 40)
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 16)
-	btn.add_theme_color_override("font_color", Color(0.16, 0.10, 0.04))
-	btn.add_theme_color_override("font_hover_color", Color(0.20, 0.13, 0.05))
-	btn.add_theme_color_override("font_pressed_color", Color(0.12, 0.08, 0.03))
-	# Disabled = clearly darker plate + light text (dark-on-dim was unreadable).
-	btn.add_theme_color_override("font_disabled_color", Color(0.88, 0.82, 0.68, 0.95))
-	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.92, 0.72, 0.35))
-	btn.add_theme_constant_override("outline_size", 1)
-	btn.add_theme_stylebox_override("normal", T.ll_button("normal"))
-	btn.add_theme_stylebox_override("hover", T.ll_button("hover"))
-	btn.add_theme_stylebox_override("pressed", T.ll_button("pressed"))
-	var disabled_box := T.ll_button("normal")
-	if disabled_box is StyleBoxTexture:
-		(disabled_box as StyleBoxTexture).modulate_color = Color(0.42, 0.42, 0.42)
-	btn.add_theme_stylebox_override("disabled", disabled_box)
-	return btn
-
-
-## A lightline PNG as a fixed-size TextureRect, or an equal-size empty spacer
-## when the art is undelivered (warn-free placeholder).
-func _ll_icon(icon_name: String, px: float) -> Control:
-	var tex := T.lightline_tex(icon_name)
-	if tex == null:
-		var spacer := Control.new()
-		spacer.custom_minimum_size = Vector2(px, px)
-		return spacer
-	var rect := TextureRect.new()
-	rect.texture = tex
-	rect.custom_minimum_size = Vector2(px, px)
-	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return rect
-
-
-## Shared soft panel used by the poster card fallback.
-func _poster_fallback_style() -> StyleBox:
-	return T.kit_box("panel_soft_9slice")
+func _close() -> void:
+	if get_parent() is CanvasLayer and get_parent().get_parent() != null:
+		var board := get_parent().get_parent().find_child("JobBoard", true, false) as Control
+		if is_instance_valid(board) and board.is_visible_in_tree():
+			board.grab_focus()
+	super._close()

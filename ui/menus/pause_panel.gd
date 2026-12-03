@@ -9,6 +9,7 @@
 extends Control
 
 const T = preload("uid://dfcqloc58bvde")  # res://ui/common/theme/wasteland_theme.gd
+const FC = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
 const SETTINGS_PANEL = preload("uid://ledls51ku43w")  # res://ui/menus/settings_panel.gd
 const RULES_PANEL = preload("uid://35njcmwpab3t")  # res://ui/menus/rules_panel.gd
 const HOME_BASE_PATH := "uid://c6bvuu6kbx0pq"  # res://ui/base/home_base_scene.tscn
@@ -19,6 +20,9 @@ var on_resume: Callable = Callable()
 var show_abandon: bool = true
 
 var _body: VBoxContainer  # swapped between the menu, settings, and confirm views
+var _shell: PanelContainer
+var _at_menu := true
+var _return_focus: Control
 
 
 ## Convenience opener: drop the panel on a fresh high CanvasLayer under `host`. No-op if
@@ -33,6 +37,7 @@ static func open(host: Node, abandon: bool, on_resume: Callable = Callable()) ->
 	var panel = load("uid://dggg8eoy0notq").new()  # res://ui/menus/pause_panel.gd
 	panel.show_abandon = abandon
 	panel.on_resume = on_resume
+	panel._return_focus = host.get_viewport().gui_get_focus_owner()
 	panel.tree_exited.connect(layer.queue_free)
 	layer.add_child(panel)
 
@@ -50,7 +55,7 @@ func _ready() -> void:
 
 func _build_frame() -> void:
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.02, 0.03, 0.80)
+	dim.color = Color(FC.HUD.INK, 0.74)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
@@ -59,20 +64,15 @@ func _build_frame() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(540, 540)
-	panel.add_theme_stylebox_override("panel", T.panel_textured("dark"))
-	center.add_child(panel)
-
-	var margin := MarginContainer.new()
-	for s in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
-		margin.add_theme_constant_override(s, 30)
-	panel.add_child(margin)
+	_shell = PanelContainer.new()
+	_shell.name = "PauseConsole"
+	_shell.add_theme_stylebox_override("panel", FC.shell(false, Color.WHITE, 28))
+	center.add_child(_shell)
 
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 14)
 	_body.alignment = BoxContainer.ALIGNMENT_CENTER
-	margin.add_child(_body)
+	_shell.add_child(_body)
 
 
 func _clear_body() -> void:
@@ -84,24 +84,36 @@ func _clear_body() -> void:
 # --- Top-level menu ---------------------------------------------------------
 func _show_menu() -> void:
 	_clear_body()
-	_body.add_child(_title(tr("PAUSE_TITLE")))
-	_body.add_child(_gap(8))
-	_body.add_child(_menu_button(tr("PAUSE_RESUME"), _resume))
-	_body.add_child(_menu_button(tr("PAUSE_SETTINGS"), _show_settings))
-	_body.add_child(_menu_button(tr("MENU_HOWTO"), _open_howto))
+	_at_menu = true
+	_shell.custom_minimum_size.x = 518
+	_body.add_child(FC.heading(tr("PAUSE_TITLE"), 38))
+	_body.add_child(FC.rule())
+	var first := _menu_button("PAUSE_RESUME", _resume, FC.GOLD)
+	_body.add_child(first)
+	_body.add_child(_menu_button("PAUSE_SETTINGS", _show_settings))
+	_body.add_child(_menu_button("MENU_HOWTO", _open_howto))
 	if show_abandon:
-		_body.add_child(_menu_button(tr("PAUSE_ABANDON"), _confirm_abandon, true))
-	_body.add_child(_menu_button(tr("PAUSE_QUIT"), _confirm_quit, true))
+		_body.add_child(_menu_button("PAUSE_ABANDON", _confirm_abandon, FC.WHITE))
+	_body.add_child(_menu_button("PAUSE_QUIT", _confirm_quit, FC.WHITE))
+	var keys: Array[Control] = []
+	for child in _body.get_children():
+		if child is Button:
+			keys.append(child)
+	FC.focus_loop(keys)
+	first.grab_focus()
 
 
 # --- Settings sub-view (the detailed controls) ------------------------------
 func _show_settings() -> void:
 	_clear_body()
-	_body.add_child(_title(tr("SETTINGS_TITLE")))
-	# in_battle=true shows the "restart to apply language" note; the no-op language
-	# callback avoids reloading the scene under the pause (which would drop the run).
-	_body.add_child(SETTINGS_PANEL.build_columns(func() -> void: pass, true))
-	_body.add_child(_menu_button(tr("PAUSE_BACK"), _show_menu))
+	_at_menu = false
+	_shell.custom_minimum_size.x = 1130
+	_body.add_child(FC.heading(tr("SETTINGS_TITLE"), 38))
+	_body.add_child(FC.rule())
+	_body.add_child(SETTINGS_PANEL.build_columns(_show_settings.call_deferred))
+	var back := _menu_button("PAUSE_BACK", _show_menu)
+	_body.add_child(back)
+	back.grab_focus()
 
 
 # --- Confirmations ----------------------------------------------------------
@@ -115,18 +127,20 @@ func _confirm_quit() -> void:
 
 func _show_confirm(text: String, on_yes: Callable) -> void:
 	_clear_body()
-	_body.add_child(_title(tr("PAUSE_CONFIRM_TITLE")))
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_at_menu = false
+	_shell.custom_minimum_size.x = 544
+	_body.add_child(FC.heading(tr("PAUSE_CONFIRM_TITLE"), 33))
+	var lbl := FC.label(text, 23)
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl.custom_minimum_size = Vector2(440, 0)
-	lbl.add_theme_font_size_override("font_size", 20)
-	lbl.add_theme_color_override("font_color", T.PANEL_INK)
 	_body.add_child(lbl)
-	_body.add_child(_gap(8))
-	_body.add_child(_menu_button(tr("PAUSE_CONFIRM_YES"), on_yes, true))
-	_body.add_child(_menu_button(tr("PAUSE_CONFIRM_NO"), _show_menu))
+	_body.add_child(FC.rule())
+	var yes := _menu_button("PAUSE_CONFIRM_YES", on_yes, Color("#f6aa97"))
+	var cancel := _menu_button("PAUSE_CONFIRM_NO", _show_menu)
+	_body.add_child(yes)
+	_body.add_child(cancel)
+	FC.focus_loop([yes, cancel])
+	cancel.grab_focus()
 
 
 func _do_abandon() -> void:
@@ -145,6 +159,8 @@ func _do_quit() -> void:
 
 
 func _open_howto() -> void:
+	if has_node("RulesLayer"):
+		return
 	var layer := CanvasLayer.new()
 	layer.name = "RulesLayer"
 	layer.layer = 170
@@ -156,6 +172,8 @@ func _open_howto() -> void:
 
 func _resume() -> void:
 	AudioManager.play_sfx("ui_back")
+	if is_instance_valid(_return_focus) and _return_focus.is_visible_in_tree():
+		_return_focus.grab_focus()
 	if on_resume.is_valid():
 		on_resume.call()
 	queue_free()
@@ -163,37 +181,20 @@ func _resume() -> void:
 
 # ESC backs out one level (settings/confirm → menu, menu → resume).
 func _input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
+	if not event.is_action_pressed("ui_cancel") or has_node("RulesLayer"):
+		return
+	get_viewport().set_input_as_handled()
+	if _at_menu:
 		_resume()
+	else:
+		_show_menu()
 
 
 # --- Small widget helpers ---------------------------------------------------
-func _title(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", 30)
-	l.add_theme_color_override("font_color", T.PANEL_INK)
-	return l
-
-
-func _gap(h: int) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(0, h)
-	return c
-
-
-func _menu_button(text: String, cb: Callable, danger: bool = false) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(400, 52)
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 21)
-	T.apply_action_button(b, "list")
-	if danger:
-		b.add_theme_color_override("font_color", Color("#8a1e24"))  # danger red on the cream plate
-		b.add_theme_color_override("font_hover_color", T.PANEL_HEADER)
+func _menu_button(key: String, cb: Callable, fill := FC.MINT) -> Button:
+	var b := FC.key(tr(key), fill, 25)
+	b.name = key
+	b.custom_minimum_size.y = 60
 	b.pressed.connect(func() -> void: AudioManager.play_sfx("ui_click"))
 	b.pressed.connect(cb)
 	return b

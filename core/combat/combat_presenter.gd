@@ -49,6 +49,10 @@ func card_windup(_dealer: Object, _target: Object, _card: Object = null) -> void
 	pass
 
 
+func card_status_contact(_target: Object, _status: String) -> void:
+	pass
+
+
 ## A hit already applied to `target` (`result`: damage_result.gd). Plays the
 ## hit feedback (awaited unless `tags.source` is a detached kind) and, when the
 ## hit killed, the death.
@@ -68,6 +72,10 @@ func pulse(_creature: Object, _property: String, _peak: Variant, _rest: Variant,
 
 ## An enemy's attack animation (or a short beat when it has none).
 func enemy_attack(_enemy: Object) -> void:
+	pass
+
+
+func enemy_pose(_enemy: Object, _kind: String) -> void:
 	pass
 
 

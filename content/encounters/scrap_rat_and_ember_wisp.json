@@ -1,0 +1,8 @@
+{
+  "id": "scrap_rat_and_ember_wisp",
+  "room": "monster",
+  "monsters": [
+    "scrap_rat",
+    "ember_wisp"
+  ]
+}

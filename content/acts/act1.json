@@ -21,7 +21,7 @@
       "max_floor": 3,
       "pool": [
         "wasteland_killer",
-        "scrap_rat_pair",
+        "scrap_rat_and_ember_wisp",
         "riot_hound",
         "mortar_cart",
         "trash_robot"
@@ -47,7 +47,6 @@
         "rust_brute",
         "mortar_cart_and_scrap_rat",
         "chrome_hound_and_scrap_rat",
-        "mortar_cart_siege_and_scrap_rat",
         "slag_walker_and_acid_spitter",
         "riot_hound_pair"
       ]

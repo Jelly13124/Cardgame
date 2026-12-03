@@ -2,7 +2,6 @@ extends Node
 
 const MODEL_DB = preload("uid://8k42t37sefpw")  # res://core/content/model_db.gd
 const MARKET = preload("uid://brturtmxacges")  # res://core/meta/market.gd
-const MAIN_MENU = preload("uid://d211ta0xyw0wr")  # res://ui/menus/main_menu.gd
 const BUILDING_UPGRADE_POPOVER = preload("uid://c12ycj00td76a")  # res://ui/base/building_upgrade_popover.gd
 
 const RESULT_SCREEN_PATH := "res://ui/rewards/result_screen.gd"  # path-ok: reads source text
@@ -19,7 +18,6 @@ const BUILDING_UPGRADE_POPOVER_PATH := (
 	"res://ui/base/building_upgrade_popover.gd"  # path-ok: reads source text
 )
 const FORGE_WINDOW_PATH := "res://ui/windows/forge_window.gd"  # path-ok: reads source text
-const MAIN_MENU_PATH := "res://ui/menus/main_menu.gd"  # path-ok: reads source text
 const UI_COMMON_PATH := "res://assets/translations/ui_common.csv"
 const UI_HOME_PATH := "res://assets/translations/ui_home.csv"
 const NORMAL_BUTTON_PATH := "res://run_system/assets/images/ui/kit/button_primary_base.png"
@@ -78,7 +76,6 @@ func _run() -> void:
 	_test_clinic_cap_is_binary()
 	_test_concept_purchase_buttons()
 	_test_home_icon_only_and_bounty_contract()
-	_test_main_menu_uses_shared_buttons()
 	if failures.is_empty():
 		print("[OK] Base upgrade and result routing contract passed")
 		get_tree().quit(0)
@@ -266,7 +263,7 @@ func _test_building_upgrade_lives_inside() -> void:
 	var home_copy := FileAccess.get_file_as_string(UI_HOME_PATH)
 	for marker in [
 		'name = "BuildingUpgradePopover"',
-		'T.kit_box("panel_hard_9slice")',
+		'frame.add_theme_stylebox_override("panel", FC.shell())',
 		"MetaProgress.unlock_building(building_id)",
 		"MetaProgress.upgrade_building(building_id)",
 	]:
@@ -311,7 +308,7 @@ func _test_building_upgrade_lives_inside() -> void:
 	_expect(not home_source.contains("func _show_tier_confirm"), "home overview has no separate upgrade modal")
 	_expect(not home_source.contains("func _add_tier_button"), "home overview has no upgrade control")
 	_expect(not home_source.contains("BaseUpgradeModal"), "home overview never builds an upgrade window")
-	_expect(home_copy.contains("Upgrade T{n} — {c} Scrap,升级 T{n} —— {c} 废料"), "building upgrade copy says Scrap")
+	_expect(home_copy.contains("Upgrade T{n} — {c} Materials,升级 T{n} —— {c} 材料"), "building upgrade copy says Materials")
 
 
 func _test_clinic_cap_is_binary() -> void:
@@ -348,7 +345,7 @@ func _test_concept_purchase_buttons() -> void:
 	_expect(
 		clinic_source.contains("Vector2(146, 60)")
 		and clinic_source.contains("Vector2(184, 65)")
-		and clinic_source.contains('T.apply_concept_price_button(buy, "orange")')
+		and clinic_source.contains('FC.button(buy, FC.GOLD)')
 		and clinic_source.contains(
 			'T.centered_currency_button_content(buy, cost, "caps", 23, 29, true, 8)'
 		),
@@ -357,9 +354,9 @@ func _test_concept_purchase_buttons() -> void:
 	_expect(
 		market_source.contains("_price_footer(MARKET.tool_price(), 175.0, 47.0)")
 		and market_source.contains("_price_footer(price, 184.0, 50.0)")
-		and market_source.contains('T.apply_concept_price_button(btn, "olive")')
+		and market_source.contains('FC.button(btn, FC.GOLD, 26)')
 		and market_source.contains(
-			'T.centered_currency_button_content(btn, price, "caps", 20, 22, false, 10)'
+			'T.centered_currency_button_content(btn, price, "caps", 26, 33, true, 7)'
 		),
 		"market preserves the concept's measured tool/equipment plaque geometry"
 	)
@@ -381,8 +378,8 @@ func _test_concept_purchase_buttons() -> void:
 		"market stock excludes set bases instead of displaying them as ordinary gear (%s)" % [set_bases_on_shelf]
 	)
 	_expect(
-		market_source.contains('T.kit_box("panel_hard_9slice")')
-		and market_source.contains('T.state_box("normal", 0, RARITY_COLORS.get(rarity, Color.WHITE))'),
+		market_source.contains('FC.shell(false, Color.WHITE, 8)')
+		and market_source.contains('FC.shell(true, RARITY_COLORS.get(rarity, Color.WHITE), 4)'),
 		"market shelves and offers share the common skin while preserving rarity tint"
 	)
 	_expect(
@@ -393,9 +390,9 @@ func _test_concept_purchase_buttons() -> void:
 		"market refresh stays a short icon/text control with its cost in the tooltip"
 	)
 	_expect(
-		board_source.contains("Vector2(199, 65)")
-		and board_source.contains('T.apply_concept_price_button(btn, "orange")'),
-		"the job board keeps its bounty take-button geometry"
+		board_source.contains('FC.key(tr("UI_OUTPOST_BOUNTY_TAKE"), FC.GOLD')
+		and board_source.contains('glass.name = "ActiveContractMonitor"'),
+		"the job board pairs the ship's gold accept keys with its live contract monitor"
 	)
 	_expect(
 		upgrade_row_source.contains('T.apply_concept_price_button(buy, "orange")')
@@ -409,23 +406,17 @@ func _test_concept_purchase_buttons() -> void:
 	)
 
 	var popover := BUILDING_UPGRADE_POPOVER.new()
-	for primary in [false, true]:
-		var action := Button.new()
-		popover.call("_style_action_button", action, primary)
-		var visuals := action.get_node_or_null("ActionVisuals") as Control
-		var role := "primary" if primary else "secondary"
-		_expect(visuals != null and visuals.get("role") == role,
-			"upgrade popover preserves the shared %s action hierarchy" % role)
-		var face := action.get_node_or_null("ActionVisuals/Face") as NinePatchRect
-		_expect(face != null and face.texture != null
-			and face.texture.resource_path.ends_with("/button_%s_base.png" % role),
-			"upgrade popover resolves %s feedback through the shared layered skin" % role)
-		var style := action.get_theme_stylebox("normal")
-		var padding := Vector4(style.get_content_margin(SIDE_LEFT), style.get_content_margin(SIDE_TOP),
-			style.get_content_margin(SIDE_RIGHT), style.get_content_margin(SIDE_BOTTOM))
-		_expect(padding == (Vector4(14, 8, 14, 9) if primary else Vector4(18, 10, 18, 12)),
-			"upgrade popover preserves the %s action's content geometry" % role)
-		action.free()
+	popover.setup("clinic")
+	add_child(popover)
+	var confirm := popover.find_child("UpgradePopoverConfirm", true, false) as Button
+	var cancel := popover.find_child("UpgradePopoverCancel", true, false) as Button
+	var fc = preload("uid://cdx4fac7r0om2")  # res://ui/base/facility_console.gd
+	for action: Button in [confirm, cancel]:
+		var face := action.get_theme_stylebox("normal") as StyleBoxFlat
+		var down := action.get_theme_stylebox("pressed") as StyleBoxFlat
+		var ink: Color = fc.GOLD if action == confirm else fc.WHITE
+		_expect(face != null and face.bg_color == ink, "the approval and cancel keys have distinct faces")
+		_expect(down != null and down.border_width_bottom < face.border_width_bottom, "pressing the key lowers its edge")
 	popover.free()
 
 
@@ -464,32 +455,3 @@ func _float_assignment(source: String, key: String) -> float:
 	regex.compile("(?m)^\\s*%s\\s*=\\s*(-?[0-9]+(?:\\.[0-9]+)?)" % key.replace(".", "\\."))
 	var matched := regex.search(source)
 	return float(matched.get_string(1)) if matched != null else NAN
-
-
-func _test_main_menu_uses_shared_buttons() -> void:
-	var menu := MAIN_MENU.new()
-	# Owner, 2026-11-28: the menu entries are ship console keys (shared with the bridge).
-	var action := menu.call("_start_menu_key", "MenuTest", "New game", func() -> void: pass) as Button
-	_expect(action != null, "main menu constructs a native key button")
-	if action != null:
-		var art := action.get_node_or_null("Cap/CapArt") as TextureRect
-		_expect(art != null and art.texture != null
-			and art.texture.resource_path.ends_with("/console_menu.png"),
-			"main menu entries default to the mint console key")
-		var label := action.get_node_or_null("Cap/KeyLabel") as Label
-		_expect(label != null and label.text == "New game", "the entry's word rides on the key cap")
-		action.free()
-	var save_strip := menu.call("_start_save_info_button") as Button
-	_expect(save_strip != null, "save strip remains a native action button")
-	if save_strip != null:
-		var visuals := save_strip.get_node_or_null("ActionVisuals") as Control
-		_expect(visuals != null and visuals.get("role") == "list",
-			"save strip uses the shared fixed-layout list surface")
-		var face := save_strip.get_node_or_null("ActionVisuals/Face") as NinePatchRect
-		_expect(face != null and face.texture != null
-			and face.texture.resource_path.ends_with("/button_secondary_base.png"),
-			"save strip retains a shared nine-slice backing without distorting its border")
-		_expect(save_strip.find_children("*", "Label", true, false).size() == 2,
-			"save strip keeps its slot and version information separate from its surface")
-		save_strip.free()
-	menu.free()

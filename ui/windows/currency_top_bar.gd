@@ -204,7 +204,7 @@ func _make_currency_chip(parent: Control, icon_id: String) -> Label:
 	else:
 		# Missing-art fallback: a small currency-word label keeps the number readable.
 		var word := Label.new()
-		word.text = icon_id
+		word.text = tr("UI_SHIP_CURRENCY_%s" % icon_id.to_upper())
 		word.add_theme_font_size_override("font_size", CHIP_FONT_SIZE - 6)
 		word.add_theme_color_override("font_color", T.TEXT_SECONDARY)
 		word.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -7,9 +7,21 @@
    "trim"
   ]
  ],
- "bottlecap": [
+ "scrip_chip": [
   [
    "res://run_system/assets/images/home/currency/caps.png",
+   128,
+   128,
+   "trim"
+  ],
+  [
+   "res://run_system/assets/images/ui_kit_lightline/icon_caps.png",
+   146,
+   131,
+   "trim"
+  ],
+  [
+   "res://run_system/assets/images/ui_v2/icons/caps.png",
    128,
    128,
    "trim"
@@ -220,36 +232,148 @@
  "shipkit_console_depart": [
   [
    "res://run_system/assets/images/ship/ui/console_depart.png",
-   540,
-   210
+   548,
+   111
   ]
  ],
  "shipkit_console_key": [
   [
    "res://run_system/assets/images/ship/ui/console_key.png",
-   220,
-   170
+   237,
+   96
+  ]
+ ],
+ "shipkit_console_command": [
+  [
+   "res://run_system/assets/images/ship/ui/console_command.png",
+   503,
+   96
+  ]
+ ],
+ "shipkit_bridge_display": [
+  [
+   "res://run_system/assets/images/ship/ui/bridge_display.png",
+   866,
+   148
+  ]
+ ],
+ "shipkit_bridge_staff": [
+  [
+   "res://run_system/assets/images/ship/ui/bridge_staff.png",
+   64,
+   64
+  ]
+ ],
+ "shipkit_bridge_cards": [
+  [
+   "res://run_system/assets/images/ship/ui/bridge_cards.png",
+   64,
+   64
   ]
  ],
  "shipkit_console_menu_primary": [
   [
    "res://run_system/assets/images/ship/ui/console_menu_primary.png",
-   380,
-   80
+   432,
+   82
   ]
  ],
  "shipkit_console_menu": [
   [
    "res://run_system/assets/images/ship/ui/console_menu.png",
-   380,
-   80
+   432,
+   82
   ]
  ],
  "shipkit_console_menu_off": [
   [
    "res://run_system/assets/images/ship/ui/console_menu_off.png",
-   380,
-   80
+   432,
+   82
+  ]
+ ],
+ "hp_frame": [
+  [
+   "res://battle_scene/assets/images/ui/combat/hp_frame.png",
+   250,
+   16
+  ]
+ ],
+ "hp_track": [
+  [
+   "res://battle_scene/assets/images/ui/combat/hp_track.png",
+   250,
+   16
+  ]
+ ],
+ "hp_fill": [
+  [
+   "res://battle_scene/assets/images/ui/combat/hp_fill.png",
+   240,
+   10
+  ]
+ ],
+ "hp_loss": [
+  [
+   "res://battle_scene/assets/images/ui/combat/hp_loss.png",
+   240,
+   10
+  ]
+ ],
+ "shipkit_console_gallery": [
+  [
+   "res://run_system/assets/images/ship/ui/console_gallery.png",
+   239,
+   96
+  ]
+ ],
+ "shipkit_menu_contact": [
+  [
+   "res://run_system/assets/images/ship/ui/menu_contact.png",
+   64,
+   64
+  ]
+ ],
+ "shipkit_menu_manual": [
+  [
+   "res://run_system/assets/images/ship/ui/menu_manual.png",
+   64,
+   64
+  ]
+ ],
+ "shipkit_console_utility": [
+  [
+   "res://run_system/assets/images/ship/ui/console_utility.png",
+   202,
+   56
+  ]
+ ],
+ "shipkit_console_menu_mint": [
+  [
+   "res://run_system/assets/images/ship/ui/console_menu_mint.png",
+   432,
+   82
+  ]
+ ],
+ "shipkit_console_utility_mint": [
+  [
+   "res://run_system/assets/images/ship/ui/console_utility_mint.png",
+   202,
+   56
+  ]
+ ],
+ "energy_bill": [
+  [
+   "res://run_system/assets/images/ui_kit_lightline/hud_energy_bill.png",
+   192,
+   192
+  ]
+ ],
+ "end_turn_flat": [
+  [
+   "res://battle_scene/assets/images/ui/combat/end_turn_flat.png",
+   178,
+   56
   ]
  ]
 }

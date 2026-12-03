@@ -80,7 +80,7 @@ func _run() -> void:
 
 	var caps := bar.find_child("CapsPill", true, false)
 	var amount := caps.find_child("Amount", true, false) as Label if caps != null else null
-	_expect(amount != null and amount.text == "321", "the caps capsule shows MetaProgress.caps")
+	_expect(amount != null and amount.text == "321", "the Scrip readout shows the saved ship balance")
 
 	MetaProgress.buildings = {"clinic": 1}
 	MetaProgress.emit_signal("buildings_changed")
@@ -88,6 +88,7 @@ func _run() -> void:
 	_expect(not medical_lock.visible, "unlocking the clinic clears the medical bay padlock")
 
 	bar.queue_free()
+	await _test_localized_tabs()
 	MetaProgress.buildings = _original_buildings
 	MetaProgress.caps = _original_caps
 	if failures.is_empty():
@@ -96,3 +97,22 @@ func _run() -> void:
 		return
 	push_error("ship top bar failed: %s" % "; ".join(failures))
 	get_tree().quit(1)
+
+
+func _test_localized_tabs() -> void:
+	var original_locale := TranslationServer.get_locale()
+	for locale in ["en", "zh"]:
+		TranslationServer.set_locale(locale)
+		var bar := SHIP_TOP_BAR.new()
+		add_child(bar)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for room_id in SHIP_TOP_BAR.ROOM_ORDER:
+			var tab := bar.find_child("RoomTab_%s" % room_id, true, false) as Button
+			var contents := tab.get_node("Contents") as HBoxContainer
+			_expect(tab.size.x >= contents.get_combined_minimum_size().x, "%s room label fits in %s" % [room_id, locale])
+		var gear := bar.find_child("ShipSettingsButton", true, false) as Button
+		_expect(gear.get_global_rect().end.x <= get_viewport().get_visible_rect().end.x, "settings remains on screen in %s" % locale)
+		bar.queue_free()
+		await get_tree().process_frame
+	TranslationServer.set_locale(original_locale)

@@ -35,22 +35,22 @@ func _test_health_and_block() -> void:
 	_expect(
 		frame != null and frame.texture != null
 		and frame.texture.resource_path.ends_with("/combat/hp_frame.png")
-		and frame.size == Vector2(250, 16),
+		and frame.size == Vector2(250, 16) and frame.texture.get_size() == frame.size,
 		"health uses the original 250x16 frame"
 	)
 	_expect(
 		fill != null and fill.texture_progress != null
 		and fill.texture_progress.resource_path.ends_with("/combat/hp_fill.png")
-		and fill.size == Vector2(250, 16),
-		"health clips a separate current-HP layer at native size"
+		and fill.get_rect() == Rect2(5, 3, 240, 10) and fill.texture_progress.get_size() == fill.size,
+		"current HP is clipped inside the recessed 240x10 opening"
 	)
 	_expect(track != null and loss != null, "health separates track and delayed loss layers")
 	hud.update_stats(31, 50, 8)
 	_expect(fill != null and is_equal_approx(fill.ratio, 0.62), "Block preserves partial HP")
 	_expect(hp_label.get("text") == "31/50", "HP text shows current and max")
 	_expect(shield.visible and shield_label.text == "8", "Block stays in its separate shield")
-	_expect(shield.size == Vector2(42, 49) and shield.position.x < 0,
-		"Block keeps a 42x49 readout left of HP")
+	_expect(shield.size == Vector2(40, 42) and shield.position.x < 0,
+		"Block keeps a 40x42 readout left of HP")
 	hud.update_stats(0, 50, 8)
 	_expect(fill != null and is_zero_approx(fill.ratio), "Block does not fill an empty HP bar")
 	_expect(hp_label.get("text") == "0/50" and shield.visible, "zero HP and Block remain distinct")

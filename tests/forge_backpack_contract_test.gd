@@ -34,7 +34,11 @@ func _run() -> void:
 	await _test_vertical_layout_and_backpack_only_drop()
 	await _test_pending_backpack_mutations()
 	_restore_state()
-	_stop_test_audio()
+	# The final craft exercises a real one-shot. Let the mixer finish it
+	# before tearing down the scene tree and its audio resources.
+	for player in AudioManager.get_children():
+		if player is AudioStreamPlayer and player.bus == "SFX" and player.playing:
+			await player.finished
 	if failures.is_empty():
 		print("[OK] Forge backpack-only contracts passed")
 		get_tree().quit(0)
@@ -277,13 +281,3 @@ func _restore_state() -> void:
 	MetaProgress.save_progress()
 	MetaProgress.scrap_changed.emit(MetaProgress.scrap)
 	MetaProgress.buildings_changed.emit()
-
-
-func _stop_test_audio() -> void:
-	# Crafting intentionally exercises the real handler, including its one-shot SFX.
-	# Release that stream before the headless test exits so Godot's leak check stays clean.
-	for child in AudioManager.get_children():
-		if child is AudioStreamPlayer:
-			child.stop()
-			child.stream = null
-	AudioManager.get("_sfx_cache").clear()

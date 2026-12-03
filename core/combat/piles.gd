@@ -80,9 +80,12 @@ func draw_cards(count: int, reserved_hand_slots := 0) -> Array:
 	var events: Array = []
 	var remaining := count
 	while remaining > 0:
+		if draw.is_empty() and discard.is_empty():
+			break
+		if hand.size() + reserved_hand_slots >= HAND_LIMIT:
+			events.append({"kind": "hand_full"})
+			break
 		if draw.is_empty():
-			if discard.is_empty():
-				break
 			var back: Array = discard.cards.duplicate()
 			discard.cards.clear()
 			draw.cards.append_array(back)
@@ -91,9 +94,6 @@ func draw_cards(count: int, reserved_hand_slots := 0) -> Array:
 				card_moved.emit(c, "discard", "draw")
 			events.append({"kind": "reshuffle", "cards": back})
 			continue
-		if hand.size() + reserved_hand_slots >= HAND_LIMIT:
-			events.append({"kind": "hand_full"})
-			break
 		var card = draw.top()
 		move(card, "hand")
 		events.append({"kind": "draw", "card": card})

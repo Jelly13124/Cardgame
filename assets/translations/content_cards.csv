@@ -104,7 +104,7 @@ TOOL_field_kit_DESC,"Discover a skill card. It costs 0 this combat.",发现一�
 CARD_radiation_dust_TITLE,Radiation Dust,辐射尘
 CARD_radiation_dust_DESC,Unplayable.,无法打出。
 CARD_leaking_wealth_TITLE,Leaking Wealth,漏财
-CARD_leaking_wealth_DESC,"Unplayable. At the end of your turn while in hand, lose 5 Caps.",无法打出。回合结束时若在手牌中，失去 5 瓶盖。
+CARD_leaking_wealth_DESC,"Unplayable. At the end of your turn while in hand, lose 5 Credits.",无法打出。回合结束时若在手牌中，失去 5 信用点。
 CARD_rust_TITLE,Rust,铁锈
 CARD_rust_DESC,"Unplayable. At the end of your turn while in hand, lose 2 HP.",无法打出。回合结束时若在手牌中，失去 2 点生命。
 CARD_cowardice_TITLE,Cowardice,怯懦

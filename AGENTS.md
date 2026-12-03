@@ -28,8 +28,11 @@ the short operational gate for agents.
 
 - **Setting (owner, 2026-11-26):** the game is absurd corporate sci-fi. The player is a
   disposable colony-company worker re-printed into new bodies; the base is the company
-  ship and each run is one planet. Planet 1 (Rust Town, the current act 1) keeps the
-  western-wasteland look. Ship and base art is clean, mass-produced corporate sci-fi:
+  ship and each run is one planet. For the new enemy designs (2026-12-02), a
+  star exposes the planet to intense radiation. Act 1 is wild country populated
+  mainly by mutated alien wildlife and a few people with strange habits. Act 2
+  reaches a small wasteland village inhabited by humanoid aliens.
+  Ship and base art is clean, mass-produced corporate sci-fi:
   rounded light panels, glow strips, screens, few objects; **no patches, rust, tape or
   junk on the ship.** See `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`.
 - Use original, simple flat 2D American-comic sci-fi-western TV-cartoon art.
@@ -41,9 +44,9 @@ the short operational gate for agents.
   are clean company tech, like the ship. Cowboy Bill is being redrawn as a company robot that
   still dresses as a cowboy (one orange eye, hat with star, red scarf; his gun is now a company laser pistol (2026-11-29); no patches or
   rust). Pilots: `docs/handoffs/2026-11-29-codex-art-fixes-prompt.md`.
-- On planet art (planet characters, enemies, planet backgrounds) add a few purposeful dents,
-  seams, patches, crooked joints, cables, expressive
-  eye marks, and sparse alien background lines. Do not simplify into clean
+- On planet art, use expressive eye marks and sparse alien background lines.
+  On worn clothes or salvage, add a few purposeful dents, seams, patches,
+  crooked joints or cables. Do not simplify into clean
   corporate vector art, preschool illustration, or generic children's-book art.
 - Reject painterly concept art, realistic lighting, dense metal panels, rivets,
   scratches, hatching, grunge, tiny debris, material texture, and over-rendering.
@@ -55,7 +58,7 @@ the short operational gate for agents.
 
 ## Enemy-art gate
 
-- Read `docs/enemy-art-direction.md` before changing any non-boss enemy.
+- Read `docs/enemy-art-direction.md` before changing the enemy roster or its art.
 - Use `docs/art/external-references/rick-morty-s3e2-wasteland/reference-board.png`
   only as a study board for grounded nuclear-wasteland population design of planet 1
   enemies,
@@ -64,10 +67,15 @@ the short operational gate for agents.
 - Start from a recognizable humanoid, complete animal, or functional salvage
   machine. Reject random blobs, object-with-legs bodies, abstract capsules,
   half-human/half-animal designs, and arbitrary extra anatomy.
-- Standard enemy attacks use four frames: frame 0 rest/wind-up, frame 1 prepare,
-  frame 2 exactly one small local hit, frame 3 recoil/return. Do not generate a
-  separate enemy idle loop by default. Keep the base planted and let runtime
-  feedback provide impact weight.
+- Use Scrap Rat, Cinder Gullet and the original white, spotted Riot Hound to judge
+  new western wasteland sprites at battle scale. Ash Warden is the retained
+  orange-masked Boss with the red crystal staff. The current wildlife roster
+  and the selected orange-banded beetle are in `docs/enemy-art-direction.md`.
+  After silhouette approval, the planned attack is one eight-frame SpriteCast
+  sequence with a planted base and one contact. Defer separate defense animation;
+  Block remains a combat action. The current game uses four-frame attacks and
+  four skeletal enemies. The current deliverable is a transparent, registered
+  first frame in each new enemy's sprite folder.
 
 ## Card-art gate
 
@@ -88,6 +96,10 @@ the short operational gate for agents.
 
 ## UI gate
 
+- **Approved 2026-11-30:** the bureau HUDs, five ship rooms, warehouse and employee
+  file use the approved concept layouts. Codex may implement these interfaces with
+  native controls and original SVG. Room paintings remain separate from input and
+  localized content. The shared HUD materials live in `ui/common/theme/bureau_hud.gd`.
 - **Art split (owner, 2026-11-27):** Claude designs and draws all UI: buttons, keys,
   panels, plaques, screens, bars, frames and their press/hover feedback, in code and SVG
   (`tools/svg_icons/`). Codex paints the pictures: room and scene backgrounds, window and
@@ -112,11 +124,12 @@ the short operational gate for agents.
 - Text on cream paper panels and on secondary buttons uses the ink tokens
   (`T.PANEL_INK`, `PANEL_INK_SOFT`, `PANEL_HEADER`), never the gold or cream text that
   is meant for dark surfaces.
-- The main menu uses ship console keys (owner, 2026-11-28): New Game is the yellow key,
-  the others are mint keys, built by `ui/common/ship_console_key.gd` like the bridge
-  console; the corner buttons are yellow ship plaques, and the title screen turns the
-  ship kit skin on. Settings is the shared two-column `ui/menus/settings_panel.gd`
-  (`build_columns`), used by the main-menu overlay and the pause panel.
+- The main menu uses ship console keys (owner, 2026-12-02). The four primary keys
+  rest navy with mint lettering. New Game's whole keycap turns yellow on hover or
+  visible keyboard focus. Contact Us and How to Play share the bottom-right corner.
+  The bridge and menu use `ui/common/ship_console_key.gd`. Save management opens from New Game,
+  and language selection lives in the shared two-column Settings overlay. See
+  `docs/conventions/ui-code.md`.
 - Small UI icons (top bar, currency, glyphs) are SVG source in
   `tools/svg_icons/gen.py`. Change the script and re-render them; never hand-edit
   those PNGs or queue them for Codex. Map node icons are not part of this: they keep

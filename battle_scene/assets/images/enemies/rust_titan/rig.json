@@ -1,0 +1,25 @@
+{
+  "contact": [250, 236], "plant": [397, 444],
+  "bones": [
+    {"name":"Base", "pivot":[256, 502]},
+    {"name":"Spine", "parent":"Base", "pivot":[273, 365], "pins":[[248, 192],[251, 238],[239, 290],[324, 290],[292, 357],[189, 349]]},
+    {"name":"Helmet", "parent":"Spine", "pivot":[274, 147], "pins":[[252, 68],[240, 111],[278, 112],[257, 143]]},
+    {"name":"PunchArm", "parent":"Spine", "pivot":[203, 172], "pins":[[189, 197],[172, 222],[161, 237]]},
+    {"name":"Gauntlet", "parent":"PunchArm", "pivot":[162, 245], "pins":[[143, 258],[128, 288],[136, 316],[152, 328],[115, 327]]},
+    {"name":"Tire", "parent":"Spine", "pivot":[375, 191], "pins":[[360, 107],[401, 121],[378, 164],[333, 175],[321, 197]]},
+    {"name":"RearArm", "parent":"Spine", "pivot":[396, 173], "pins":[[418, 194],[428, 238],[422, 290],[440, 344],[425, 365]]}
+  ],
+  "poses": {
+    "idle": {"Spine":[0,-2,-0.5],"Helmet":1.0,"Gauntlet":-1.4,"Tire":0.8,"RearArm":1.2},
+    "telegraph": {"Spine":[6,5,7],"Helmet":-10,"PunchArm":-14,"Gauntlet":-16,"Tire":7,"RearArm":-4},
+    "windup": {"Spine":[4,3,4],"Helmet":-5,"PunchArm":-9,"Gauntlet":-18,"Tire":5,"RearArm":-4},
+    "attack": {"Spine":[-4,-2,-3],"Helmet":3,"PunchArm":12,"Gauntlet":7,"Tire":-3,"RearArm":-5},
+    "recoil": {"Spine":[2,1,1],"Helmet":-3,"PunchArm":9,"Gauntlet":-5,"Tire":4,"RearArm":3},
+    "block": {"Spine":[2,5,-4],"Helmet":8,"PunchArm":9,"Gauntlet":15,"Tire":-10,"RearArm":5},
+    "buff_self": {"Spine":[0,-5,-4],"Helmet":4,"Tire":[-4,-5,-11],"Gauntlet":12,"RearArm":-9},
+    "interrupt": {"Spine":[3,4,4],"Helmet":9,"PunchArm":8,"Gauntlet":12,"Tire":-6},
+    "hit": {"Spine":[2,2,3],"Helmet":6,"PunchArm":-4,"Gauntlet":-5,"Tire":4,"RearArm":3},
+    "blocked": {"Spine":1.6,"Helmet":2.5,"Tire":-4,"Gauntlet":3},
+    "phase": {"Spine":[0,1,-1.6],"Helmet":3,"Tire":[-2,-3,-6],"Gauntlet":3,"RearArm":3}
+  }
+}

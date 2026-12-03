@@ -308,6 +308,17 @@ func _test_damage_number_flight() -> void:
 	_expect(blocked_label.text == tr("UI_COMBAT_BLOCKED") and blocked_label.text != "UI_COMBAT_BLOCKED", "a full block reads BLOCKED")
 	_expect(blocked_label.modulate.is_equal_approx(DAMAGE_NUMBER.BLOCKED_BLUE), "BLOCKED starts blue")
 	_expect(blocked.velocity == Vector2.ZERO, "BLOCKED drifts, it does not fly")
+	var contact := Vector2(500, 500)
+	var beside := DAMAGE_NUMBER.spawn_blocked(self, contact, true)
+	var word: Label = beside.get_node("Label")
+	var half_width := word.size.x * 0.5 + word.get_theme_constant("outline_size")
+	_expect(beside.position.x - half_width > contact.x, "the translated block label clears the laser glint")
+	var right := get_viewport().get_visible_rect().end.x
+	var edge := DAMAGE_NUMBER.spawn_blocked(self, Vector2(right - 4.0, contact.y), true)
+	_expect(edge.position.x + half_width <= right + 0.01 and edge.position.y > beside.position.y,
+		"at the right edge the block label fits below the glint")
+	beside.get_parent().queue_free()
+	edge.get_parent().queue_free()
 	var heal = DAMAGE_NUMBER.spawn_heal(self, Vector2(500, 500), 6)
 	_expect(heal.get_node("Label").text == "6" and heal.get_node("Label").modulate.is_equal_approx(DAMAGE_NUMBER.HEAL_GREEN), "a heal shows a green number")
 	blocked.get_parent().queue_free()

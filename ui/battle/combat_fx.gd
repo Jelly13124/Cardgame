@@ -44,15 +44,30 @@ static func spawn_feedback_text(
 const _SHAKE_ORIGIN_META := "_combatfx_shake_origin"
 const _SHAKE_TWEEN_META := "_combatfx_shake_tween"
 const _PUNCH_TWEEN_META := "_combatfx_punch_tween"
+const _PUNCH_RESET_META := "_combatfx_punch_reset"
+const REACTION_NODE := &"HitReaction"
 
 
-static func recoil(target: Node2D, intensity: float = 4.0, duration: float = 0.12) -> void:
+## The body can lunge, breathe or change poses while the independent parent
+## carries the hit offset. HUDs remain attached to the actor's feet.
+static func add_actor_visual(actor: Node2D, visual: Node2D) -> void:
+	var reaction := actor.get_node_or_null(NodePath(REACTION_NODE)) as Node2D
+	if reaction == null:
+		reaction = Node2D.new()
+		reaction.name = REACTION_NODE
+		actor.add_child(reaction)
+	reaction.add_child(visual)
+
+
+static func recoil(target: Node2D, intensity: float = 4.0, duration: float = 0.12, outward_sign := 0.0) -> void:
 	if not is_instance_valid(target):
 		return
 
+	if target.get_parent() is Node2D and target.get_parent().name == REACTION_NODE:
+		target = target.get_parent() as Node2D
 	var origin := _prepare_position_tween(target)
-	var viewport_center_x := target.get_viewport_rect().size.x * 0.5
-	var outward_sign := -1.0 if target.global_position.x < viewport_center_x else 1.0
+	if is_zero_approx(outward_sign):
+		outward_sign = -1.0 if target.global_position.x < target.get_viewport_rect().size.x * 0.5 else 1.0
 	var contact_offset := Vector2(outward_sign * intensity, -intensity * 0.12)
 	var tween := target.create_tween()
 	target.set_meta(_SHAKE_TWEEN_META, tween)
@@ -100,22 +115,35 @@ static func punch_screen(scene: Node, strength: float, duration: float = 0.3, an
 	# drift a frame apart.
 	# The punch tween is kept on the scene, not on the targets, so a recoil that
 	# starts mid-punch cannot kill it and strand the backdrop off its rest spot.
-	if scene.has_meta(_PUNCH_TWEEN_META):
-		var prior = scene.get_meta(_PUNCH_TWEEN_META)
-		if prior is Tween and prior.is_valid():
-			prior.kill()
-	var origins: Array = targets.map(func(t): return _prepare_position_tween(t))
+	stop_punch(scene)
+	var origins: Array = targets.map(func(t): return t.position)
 	var tween := scene.create_tween()
 	scene.set_meta(_PUNCH_TWEEN_META, tween)
 	var place := func(offset: Vector2) -> void:
 		for i in targets.size():
 			if is_instance_valid(targets[i]):
 				targets[i].set("position", origins[i] + offset)
+	scene.set_meta(_PUNCH_RESET_META, place.bind(Vector2.ZERO))
 	tween.tween_method(
 		func(remaining: float) -> void: place.call(direction * punch_offset(strength, remaining, duration)),
 		duration, 0.0, duration
 	)
-	tween.tween_callback(place.bind(Vector2.ZERO))
+	tween.tween_callback(func():
+		scene.remove_meta(_PUNCH_TWEEN_META)
+		scene.remove_meta(_PUNCH_RESET_META)
+	)
+
+
+## Reflow starts from the current formation, without the previous punch's offset.
+static func stop_punch(scene: Node) -> void:
+	if not scene.has_meta(_PUNCH_TWEEN_META):
+		return
+	var tween: Tween = scene.get_meta(_PUNCH_TWEEN_META)
+	tween.kill()
+	var reset: Callable = scene.get_meta(_PUNCH_RESET_META)
+	reset.call()
+	scene.remove_meta(_PUNCH_TWEEN_META)
+	scene.remove_meta(_PUNCH_RESET_META)
 
 
 static func punch_offset(strength: float, remaining: float, duration: float) -> float:

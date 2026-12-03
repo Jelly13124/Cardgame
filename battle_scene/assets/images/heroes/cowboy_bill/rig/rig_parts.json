@@ -1,0 +1,358 @@
+{
+  "version": 1,
+  "units": "px",
+  "rest_height": 682,
+  "origin": "midpoint_between_boot_soles",
+  "axes": {
+    "x": "right",
+    "y": "down"
+  },
+  "padding": 8,
+  "parts": {
+    "hat": {
+      "file": "hat.png",
+      "size": [384, 217],
+      "pivot": [183, 112],
+      "rest": [40, -578],
+      "z": 67
+    },
+    "head": {
+      "file": "head.png",
+      "size": [214, 189],
+      "pivot": [84, 157],
+      "rest": [10, -439],
+      "z": 60
+    },
+    "eye_open": {
+      "file": "eye_open.png",
+      "size": [87, 92],
+      "pivot": [43, 45],
+      "rest": [85, -501],
+      "z": 62
+    },
+    "eye_narrow": {
+      "file": "eye_narrow.png",
+      "size": [87, 54],
+      "pivot": [43, 26],
+      "rest": [85, -501],
+      "z": 62
+    },
+    "eye_wide": {
+      "file": "eye_wide.png",
+      "size": [91, 102],
+      "pivot": [45, 50],
+      "rest": [85, -501],
+      "z": 62
+    },
+    "scarf_knot": {
+      "file": "scarf_knot.png",
+      "size": [168, 134],
+      "pivot": [30, 35],
+      "rest": [-57, -440],
+      "z": 64
+    },
+    "scarf_tail": {
+      "file": "scarf_tail.png",
+      "size": [157, 108],
+      "pivot": [124, 49],
+      "rest": [-57, -440],
+      "z": 26
+    },
+    "cape": {
+      "file": "cape.png",
+      "size": [209, 231],
+      "pivot": [131, 22],
+      "rest": [-60, -418],
+      "z": 52
+    },
+    "torso": {
+      "file": "torso.png",
+      "size": [179, 267],
+      "pivot": [101, 193],
+      "rest": [0, -250],
+      "sockets": {"hit": [101, 151]},
+      "z": 42
+    },
+    "holster_empty": {
+      "file": "holster_empty.png",
+      "size": [70, 110],
+      "pivot": [42, 46],
+      "rest": [-58, -240],
+      "z": 46
+    },
+    "upper_arm_front": {
+      "file": "upper_arm_front.png",
+      "size": [61, 135],
+      "pivot": [27, 21],
+      "rest": [49, -378],
+      "z": 36
+    },
+    "forearm_front": {
+      "file": "forearm_front.png",
+      "size": [126, 101],
+      "pivot": [24, 24],
+      "rest": [54, -286],
+      "z": 71
+    },
+    "hand_front_gun": {
+      "file": "hand_front_gun.png",
+      "size": [166, 133],
+      "pivot": [16, 98],
+      "rest": [131, -234],
+      "z": 72,
+      "sockets": {
+        "muzzle": [154, 43]
+      }
+    },
+    "hand_front_open": {
+      "file": "hand_front_open.png",
+      "size": [98, 78],
+      "pivot": [17, 17],
+      "rest": [131, -234],
+      "z": 72
+    },
+    "upper_arm_back": {
+      "file": "upper_arm_back.png",
+      "size": [70, 106],
+      "pivot": [46, 22],
+      "rest": [-82, -382],
+      "z": 30
+    },
+    "forearm_back": {
+      "file": "forearm_back.png",
+      "size": [84, 135],
+      "pivot": [55, 22],
+      "rest": [-104, -321],
+      "z": 54
+    },
+    "hand_back_fist": {
+      "file": "hand_back_fist.png",
+      "size": [96, 103],
+      "pivot": [43, 18],
+      "rest": [-120, -232],
+      "z": 56
+    },
+    "hand_back_open": {
+      "file": "hand_back_open.png",
+      "size": [85, 108],
+      "pivot": [40, 18],
+      "rest": [-120, -232],
+      "z": 56
+    },
+    "thigh_front": {
+      "file": "thigh_front.png",
+      "size": [123, 145],
+      "pivot": [36, 25],
+      "rest": [16, -251],
+      "z": 31
+    },
+    "shin_front": {
+      "file": "shin_front.png",
+      "size": [160, 198],
+      "pivot": [75, 27],
+      "rest": [70, -163],
+      "z": 32
+    },
+    "thigh_back": {
+      "file": "thigh_back.png",
+      "size": [89, 143],
+      "pivot": [49, 23],
+      "rest": [-36, -250],
+      "z": 10
+    },
+    "shin_back": {
+      "file": "shin_back.png",
+      "size": [138, 192],
+      "pivot": [91, 28],
+      "rest": [-52, -156],
+      "z": 11
+    },
+    "joint_shoulder": {
+      "file": "joint_shoulder.png",
+      "size": [61, 63],
+      "pivot": [30, 31],
+      "rest": [49, -378],
+      "z": 35
+    },
+    "joint_elbow": {
+      "file": "joint_elbow.png",
+      "size": [61, 59],
+      "pivot": [30, 29],
+      "rest": [54, -286],
+      "z": 70
+    },
+    "joint_hip": {
+      "file": "joint_hip.png",
+      "size": [57, 55],
+      "pivot": [28, 27],
+      "rest": [16, -251],
+      "z": 33
+    },
+    "joint_knee": {
+      "file": "joint_knee.png",
+      "size": [67, 67],
+      "pivot": [33, 33],
+      "rest": [70, -163],
+      "z": 34
+    },
+    "pistol": {
+      "file": "pistol.png",
+      "size": [166, 129],
+      "pivot": [34, 84],
+      "rest": [149, -248],
+      "z": 73,
+      "sockets": {
+        "muzzle": [154, 43]
+      }
+    }
+  },
+  "rest_pose": [
+    {
+      "name": "torso",
+      "part": "torso"
+    },
+    {
+      "name": "cape",
+      "part": "cape",
+      "parent": "torso"
+    },
+    {
+      "name": "head",
+      "part": "head",
+      "parent": "torso"
+    },
+    {
+      "name": "eye_open",
+      "part": "eye_open",
+      "parent": "head"
+    },
+    {
+      "name": "hat",
+      "part": "hat",
+      "parent": "head"
+    },
+    {
+      "name": "scarf_knot",
+      "part": "scarf_knot",
+      "parent": "torso"
+    },
+    {
+      "name": "scarf_tail",
+      "part": "scarf_tail",
+      "parent": "scarf_knot"
+    },
+    {
+      "name": "thigh_back",
+      "part": "thigh_back",
+      "parent": "torso"
+    },
+    {
+      "name": "shin_back",
+      "part": "shin_back",
+      "parent": "thigh_back"
+    },
+    {
+      "name": "upper_arm_back",
+      "part": "upper_arm_back",
+      "parent": "torso"
+    },
+    {
+      "name": "forearm_back",
+      "part": "forearm_back",
+      "parent": "upper_arm_back"
+    },
+    {
+      "name": "hand_back_fist",
+      "part": "hand_back_fist",
+      "parent": "forearm_back"
+    },
+    {
+      "name": "shoulder_back",
+      "part": "joint_shoulder",
+      "parent": "upper_arm_back",
+      "rest": [-82, -382],
+      "z": 29
+    },
+    {
+      "name": "elbow_back",
+      "part": "joint_elbow",
+      "parent": "forearm_back",
+      "rest": [-104, -321],
+      "z": 53
+    },
+    {
+      "name": "hip_back",
+      "part": "joint_hip",
+      "parent": "thigh_back",
+      "rest": [-36, -250],
+      "z": 12
+    },
+    {
+      "name": "knee_back",
+      "part": "joint_knee",
+      "parent": "shin_back",
+      "rest": [-52, -156],
+      "z": 13
+    },
+    {
+      "name": "thigh_front",
+      "part": "thigh_front",
+      "parent": "torso"
+    },
+    {
+      "name": "shin_front",
+      "part": "shin_front",
+      "parent": "thigh_front"
+    },
+    {
+      "name": "upper_arm_front",
+      "part": "upper_arm_front",
+      "parent": "torso"
+    },
+    {
+      "name": "forearm_front",
+      "part": "forearm_front",
+      "parent": "upper_arm_front"
+    },
+    {
+      "name": "hand_front_gun",
+      "part": "hand_front_gun",
+      "parent": "forearm_front"
+    },
+    {
+      "name": "shoulder_front",
+      "part": "joint_shoulder",
+      "parent": "upper_arm_front"
+    },
+    {
+      "name": "elbow_front",
+      "part": "joint_elbow",
+      "parent": "forearm_front"
+    },
+    {
+      "name": "hip_front",
+      "part": "joint_hip",
+      "parent": "thigh_front"
+    },
+    {
+      "name": "knee_front",
+      "part": "joint_knee",
+      "parent": "shin_front"
+    }
+  ],
+  "socket_variants": {
+    "eye_open": [
+      "eye_open",
+      "eye_narrow",
+      "eye_wide"
+    ],
+    "hand_front_gun": [
+      "hand_front_gun",
+      "hand_front_open"
+    ],
+    "hand_back_fist": [
+      "hand_back_fist",
+      "hand_back_open"
+    ]
+  }
+}

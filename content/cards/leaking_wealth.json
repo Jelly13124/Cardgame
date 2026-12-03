@@ -4,7 +4,7 @@
 	"rarity": "curse",
 	"type": "curse",
 	"cost": 0,
-	"description": "Unplayable. At the end of your turn while in hand, lose 5 Gold.",
+	"description": "Unplayable. At the end of your turn while in hand, lose 5 Credits.",
 	"front_image": "player/leaking_wealth.png",
 	"side": "player",
 	"unplayable": true,

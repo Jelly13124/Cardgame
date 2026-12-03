@@ -32,7 +32,10 @@ func _run() -> void:
 	await test_winning_card_stops_its_remaining_effects()
 	await test_enemy_attack_hits_the_real_player()
 	await test_two_full_rounds_on_the_real_battle()
-	await test_reshuffle_leaves_a_flying_card_alone()
+	await test_opening_hand_and_card_effect_draw_from_the_left_pile()
+	await test_reshuffle_waits_for_the_played_card_to_land()
+	await test_draw_across_reshuffle_keeps_hand_order()
+	await test_enemy_prepares_while_the_last_discards_land()
 	RunManager.tool_inventory.assign(_saved_tools)
 	if failures.is_empty():
 		print("[OK] combat flow regressions passed")
@@ -164,36 +167,119 @@ func _wait_until(condition: Callable, seconds: float) -> bool:
 	return true
 
 
-## A card still flying to the discard pile when a draw reshuffles must not be
-## grabbed mid-flight (it jumped between the piles); its landing puts it in the
-## pile the rules now hold it in. The draw takes every reshuffled card, so the
-## flying one is always drawn: a draw of one hit it only when the shuffle put it
-## on top, and the check failed about one run in five (2026-11-29).
-func test_reshuffle_leaves_a_flying_card_alone() -> void:
+func test_enemy_prepares_while_the_last_discards_land() -> void:
 	var battle = await _battle()
+	await _wait_until(func(): return battle.hand.get_cards().size() == 5, 5.0)
+	var starting_hand: Array = battle.hand.get_cards().duplicate()
+	var airborne := [-1]
+	var clock := get_tree().create_timer(5.0)
+	var handoff_seconds := [0.0]
+	battle.combat.turn_started.connect(func(side: String):
+		if side == "enemy":
+			handoff_seconds[0] = 5.0 - clock.time_left
+			airborne[0] = starting_hand.filter(func(node):
+				return not battle.hand.has_card(node) and not battle.discard_pile.has_card(node)
+			).size()
+	)
+	seed(52719)  # fixed discard paths so the timing check is reproducible
+	battle.combat.request_end_turn()
+	await _wait_until(func(): return battle.combat.state.current_round == 2, 8.0)
+	_expect(airborne[0] >= 1 and airborne[0] <= 2,
+		"the enemy starts preparing as the last one or two discards fly (observed %d)" % airborne[0])
+	_expect(handoff_seconds[0] <= 0.90,
+		"five unplayed cards hand over the turn within 0.90 game seconds (observed %.3f)" % handoff_seconds[0])
+	await _wait_until(func(): return battle.hand.get_cards().size() == 5, 5.0)
+	for card in battle.combat.state.piles.hand.cards:
+		_expect(battle.hand.has_card(battle.hand_view.node_of(card)), "next round's hand matches the cards drawn")
+	await _free(battle)
+
+
+## Observe actual card centers in scene coordinates at the first visible frame.
+## A card can still belong to its old scene parent while it is in flight.
+func _check_draw_origins(battle: Node, cards: Array, phase: String) -> void:
+	var glyph: Rect2 = battle.deck.get_node("PileIcon").get_global_rect()
+	var seen := {}
+	var arrived := await _wait_until(func() -> bool:
+		for card in cards:
+			var node: Control = battle.hand_view.node_of(card)
+			if not seen.has(card) and node != null and node.is_visible_in_tree():
+				seen[card] = node.get_global_rect()
+		return cards.all(func(card): return battle.hand.has_card(battle.hand_view.node_of(card))),
+		8.0
+	)
+	_expect(arrived and seen.size() == cards.size(), "%s: every drawn card became visible and reached the hand" % phase)
+	for bounds: Rect2 in seen.values():
+		_expect(glyph.grow(48).has_point(bounds.get_center()) and bounds.size.x < glyph.size.x * 2.0,
+			"%s: first visible card %s should emerge at pile-icon scale from %s" % [phase, bounds, glyph])
+
+
+func test_opening_hand_and_card_effect_draw_from_the_left_pile() -> void:
+	var battle = BATTLE_SCENE.instantiate()
+	add_child(battle)
 	var piles = battle.combat.state.piles
-	var view = battle.hand_view
+	await _wait_until(func(): return not piles.hand.is_empty(), 5.0)
+	var opening: Array = piles.hand.cards.duplicate()
+	_expect(opening.size() == 5, "opening deal moves five card instances")
+	await _check_draw_origins(battle, opening, "opening deal")
+	var top = piles.draw.top()
+	var reload = battle.combat.add_card_to_hand("base:reload")
+	battle.play_spell(battle.hand_view.node_of(reload), null)
+	await _check_draw_origins(battle, [top], "played draw-one")
+	_expect(piles.where(top) == "hand", "the draw-one effect takes the original top card")
+	await _wait_until(func(): return not battle.combat.action_queue.is_busy(), 8.0)
+	await _free(battle)
+
+
+## Reproduce a real played card still travelling to discard when another draw
+## needs it. Follow that same node to the right icon, back left, then into hand.
+func test_reshuffle_waits_for_the_played_card_to_land() -> void:
+	var battle = await _battle()
+	await _wait_until(func(): return battle.hand.get_card_count() == 5, 8.0)
+	var piles = battle.combat.state.piles
 	for card in piles.draw.cards.duplicate():
+		var node = battle.hand_view.node_of(card)
+		battle.deck.remove_card(node)
+		piles.move(card, "exhaust")
+	var card = battle.combat.add_card_to_hand("base:defend")
+	var node: Control = battle.hand_view.node_of(card)
+	battle.play_spell(node, null)
+	var launched := await _wait_until(func(): return piles.where(card) == "discard", 6.0)
+	_expect(launched and not battle.discard_pile.has_card(node), "the played card is on its way to discard")
+	var right: Vector2 = battle.discard_pile.get_node("PileIcon").get_global_rect().get_center()
+	var left: Vector2 = battle.deck.get_node("PileIcon").get_global_rect().get_center()
+	var visited := [false, false]
+	var previous_notice: String = battle.get_node("NotificationLabel").text
+	battle.combat.draw_cards(1)
+	var arrived := await _wait_until(func() -> bool:
+		var center := node.get_global_rect().get_center()
+		if node.is_visible_in_tree():
+			if right.distance_to(center) < 140.0:
+				visited[0] = true
+			if visited[0] and left.distance_to(center) < 140.0:
+				visited[1] = true
+		return battle.hand.has_card(node),
+		8.0
+	)
+	_expect(visited[0] and visited[1], "the played card visibly passes discard, then draw, before entering hand")
+	_expect(arrived and piles.where(card) == "hand", "the reshuffled instance lands in the matching hand slot")
+	_expect(battle.get_node("NotificationLabel").text == previous_notice, "a normal reshuffle leaves the notification channel alone")
+	await _free(battle)
+
+
+func test_draw_across_reshuffle_keeps_hand_order() -> void:
+	var battle = await _battle()
+	await _wait_until(func(): return battle.hand.get_card_count() == 5, 8.0)
+	var piles = battle.combat.state.piles
+	while piles.draw.size() > 1:
+		var card = piles.draw.top()
 		piles.move(card, "discard")
-		var node = view.node_of(card)
-		if node.card_container and node.card_container.has_card(node):
-			node.card_container.remove_card(node)
+		var node = battle.hand_view.node_of(card)
+		battle.deck.remove_card(node)
 		battle.discard_pile.add_card(node)
-	_expect(piles.size("discard") >= 2, "the test needs two discard cards to reshuffle")
-	var flying = piles.discard.cards[0]
-	var flying_node = view.node_of(flying)
-	battle.discard_pile.remove_card(flying_node)  # mid-flight: in no container
-	await battle.combat.draw_cards(piles.size("discard"))
-	_expect(piles.where(flying) == "hand", "the reshuffled flying card was drawn")
-	_expect(not battle.deck.has_card(flying_node) and not battle.hand.has_card(flying_node),
-		"the reshuffle left the flying card's node alone")
-	view.land(flying, flying_node)
-	_expect(battle.hand.has_card(flying_node), "the flying card lands in the hand the rules hold it in")
-	for card in piles.draw.cards:
-		if card != flying:
-			_expect(battle.deck.has_card(view.node_of(card)), "the other reshuffled cards sit in the draw pile")
-	view.land(flying, flying_node)
-	var pile: String = piles.where(flying)
-	var container = battle.hand if pile == "hand" else (battle.deck if pile == "draw" else battle.discard_pile)
-	_expect(container.has_card(flying_node), "the flying card lands in the pile the rules hold it in (%s)" % pile)
+	var first = piles.draw.top()
+	await battle.combat.draw_cards(3)
+	await _wait_until(func(): return battle.hand.get_card_count() == piles.hand.size(), 8.0)
+	var shown: Array = battle.hand.get_cards().map(func(node): return node.instance)
+	_expect(piles.hand.cards[5] == first, "the remaining draw-pile card is dealt before the reshuffle")
+	_expect(shown == piles.hand.cards, "cards after a mid-draw reshuffle reach the hand in drawn order")
 	await _free(battle)

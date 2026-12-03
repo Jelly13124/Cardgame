@@ -26,8 +26,10 @@ func check(ok: bool, msg: String) -> void:
 func mouse(point: Vector2, pressed: bool, button := MOUSE_BUTTON_LEFT) -> InputEventMouseButton:
 	var event := InputEventMouseButton.new()
 	event.position = point
+	event.global_position = point
 	event.button_index = button
 	event.pressed = pressed
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed and button == MOUSE_BUTTON_LEFT else 0
 	return event
 
 
@@ -56,6 +58,14 @@ func _fire_ten(target: Node) -> void:
 func _run() -> void:
 	MetaProgress.tutorial_seen = true
 	RunManager.is_run_active = false
+	await _test_pointer_release_after_target_dies(false)
+	await _test_pointer_release_after_target_dies(true)
+	await _test_pointer_explicitly_retargets()
+	await _test_controller_confirm_after_target_dies()
+	await _test_settings_while_aiming(false)
+	await _test_settings_while_aiming(true)
+	await _test_first_battle_tutorial(false)
+	await _test_first_battle_tutorial(true)
 	battle = BATTLE.instantiate()
 	get_tree().root.add_child(battle)
 	get_tree().current_scene = battle
@@ -190,3 +200,213 @@ func _test_target_values(target: Node, other: Node) -> void:
 	target.block = 0
 	battle.player.strength = strength
 	battle.player.luck = luck
+
+
+func _open_battle() -> void:
+	battle = BATTLE.instantiate()
+	get_tree().root.add_child(battle)
+	get_tree().current_scene = battle
+	battle.player.strength = 0
+	battle.player.luck = 0
+	await get_tree().create_timer(0.9).timeout
+
+
+func _close_battle() -> void:
+	_move_pointer(Vector2(24, 250))
+	get_tree().current_scene = self
+	battle.queue_free()
+	await get_tree().process_frame
+
+
+func _move_pointer(point: Vector2, held := false) -> void:
+	# Keep the window's mouse position in sync with the viewport events under headless stretch.
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT if held else 0
+	var window_motion := motion.duplicate() as InputEventMouseMotion
+	window_motion.position = get_viewport().get_final_transform() * point
+	window_motion.global_position = window_motion.position
+	Input.parse_input_event(window_motion)
+	Input.flush_buffered_events()
+	get_viewport().push_input(motion, true)
+
+
+func _press_card(card: Control) -> Vector2:
+	var point := card.get_global_transform() * (card.size * Vector2(0.5, 0.32))
+	_move_pointer(point)
+	get_viewport().push_input(mouse(point, true), true)
+	return point
+
+
+func _start_lethal_shot() -> Dictionary:
+	await _open_battle()
+	var first = battle.enemy_container.get_child(0)
+	var victim = first.creature
+	victim.health = 1
+	victim.block = 0
+	var survivor = battle.view_of(battle.combat.add_enemy(MONSTERS.create("base:scrap_rat")))
+	survivor.max_health = 40
+	survivor.health = 40
+	survivor.block = 0
+	var killing_shot = battle.hand_view.node_of(battle.combat.add_card_to_hand("base:strike"))
+	var next_shot = battle.hand_view.node_of(battle.combat.add_card_to_hand("base:strike"))
+	battle.player.energy = 3
+	await get_tree().create_timer(0.4).timeout
+	battle.play_spell(killing_shot, first)
+	while next_shot.is_moving_to_destination and victim.is_alive():
+		await get_tree().process_frame
+	return {"first": first, "victim": victim, "survivor": survivor, "next_shot": next_shot}
+
+
+func _test_pointer_release_after_target_dies(wait_for_relayout: bool) -> void:
+	var fight := await _start_lethal_shot()
+	var first = fight.first
+	var victim = fight.victim
+	var survivor = fight.survivor
+	var next_shot = fight.next_shot
+	var aim_point: Vector2 = first.get_targeting_rect().get_center()
+	if wait_for_relayout:
+		# This part of the dying robot's body will later be occupied by the rat.
+		aim_point = first.get_targeting_rect().end - Vector2(12, 70)
+	_press_card(next_shot)
+	_move_pointer(aim_point, true)
+	check(battle.targeting_card == next_shot and victim.is_alive(),
+		"the second shot is aimed before the first hits (aim %s, enemy HP %d)" % [battle.targeting_card == next_shot, victim.health])
+	if victim.is_alive():
+		await victim.died
+	if wait_for_relayout:
+		await first.tree_exited
+		await get_tree().process_frame
+		check(survivor.get_targeting_rect().has_point(aim_point), "the survivor moved under the stationary pointer")
+	get_viewport().push_input(mouse(aim_point, false), true)
+	if battle.combat.action_queue.is_busy():
+		await battle.combat.action_queue.drained
+	check(survivor.health == 40 and battle.player.energy == 2 and battle.can_play_card(next_shot)
+		and not battle.is_targeting,
+		"release over the fallen target returns the shot even after a formation change (%s, HP %d, energy %d)" % [
+			wait_for_relayout, survivor.health, battle.player.energy])
+	if not wait_for_relayout and battle.can_play_card(next_shot):
+		_press_card(next_shot)
+		var open_field := Vector2(850, 370)
+		_move_pointer(open_field, true)
+		get_viewport().push_input(mouse(open_field, false), true)
+		if battle.combat.action_queue.is_busy():
+			await battle.combat.action_queue.drained
+		check(survivor.health == 37 and battle.player.energy == 1,
+			"starting a new drag with one survivor still allows an open-field drop")
+	await _close_battle()
+
+
+func _test_pointer_explicitly_retargets() -> void:
+	var fight := await _start_lethal_shot()
+	_press_card(fight.next_shot)
+	_move_pointer(fight.first.get_targeting_rect().get_center(), true)
+	if fight.victim.is_alive():
+		await fight.victim.died
+	var point: Vector2 = fight.survivor.get_targeting_rect().get_center()
+	_move_pointer(point, true)
+	get_viewport().push_input(mouse(point, false), true)
+	if battle.combat.action_queue.is_busy():
+		await battle.combat.action_queue.drained
+	check(fight.survivor.health == 37 and battle.player.energy == 1,
+		"moving the pointer to the survivor explicitly retargets the same drag")
+	await _close_battle()
+
+
+func _press_and_release(event: InputEvent) -> void:
+	get_viewport().push_input(event, true)
+	var release := event.duplicate() as InputEvent
+	release.set("pressed", false)
+	get_viewport().push_input(release, true)
+
+
+func _test_controller_confirm_after_target_dies() -> void:
+	var fight := await _start_lethal_shot()
+	_press_and_release(pad(JOY_BUTTON_DPAD_LEFT))
+	_press_and_release(pad(JOY_BUTTON_A))
+	await get_tree().process_frame
+	check(battle.targeting_card == fight.next_shot and battle.hovered_unit == fight.first,
+		"the controller aims the second shot at the same living foe")
+	if fight.victim.is_alive():
+		await fight.victim.died
+	_press_and_release(pad(JOY_BUTTON_A))
+	if battle.combat.action_queue.is_busy():
+		await battle.combat.action_queue.drained
+	check(fight.survivor.health == 40 and battle.player.energy == 2 and battle.can_play_card(fight.next_shot),
+		"confirm cannot redirect to the survivor without a directional selection (HP %d, energy %d)" % [
+			fight.survivor.health, battle.player.energy])
+	if battle.can_play_card(fight.next_shot):
+		_press_and_release(pad(JOY_BUTTON_DPAD_RIGHT))
+		_press_and_release(pad(JOY_BUTTON_A))
+		if battle.combat.action_queue.is_busy():
+			await battle.combat.action_queue.drained
+		check(fight.survivor.health == 37 and battle.player.energy == 1,
+			"deliberately selecting the survivor fires that same shot once")
+	await _close_battle()
+
+
+func _test_settings_while_aiming(two_enemies: bool) -> void:
+	await _open_battle()
+	if two_enemies:
+		battle.combat.add_enemy(MONSTERS.create("base:scrap_rat"))
+	var enemy = battle.enemy_container.get_child(0)
+	var card = battle.hand_view.node_of(battle.combat.add_card_to_hand("base:strike"))
+	var energy: int = battle.player.energy
+	var hp: int = enemy.health
+	while card.is_moving_to_destination:
+		await get_tree().process_frame
+	var hand_point := _press_card(card)
+	get_viewport().push_input(mouse(hand_point, false), true)
+	check(battle.targeting_card == card, "a short click armed the shot before opening settings")
+	var gear: Button = battle.find_child("RunSettingsButton", true, false)
+	var point := gear.get_global_rect().get_center()
+	_move_pointer(point)
+	get_viewport().push_input(mouse(point, true), true)
+	get_viewport().push_input(mouse(point, false), true)
+	if battle.combat.action_queue.is_busy():
+		await battle.combat.action_queue.drained
+	check(battle.has_node("PauseLayer") and not battle.is_targeting and battle.can_play_card(card)
+		and battle.player.energy == energy and enemy.health == hp,
+		"clicking the settings key opens the menu and keeps the armed shot (two enemies: %s)" % two_enemies)
+	await _close_battle()
+
+
+func _key(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	return event
+
+
+func _test_first_battle_tutorial(with_controller: bool) -> void:
+	MetaProgress.reset_for_new_game(2 if with_controller else 1)
+	RunManager.start_new_run("base:cowboy_bill", [], 0, "FIRSTHAND")
+	await _open_battle()
+	var device := "controller" if with_controller else "keyboard"
+	var energy: int = battle.player.energy
+	for page in range(1, 5):
+		var layer: Node = battle.get_node_or_null("TutorialLayer")
+		var text := tr("TIP_%d" % page)
+		var visible_tip := layer != null and layer.find_children("*", "Label", true, false).any(
+			func(label: Label) -> bool: return label.is_visible_in_tree() and label.text == text)
+		check(visible_tip, "%s can reach tutorial page %d" % [device, page])
+		if not visible_tip:
+			break
+		if with_controller:
+			_press_and_release(pad(JOY_BUTTON_DPAD_RIGHT))
+			_press_and_release(pad(JOY_BUTTON_A))
+		else:
+			_press_and_release(_key(KEY_TAB))
+			_press_and_release(_key(KEY_ENTER))
+		await get_tree().process_frame
+	check(MetaProgress.tutorial_seen and not battle.has_node("TutorialLayer") and battle.player.energy == energy,
+		"%s finished all four pages without spending a card" % device)
+	if with_controller:
+		_press_and_release(pad(JOY_BUTTON_DPAD_RIGHT))
+	else:
+		_press_and_release(_key(KEY_1))
+	check(battle.navigation.selected == battle.hand.get_cards().front(), "%s returns to the first hand card" % device)
+	await _close_battle()
+	RunManager.is_run_active = false
+	MetaProgress.tutorial_seen = true

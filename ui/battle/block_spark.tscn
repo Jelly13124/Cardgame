@@ -1,0 +1,134 @@
+[gd_scene format=3 uid="uid://bkffolq4t8qds"]
+
+[sub_resource type="Gradient" id="CoreInk"]
+offsets = PackedFloat32Array(0, 0.23, 0.37, 0.62, 1)
+colors = PackedColorArray(0.95, 1, 1, 1, 0.90, 1, 1, 1, 0.38, 0.89, 1, 0.88, 0.16, 0.64, 1, 0.35, 0.12, 0.5, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="CoreTexture"]
+gradient = SubResource("CoreInk")
+width = 64
+height = 54
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="RimInk"]
+offsets = PackedFloat32Array(0, 0.72, 0.81, 0.85, 0.90, 0.95, 1)
+colors = PackedColorArray(0.08, 0.42, 0.73, 0, 0.08, 0.42, 0.73, 0, 0.16, 0.65, 0.99, 0.38, 0.66, 0.96, 1, 1, 0.84, 0.98, 1, 1, 0.08, 0.44, 0.74, 0.87, 0.08, 0.44, 0.74, 0)
+
+[sub_resource type="GradientTexture2D" id="RimTexture"]
+gradient = SubResource("RimInk")
+width = 124
+height = 104
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="GlintInk"]
+offsets = PackedFloat32Array(0, 0.43, 0.72, 0.87, 1)
+colors = PackedColorArray(0.94, 1, 1, 1, 0.85, 0.99, 1, 1, 0.34, 0.85, 1, 1, 0.09, 0.46, 0.78, 0.9, 0.09, 0.46, 0.78, 0)
+
+[sub_resource type="GradientTexture2D" id="GlintTexture"]
+gradient = SubResource("GlintInk")
+width = 10
+height = 22
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Fade"]
+offsets = PackedFloat32Array(0, 0.23, 0.65, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.62, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="FadeOverLife"]
+gradient = SubResource("Fade")
+
+[sub_resource type="Curve" id="Expansion"]
+_data = [Vector2(0, 0.20), 0.0, 3.0, 0, 0, Vector2(0.4, 0.85), 0.7, 0.7, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="ExpansionOverLife"]
+curve = SubResource("Expansion")
+
+[sub_resource type="ParticleProcessMaterial" id="Flash"]
+particle_flag_disable_z = true
+gravity = Vector3(0, 0, 0)
+color_ramp = SubResource("FadeOverLife")
+
+[sub_resource type="ParticleProcessMaterial" id="Wave"]
+particle_flag_disable_z = true
+gravity = Vector3(0, 0, 0)
+scale_curve = SubResource("ExpansionOverLife")
+color_ramp = SubResource("FadeOverLife")
+
+[sub_resource type="ParticleProcessMaterial" id="BrightGlints"]
+particle_flag_disable_z = true
+particle_flag_align_y = true
+direction = Vector3(0, -1, 0)
+spread = 180.0
+initial_velocity_min = 105.0
+initial_velocity_max = 178.0
+gravity = Vector3(0, 35, 0)
+damping_min = 125.0
+damping_max = 185.0
+scale_min = 0.55
+scale_max = 0.90
+color_ramp = SubResource("FadeOverLife")
+
+[sub_resource type="ParticleProcessMaterial" id="DriftingSpecks"]
+particle_flag_disable_z = true
+direction = Vector3(0, -1, 0)
+spread = 180.0
+angle_min = -65.0
+angle_max = 65.0
+initial_velocity_min = 54.0
+initial_velocity_max = 107.0
+gravity = Vector3(0, 46, 0)
+damping_min = 55.0
+damping_max = 90.0
+scale_min = 0.28
+scale_max = 0.52
+color_ramp = SubResource("FadeOverLife")
+
+[node name="BlockSpark" type="Node2D"]
+
+[node name="Flash" type="GPUParticles2D" parent="."]
+amount = 1
+lifetime = 0.35
+one_shot = true
+explosiveness = 1.0
+local_coords = true
+fixed_fps = 0
+texture = SubResource("CoreTexture")
+process_material = SubResource("Flash")
+
+[node name="Ring" type="GPUParticles2D" parent="."]
+rotation = -0.23
+amount = 1
+lifetime = 0.45
+one_shot = true
+explosiveness = 1.0
+local_coords = true
+fixed_fps = 0
+texture = SubResource("RimTexture")
+process_material = SubResource("Wave")
+
+[node name="Glints" type="GPUParticles2D" parent="."]
+amount = 6
+lifetime = 0.75
+one_shot = true
+explosiveness = 1.0
+local_coords = true
+fixed_fps = 0
+texture = SubResource("GlintTexture")
+process_material = SubResource("BrightGlints")
+
+[node name="Specks" type="GPUParticles2D" parent="."]
+amount = 4
+lifetime = 1.0
+one_shot = true
+explosiveness = 1.0
+local_coords = true
+fixed_fps = 0
+texture = SubResource("GlintTexture")
+process_material = SubResource("DriftingSpecks")

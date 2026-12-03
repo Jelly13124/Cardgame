@@ -6,10 +6,10 @@ UI_EQUIP_RELICS,RELICS,遗物
 UI_EQUIP_UNEQUIP,UNEQUIP,卸下
 UI_EQUIP_EQUIP,EQUIP,装备
 UI_EQUIP_DISCARD,DISCARD,丢弃
-UI_EQUIP_VITALS,HP {hp} / {max}     CAPS {gold}     ACT {act} · FLOOR {floor},生命 {hp} / {max}     瓶盖 {gold}     第{act}幕 · {floor}层
+UI_EQUIP_VITALS,HP {hp} / {max}     Credits {gold}     ACT {act} · FLOOR {floor},生命 {hp} / {max}     信用点 {gold}     第{act}幕 · {floor}层
 UI_EQUIP_INVENTORY_COUNT,INVENTORY ({n}/{max}),背包 ({n}/{max})
-UI_EQUIP_CELL_GOLD,CAPS,瓶盖
-UI_EQUIP_CELL_SCRAP,SCRAP,废料
+UI_EQUIP_CELL_GOLD,Credits,信用点
+UI_EQUIP_CELL_SCRAP,MATERIALS,材料
 UI_EQUIP_SAFE_FULL,Safe cells are full,安全格已满
 UI_EQUIP_BACKPACK_HINT,"Left-click equip · Right-click discard · Middle-click to (un)safe · gold border = safe","左键装备 · 右键丢弃 · 中键移入/出安全格 · 金边=安全格(死亡不丢)"
 UI_EQUIP_EMPTY,(empty),(空)
@@ -81,3 +81,6 @@ UI_EQUIP_ATTR_SHORT_CONSTITUTION,CON,体质
 UI_EQUIP_ATTR_SHORT_INTELLIGENCE,INT,智力
 UI_EQUIP_ATTR_SHORT_LUCK,LCK,幸运
 UI_EQUIP_ATTR_SHORT_CHARM,CHA,魅力
+UI_EQUIP_CARRIED_BAG,Carried Backpack,随身背包
+UI_EQUIP_SAFE_CELLS,Safe cells,安全格
+UI_EQUIP_TRANSFER_HINT,Drag gear to transfer or equip,拖动装备以转移或穿戴

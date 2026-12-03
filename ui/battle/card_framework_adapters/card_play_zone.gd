@@ -1,6 +1,7 @@
 extends CardContainer
 class_name CardPlayZone
 
+const RUN_TOP_BAR = preload("uid://dd4fkkrkiwgrj")  # res://ui/common/run_top_bar.gd
 const HAND_RESERVED_HEIGHT: float = 240.0
 const HORIZONTAL_OVERFLOW: float = 80.0
 
@@ -23,8 +24,8 @@ func _sync_play_zone_bounds() -> void:
 	if viewport_size == Vector2.ZERO and get_viewport():
 		viewport_size = get_viewport().get_visible_rect().size
 
-	var play_height = maxf(180.0, viewport_size.y - HAND_RESERVED_HEIGHT)
-	sensor_position = Vector2(-HORIZONTAL_OVERFLOW, 0.0)
+	var play_height = maxf(0.0, viewport_size.y - HAND_RESERVED_HEIGHT - RUN_TOP_BAR.BAR_HEIGHT)
+	sensor_position = Vector2(-HORIZONTAL_OVERFLOW, RUN_TOP_BAR.BAR_HEIGHT)
 	sensor_size = Vector2(viewport_size.x + HORIZONTAL_OVERFLOW * 2.0, play_height)
 
 	if drop_zone:

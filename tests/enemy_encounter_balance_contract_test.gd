@@ -3,6 +3,8 @@ extends Node
 const DATA_VALIDATOR = preload("uid://bdhbhkhs5p4v3")  # res://core/content/data_validator.gd
 const ENEMY_ENTITY_SCRIPT = preload("uid://qtp7jvjqfbou")  # res://ui/battle/enemy_view.gd
 const MODEL_DB = preload("uid://8k42t37sefpw")  # res://core/content/model_db.gd
+const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/test_save_root.gd
+const SIEGE_LOBBER_PAIR := ["base:mortar_cart_siege", "base:scrap_rat"]
 const ALLOWED_TIERS := ["minion", "normal", "heavy", "elite", "boss"]
 const EXPECTED_TIERS := {
 	"base:ember_wisp": "minion",
@@ -30,7 +32,7 @@ const EXPECTED_POOLS := {
 	"opening": [["base:scrap_rat"], ["base:hex_drone"], ["base:acid_spitter"]],
 	"early": [
 		["base:wasteland_killer"],
-		["base:scrap_rat", "base:scrap_rat"],
+		["base:scrap_rat", "base:ember_wisp"],
 		["base:riot_hound"],
 		["base:mortar_cart"],
 		["base:trash_robot"],
@@ -49,7 +51,6 @@ const EXPECTED_POOLS := {
 		["base:rust_brute"],
 		["base:mortar_cart", "base:scrap_rat"],
 		["base:chrome_hound", "base:scrap_rat"],
-		["base:mortar_cart_siege", "base:scrap_rat"],
 		["base:slag_walker", "base:acid_spitter"],
 		["base:riot_hound", "base:riot_hound"],
 	],
@@ -65,7 +66,12 @@ var failures: PackedStringArray = []
 
 
 func _ready() -> void:
+	TEST_SAVE_ROOT.use("enemy_encounter_balance")
 	call_deferred("_run")
+
+
+func _exit_tree() -> void:
+	TEST_SAVE_ROOT.release()
 
 
 func _expect(condition: bool, message: String) -> void:
@@ -85,7 +91,7 @@ func _run() -> void:
 			_expect(tier in ALLOWED_TIERS, "%s has a legal tier" % enemy_id)
 			_expect(tier == EXPECTED_TIERS[enemy_id], "%s has the approved tier" % enemy_id)
 
-	# Act 1 holds every band (content/acts/act1.json); later acts reuse them.
+	# The first act has its own six-entry late pool.
 	var bands := {}
 	for band in MODEL_DB.data("act", "base:act1").get("encounters", []):
 		bands[str(band.get("name", ""))] = band.get("pool", []).map(
@@ -111,6 +117,7 @@ func _run() -> void:
 	_expect(DATA_VALIDATOR.validate_encounter_pools() == 0, "encounter pool validator accepts the approved pools")
 	_test_enemy_identities(enemies)
 	_test_selection_bands()
+	_test_saved_siege_encounter()
 
 	if failures.is_empty():
 		print("[OK] Enemy tier and encounter balance contract passed")
@@ -237,6 +244,8 @@ func _test_selection_bands() -> void:
 		var floor_idx := int(sample[1])
 		var pool_name := str(sample[2])
 		var allowed: Array = EXPECTED_POOLS[pool_name]
+		if RunManager.current_act > 1 and pool_name == "late":
+			allowed = allowed + [SIEGE_LOBBER_PAIR]
 		for _i in range(24):
 			var encounter := RunManager.select_encounter("enemy", floor_idx)
 			_expect(
@@ -244,3 +253,21 @@ func _test_selection_bands() -> void:
 				"act %d floor %d selects only from %s" % [RunManager.current_act, floor_idx, pool_name]
 			)
 	RunManager.current_act = original_act
+
+
+func _test_saved_siege_encounter() -> void:
+	RunManager.start_new_run("base:cowboy_bill", [], 0, "LOBBER01")
+	RunManager.current_floor = 9
+	RunManager.current_encounter.assign(SIEGE_LOBBER_PAIR)
+	RunManager.save_run()
+	RunManager.current_encounter = []
+	_expect(RunManager.load_run(), "an existing first-act siege encounter loads")
+	_expect(RunManager.current_encounter == SIEGE_LOBBER_PAIR,
+		"loading preserves both monsters in their original slots")
+	if RunManager.current_encounter == SIEGE_LOBBER_PAIR:
+		var thrower := ENEMY_ENTITY_SCRIPT.create(RunManager.current_encounter[0])
+		_expect(thrower.max_health == 32 and thrower.action_pattern.any(
+			func(move): return move.get("type") == "attack_all" and move.get("amount") == 16
+		), "the saved siege thrower retains its original health and throw")
+		thrower.free()
+	RunManager.is_run_active = false

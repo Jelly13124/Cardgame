@@ -1,9 +1,9 @@
 keys,en,zh
 UPGRADE_command_center_NAME,COMMAND CENTER,指挥中心
-UPGRADE_command_center_DESC,Begin each run with extra Caps from your stockpile.,每场冒险开局时从储备中获得额外瓶盖。
-UPGRADE_command_center_TIER1,+50 starting Caps,初始瓶盖+50
-UPGRADE_command_center_TIER2,+120 starting Caps,初始瓶盖+120
-UPGRADE_command_center_TIER3,+200 starting Caps,初始瓶盖+200
+UPGRADE_command_center_DESC,The company issues extra Credits at the start of every run.,每次出勤时，公司额外发放一笔信用点。
+UPGRADE_command_center_TIER1,+50 starting Credits,初始信用点+50
+UPGRADE_command_center_TIER2,+120 starting Credits,初始信用点+120
+UPGRADE_command_center_TIER3,+200 starting Credits,初始信用点+200
 UPGRADE_backpack_NAME,EXPANDED BACKPACK,扩容背包
 UPGRADE_backpack_DESC,Carry more loot out of the wasteland — adds backpack cells.,从废土带走更多战利品——增加背包格子。
 UPGRADE_backpack_TIER1,+3 backpack cells (13 total),背包格子+3（共13格）
