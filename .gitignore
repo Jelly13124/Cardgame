@@ -69,3 +69,8 @@ tmp/
 .gemini_key
 .gemini_art_tmp/
 __pycache__/
+
+# Review media: preview videos and SpriteCast working exports stay local.
+# Commit the reviewed PNGs; wired frames live under battle_scene/assets/.
+docs/art/previews/*.mp4
+docs/art/enemy-concepts/*/spritecast/

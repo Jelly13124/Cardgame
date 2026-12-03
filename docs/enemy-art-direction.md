@@ -20,11 +20,46 @@ name-literal designs when rebuilding enemies.
 
 ## Population Mix
 
-**Owner direction, 2026-12-03.** Western wasteland is the visual reference for
-enemies. Act 1 features wildlife and a few people with strange habits. Act 2
+**Owner direction, 2026-12-03.** The planet is a western nuclear wasteland.
+People wear western wasteland gear built from salvage, such as a cowboy hat, a
+duster, a bandana, a poncho or goggles.
+Act 1 features invented wildlife and a raider gang, the Scorched (焦民). They
+hide radiation-burned faces behind gas masks, goggles, bandanas and welded
+visors, and every member wears one faded brick-red rag as the gang mark, the way
+Slay the Spire 2's Ruby Raiders share one material. Weapons and silhouettes tell
+the members apart. Every Scorched must look crazy at a glance, with the energy
+of Borderlands' psychos: crouched twitchy poses, wild eyes behind the lenses,
+cackling or screaming, crude war paint, welded spikes and gear worn wrong. They
+are original designs without that game's masks, weapons or symbols. A bomber's
+fuse is always visibly lit. The owner rejected the bare-faced blue-grey alien version of
+round 2 as ugly. Act 2
 reaches a small wasteland village. Its green-skinned mutant inhabitants have
 ordinary human proportions and facial features. Distinguish the people the
-player talks to by their age, expression and western frontier clothing.
+player talks to by their age, expression and salvage frontier clothing.
+
+**Appeal (owner review of round 1, 2026-12-03).** Enemies are menacing first and
+funny second. Creatures follow Slay the Spire 2: invented species with one strong
+body shape and one oversized dangerous part, never a recognizable Earth animal.
+People follow Griftlands and Slay the Spire 2's raiders: confident, threatening
+outlaws. The owner rejected round 1's tortoise, moth, crab, hare and boar as
+ordinary Earth animals, and its four drifters as grubby Earth people. In round 2
+the owner dropped Napping Gunslinger, Crystal Grazer and the satellite-dish
+shield, asked for Glowtail Scorpion to be redesigned as a chunkier scorpion, and
+kept Bald Buzzard and Sinkhole Mole. The owner dropped Scorched Runt from the
+[round 3 review roster](handoffs/2026-12-03-codex-wasteland-roster-r3-report.md). Reject drool, rotten teeth, sagging
+bodies, old-age jokes, pyjamas and housecoats. Raiders may look crazed through a
+wild grin and twitchy pose, never through a gross body. Study these games for
+principles only; never copy or attach their art.
+
+**Detail and palette (owner review of round 2, 2026-12-03).** Animals stay as
+plain as Scrap Rat. People carry the detail of the earlier humanoid roster
+(Rust Brute, Wasteland Killer, Mortar Cart, Trash Robot, Junkyard Tyrant):
+layered western wasteland gear with a few patches, wraps, a strap or pouch and
+one scrap armour piece, still in flat cel colour without rivet fields, scratches
+or grime. Round 2's people were rejected as too plain. The whole roster uses a
+muted, dusty palette like Slay the Spire 2's monsters and the earlier roster:
+low-saturation browns, maroons, olive, slate and bone, with one muted accent per
+enemy.
 
 Animals need a coherent body from head to feet and tail where appropriate.
 Let the distinctive body part help explain the attack, as the lizard's throat
@@ -93,17 +128,25 @@ playable roster.
 
 ## Attack Animation
 
-**New designs.** The current pass delivers static poses for silhouette and
-scale review. After a design is approved, use SpriteCast for an eight-frame
-attack. Give the attack one readable contact. A surviving attacker recoils
-and returns to its approved rest pose. Defer dedicated defense animation. Enemies
-that gain Block retain the action and its existing shield feedback.
+**December 3 playtest.** Bald Buzzard, Sinkhole Mole and Glowtail Scorpion from
+the [SpriteCast review](handoffs/2026-12-03-codex-wasteland-roster-report.md)
+play in Act 1. Glowtail Scorpion keeps its arcing tail strike and two stacks of
+Poison per sting until its round-3 redraw is approved. Rad Boar and the four
+round-1 drifters left the game on 2026-12-03; old saves fall back to existing
+enemies through `RETIRED_ENEMIES` in `core/save/run_save.gd`. Each selected enemy uses all 24 cels at 60 fps.
+Its zero-based contact cel and playback rate live in the sprite's
+`attack/timing.json`. The body recoils to its approved rest pose. Block uses
+the existing shield feedback.
 
-**Current game.** Sixteen enemies use four-frame attacks. Rust Titan and the
+At 1920 × 1080, both sides share a baseline at y = 644. A crowded formation
+can stagger individual enemies, and the rightmost health bar and status row
+must both clear the End Turn key.
+
+**Earlier enemies.** Sixteen enemies use four-frame attacks. Rust Titan and the
 three first-act elites use Godot skeletal meshes. Armored Patrol leads with
 its shield and hammer, Chrome Warden raises its reflective armor, and Siege
 Breaker braces its cannon. Each local `rig.json` binds its frame-zero painting
-to its joints. The static design pass leaves these presentations in place.
+to its joints.
 [Production battle tests](../tests/enemy_rig_battle_test.gd)
 
 Keep the body translation small. Feet, wheels, treads, or the main base remain
@@ -123,7 +166,7 @@ Review the static design first:
    and dominant-color separation;
 3. the active battle background at gameplay scale.
 
-Once the static pose is approved, review the eight-frame attack at game
+Once the static pose is approved, review the complete SpriteCast attack at game
 speed for one readable contact. Check the return to the same ground line
 for attacks the enemy survives.
 
