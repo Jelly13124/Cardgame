@@ -16,6 +16,12 @@ the short operational gate for agents.
   before committing with `tools/run_tests.ps1` (or `tools/run_tests.sh`) and
   `GODOT_BIN` set. It must exit 0. Known bugs live in
   `tests/expected_failures.txt` — remove a line when its bug is fixed.
+- Git (2026-12-03): `main` is the trunk. Do feature work on a short-lived branch
+  off `main` and merge it back. Commit in small Conventional Commits
+  (`feat(battle): …`, `art(enemies): …`, `docs: …`), one concern per commit;
+  never a "checkpoint" commit that bundles unrelated UI, combat, content and art.
+  Delete a branch and its worktree once merged. Preview videos and SpriteCast
+  exports stay out of git (see `.gitignore`).
 
 ## Non-negotiable visual direction
 
@@ -32,6 +38,13 @@ the short operational gate for agents.
   star exposes the planet to intense radiation. Act 1 is wild country populated
   mainly by mutated alien wildlife and a few people with strange habits. Act 2
   reaches a small wasteland village inhabited by humanoid aliens.
+  **Owner, 2026-12-03:** the planet is a western nuclear wasteland. Its people wear
+  western wasteland gear built from salvage (cowboy hats, dusters, bandanas, ponchos,
+  goggles), mostly masked. Enemies are menacing first and funny second, in the manner of
+  Slay the Spire 2's creatures, Griftlands' people and Borderlands' raider psychos:
+  invented species and masked raiders, never Earth animals or grubby Earth people.
+  The palette is muted and dusty. Animals stay plain; people carry the detail of the
+  earlier humanoid roster. See `docs/enemy-art-direction.md`.
   Ship and base art is clean, mass-produced corporate sci-fi:
   rounded light panels, glow strips, screens, few objects; **no patches, rust, tape or
   junk on the ship.** See `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`.
@@ -41,9 +54,9 @@ the short operational gate for agents.
   expressive comedy faces, flat cel colors, and controlled medium-low detail.
 - Never copy franchise characters, props, locations, logos, or exact designs.
 - **High-tech player side (owner, 2026-11-29):** cards and the hero belong to the company and
-  are clean company tech, like the ship. Cowboy Bill is being redrawn as a company robot that
-  still dresses as a cowboy (one orange eye, hat with star, red scarf; his gun is now a company laser pistol (2026-11-29); no patches or
-  rust). Pilots: `docs/handoffs/2026-11-29-codex-art-fixes-prompt.md`.
+  are clean company tech, like the ship. Cowboy Bill is a company robot that still dresses
+  as a cowboy: one orange eye, hat with star, red scarf and a company laser pistol, with no
+  patches or rust (redrawn 2026-11-30; see `docs/art-style-reference.md`).
 - On planet art, use expressive eye marks and sparse alien background lines.
   On worn clothes or salvage, add a few purposeful dents, seams, patches,
   crooked joints or cables. Do not simplify into clean
@@ -68,14 +81,15 @@ the short operational gate for agents.
   machine. Reject random blobs, object-with-legs bodies, abstract capsules,
   half-human/half-animal designs, and arbitrary extra anatomy.
 - Use Scrap Rat, Cinder Gullet and the original white, spotted Riot Hound to judge
-  new western wasteland sprites at battle scale. Ash Warden is the retained
+  new nuclear-wasteland sprites at battle scale. Ash Warden is the retained
   orange-masked Boss with the red crystal staff. The current wildlife roster
   and the selected orange-banded beetle are in `docs/enemy-art-direction.md`.
-  After silhouette approval, the planned attack is one eight-frame SpriteCast
-  sequence with a planted base and one contact. Defer separate defense animation;
-  Block remains a combat action. The current game uses four-frame attacks and
-  four skeletal enemies. The current deliverable is a transparent, registered
-  first frame in each new enemy's sprite folder.
+  Bald Buzzard, Sinkhole Mole and Glowtail Scorpion play in Act 1 with 24-frame
+  SpriteCast attacks; the scorpion keeps its poisonous sting while its redraw is
+  in review. The other round-1 designs were dropped on 2026-12-03, and the Scorched
+  raiders are still concepts. Use the registered frame zero at rest and the contact
+  index in each attack's `timing.json`. Keep the base planted through a single contact. Block retains
+  its existing feedback. The earlier roster uses four-frame attacks and four rigs.
 
 ## Card-art gate
 
@@ -89,8 +103,8 @@ the short operational gate for agents.
 - Card art follows Slay the Spire 2's card portraits (owner, 2026-11-29): the subject is the
   hero's own weapon, robot hand or effect in a diagonal close-up, on an abstract colour field
   of flat bands and swooshes (attack red, skill teal-blue, power indigo-purple). No location
-  (no desert, lab or sky) and no stand-in target. The desert-dusk cards are being replaced;
-  pilots come first: `docs/handoffs/2026-11-29-codex-card-pilots-r2-prompt.md`.
+  (no desert, lab or sky) and no stand-in target. The whole deck was redrawn this way on
+  2026-11-30 (`docs/handoffs/2026-11-29-codex-full-deck-bill-report.md`).
 - If the image contains dense rocks, debris clouds, scratches, texture, hatching,
   realistic mechanical panel lines, or cinematic rendering, reject and regenerate.
 

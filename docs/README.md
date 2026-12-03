@@ -15,16 +15,16 @@ Start here after cloning the repository.
 7. `docs/PROJECT_STRUCTURE.md` — scene, script, data, and asset map.
 8. `docs/conventions/` — implementation contracts and coding conventions.
 
-9. `docs/handoffs/` — open hand-offs to other agents. Current:
-   `2026-11-14-codex-hit-vfx-handoff.md` (hit-effect textures and flipbooks for Codex),
-   `2026-11-14-codex-ui-art-handoff.md` (UI, map, HUD and scene art overhaul for Codex).
+9. `docs/handoffs/` — prompts for Codex and its reports. Still in use:
+   `2026-11-14-codex-ui-art-handoff.md` (the style bible), the Bill model-sheet prompt and
+   the 2026-12-03 wasteland roster rounds. Finished hand-offs are removed; git history
+   keeps them.
    Small UI icons are
    no longer Codex work: they are SVG source in `tools/svg_icons/` (see
    `docs/conventions/ui-code.md`).
-10. `docs/superpowers/specs/` and `docs/superpowers/plans/` — the design and plan
-    of each feature since the 2026-10 refactor, named by date. They record why a
-    system is shaped the way it is; the code and the documents above are what is
-    current.
+10. `docs/superpowers/specs/` and `docs/superpowers/plans/` — designs still being
+    built on: the colony setting, the laser charge kit and the ship base. Completed
+    phase plans were removed on 2026-12-03 and remain in git history.
 11. `docs/building-screens-functions.md` — what each base building screen does today (Chinese); current until the ship base lands.
 12. `docs/steam-demo-build.md` — Windows demo export preset, Steam App ID placeholder and the demo scope.
 13. `docs/asset-spec-status-icons.md`, `docs/asset-spec-tool-icons.md` and `docs/asset-spec-equipment-shells.md` — runtime contracts for the status icons, tool icons and generic equipment art.
