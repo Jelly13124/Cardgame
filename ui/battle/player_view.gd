@@ -416,7 +416,7 @@ func play_attack(playback_speed := 1.0) -> void:
 	_awaiting_shot = _uses_spritecast
 	# The non-looping aim track ends at the sighted cel, even if a slow render
 	# tick advances several cels before combat has authorised the discharge.
-	_sprite.play(&"aim" if _uses_spritecast else &"attack", playback_speed)
+	_sprite.play(&"aim" if _uses_spritecast else &"attack", playback_speed * COMBAT_FX.ATTACK_PLAYBACK_RATE)
 	var start := ATTACK_FIRST_FRAME if _has_attack_timing() and not _uses_spritecast else 0
 	_sprite.set_frame_and_progress(start, 0.0)
 
@@ -446,13 +446,13 @@ func play_recoil() -> void:
 		# A play trigger can postpone the shot past the raise. Sample the barrel
 		# from the firing pose even then; the slide never dictates its position.
 		_awaiting_shot = false
-		_sprite.play("attack")
+		_sprite.play(&"attack", COMBAT_FX.ATTACK_PLAYBACK_RATE)
 		_sprite.set_frame_and_progress(_fire_frame, 0.0)
 	if _uses_bill_poses:
 		return
 	if _recoil_tween and _recoil_tween.is_valid():
 		_recoil_tween.kill()
-	_recoil_tween = create_tween()
+	_recoil_tween = create_tween().set_speed_scale(COMBAT_FX.ATTACK_PLAYBACK_RATE)
 	_recoil_tween.tween_property(self, "_recoil", 1.0, RECOIL_OUT_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_recoil_tween.tween_property(self, "_recoil", 0.0, RECOIL_BACK_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 

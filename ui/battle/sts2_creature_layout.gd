@@ -5,18 +5,17 @@ extends RefCounted
 ## .AdjustCreatureScaleForAspectRatio). Each side lays out in its own half of
 ## the 1920x1080 scene, measured from the centre: creatures are centred in that
 ## half but kept at least 150 px from the middle, enemies 70 px apart (closer,
-## and every other one raised, when crowded), feet 200 px below the centre. When
+## and every other one raised, when crowded), feet 104 px below the centre. When
 ## the rightmost enemy would cross the screen edge, both sides shrink.
 
 ## Creatures show 1.3x their old compact size (owner, 2026-11-29: next to STS2's
-## Ironclad, about 320 px tall, ours read small and low). The feet stay on STS2's
-## line, so heads and intents rise. Player and enemy views scale their display
-## heights by this.
+## Ironclad, about 320 px tall, ours read small and low). The common ground line
+## leaves room for their HP and status badges above the end-turn key.
 const CREATURE_SCALE := 1.3
 const SCENE_SIZE := Vector2(1920, 1080)
 const CENTER := SCENE_SIZE * 0.5
 const HALF_WIDTH := 960.0
-const FEET_Y := 200.0
+const FEET_Y := 104.0
 const MIN_FROM_CENTER := 150.0
 const ENEMY_GAP := 70.0
 const EDGE_PAD := 15.0

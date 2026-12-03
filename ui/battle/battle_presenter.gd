@@ -4,6 +4,7 @@ extends "res://core/combat/combat_presenter.gd"
 ## animation and pause the combat rules ask for, on the screen's views. Rules
 ## state has already changed when these run; nothing here changes it.
 
+const COMBAT_FX = preload("uid://dx2h4lk8uoasg")  # res://ui/battle/combat_fx.gd
 const COMBAT_SOURCE = preload("uid://jgs131055xrk")  # res://core/combat/combat_source.gd
 const GUNSHOT_FX = preload("uid://dtbv0rkg6jr40")  # res://ui/battle/gunshot_fx.gd
 
@@ -114,7 +115,7 @@ func enemy_attack(enemy: Object) -> void:
 		# Damage lands on the hit frame; the recoil keeps playing underneath it.
 		await view.attack_contact
 		return
-	await wait(0.35)
+	await wait(0.22 / COMBAT_FX.ATTACK_PLAYBACK_RATE)
 
 
 ## Frame-based enemies keep their existing pacing. The four articulated

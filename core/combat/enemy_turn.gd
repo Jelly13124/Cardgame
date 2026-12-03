@@ -11,6 +11,8 @@ const INTENTS = preload("uid://crt5cmvargkpn")  # res://core/combat/intents.gd
 const COMBAT_EFFECTS = preload("uid://do16of5onpg33")  # res://core/combat/combat_effects.gd
 
 const ATTACK_LIKE := ["attack", "attack_ramp", "attack_status", "attack_all"]
+## From the damaging contact to the end of the longest SpriteCast recoil.
+const RECOVERY_SECONDS := 0.22
 
 
 static func run(combat: Object) -> void:
@@ -18,7 +20,7 @@ static func run(combat: Object) -> void:
 		return
 	var presenter = combat.presenter
 	presenter.turn_banner("enemy")
-	await presenter.wait(0.36)
+	await presenter.wait(0.14)
 	for enemy in combat.state.living_enemies():
 		if combat.is_game_over:
 			return
@@ -48,7 +50,8 @@ static func run(combat: Object) -> void:
 			enemy.moves.consume()
 			enemy.intent_changed.emit()
 			enemy.end_turn()
-			await presenter.wait(0.4)
+			# An interrupted rig lowers its weapon over the full reaction.
+			await presenter.wait(0.42)
 			continue
 		var action: Dictionary = enemy.moves.consume()
 		enemy.moves.performing = action
@@ -57,10 +60,9 @@ static func run(combat: Object) -> void:
 		enemy.intent_changed.emit()
 		if enemy.is_alive():
 			enemy.end_turn()
-		await presenter.wait(0.40)
-	if combat.is_game_over:
-		return
-	await presenter.wait(0.12)
+		if combat.is_game_over:
+			return
+		await presenter.wait(RECOVERY_SECONDS)
 
 
 ## Run one enemy move. An interruptible attack is cancelled by spending one

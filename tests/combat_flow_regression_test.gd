@@ -186,8 +186,8 @@ func test_enemy_prepares_while_the_last_discards_land() -> void:
 	await _wait_until(func(): return battle.combat.state.current_round == 2, 8.0)
 	_expect(airborne[0] >= 1 and airborne[0] <= 2,
 		"the enemy starts preparing as the last one or two discards fly (observed %d)" % airborne[0])
-	_expect(handoff_seconds[0] <= 0.90,
-		"five unplayed cards hand over the turn within 0.90 game seconds (observed %.3f)" % handoff_seconds[0])
+	_expect(handoff_seconds[0] <= 0.60,
+		"five unplayed cards hand over the turn within 0.60 game seconds (observed %.3f)" % handoff_seconds[0])
 	await _wait_until(func(): return battle.hand.get_cards().size() == 5, 5.0)
 	for card in battle.combat.state.piles.hand.cards:
 		_expect(battle.hand.has_card(battle.hand_view.node_of(card)), "next round's hand matches the cards drawn")

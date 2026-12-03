@@ -42,13 +42,14 @@ func _run() -> void:
 	)
 	var raise := GUNSHOT.raise_gun(self, shooter, false)
 	var release_to_hit := maxf(0.20, raise.time_left) + GUNSHOT.FLIGHT_SECONDS
-	_expect(release_to_hit >= 0.35 and release_to_hit <= 0.45, "ordinary raise overlaps the card slide for a 0.35–0.45s hit")
+	_expect(is_equal_approx(raise.time_left, 0.20) and is_equal_approx(release_to_hit, 0.38 / 1.10),
+		"the ordinary shot raises in 200 ms and reaches its target in 345 ms at normal battle speed")
 	await get_tree().create_timer(0.20).timeout
 	await GUNSHOT.play(self, shooter, target, false, raise)
 	_expect(shooter.raises == 1 and shooter.recoils == 1, "card slide and shot share one raise and one recoil")
 	_expect(_muzzle_sounds == ["gun_fire"], "the discharge sound plays on the muzzle frame")
 	var charge := GUNSHOT.raise_gun(self, shooter, true)
-	_expect(charge.time_left > GUNSHOT.PLAYER_GUNSHOT_WINDUP_SECONDS and shooter.speed < 1.0,
+	_expect(is_equal_approx(charge.time_left, 0.40) and is_equal_approx(shooter.speed, 0.5),
 		"charged shot stretches the aim pose and holds before firing")
 	_expect(_latest_sound() == "gun_charge", "charged shot sounds its capacitor before the muzzle")
 	await GUNSHOT.play(self, shooter, target, true, charge)

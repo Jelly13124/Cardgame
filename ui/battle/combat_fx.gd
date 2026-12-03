@@ -4,6 +4,9 @@
 extends RefCounted
 class_name CombatFX
 
+## Speed of a creature’s attack relative to its authored pose and contact clock.
+const ATTACK_PLAYBACK_RATE := 1.10
+
 
 ## Spawn a compact local feedback label near a combatant. This is intentionally
 ## not the old center-screen yellow notification: equipment/status triggers stay

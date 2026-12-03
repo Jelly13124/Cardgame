@@ -6,8 +6,9 @@ extends Node2D
 signal attack_contact
 signal attack_finished
 
-const CONTACT_TIME := 0.36
-const ATTACK_LENGTH := 0.66
+const COMBAT_FX = preload("uid://dx2h4lk8uoasg")  # res://ui/battle/combat_fx.gd
+const CONTACT_TIME := 0.22
+const ATTACK_LENGTH := 0.40
 
 var action := "idle"
 var _contact_sent := true
@@ -201,7 +202,7 @@ func enter_phase() -> void:
 
 
 func _process(delta: float) -> void:
-	_elapsed += delta
+	_elapsed += delta * COMBAT_FX.ATTACK_PLAYBACK_RATE if action == "attack" else delta
 	_breath = fmod(_breath + delta, 3.1)
 	_reaction_time += delta
 	if _phase_progress >= 0.0:
@@ -235,13 +236,13 @@ func _pose_at(i: int, resting: Vector3) -> Vector3:
 		var prep: Vector3 = _poses.windup[i]
 		var strike: Vector3 = _poses.attack[i]
 		var kick: Vector3 = _poses.recoil[i]
-		if _elapsed < 0.25:
-			return _start[i].lerp(prep, smoothstep(0.0, 0.20, _elapsed))
+		if _elapsed < 0.15:
+			return _start[i].lerp(prep, smoothstep(0.0, 0.12, _elapsed))
 		if _elapsed < CONTACT_TIME:
-			return prep.lerp(strike, smoothstep(0.25, CONTACT_TIME, _elapsed))
-		if _elapsed < 0.46:
-			return strike.lerp(kick, smoothstep(CONTACT_TIME, 0.46, _elapsed))
-		return kick.lerp(resting, smoothstep(0.46, ATTACK_LENGTH, _elapsed))
+			return prep.lerp(strike, smoothstep(0.15, CONTACT_TIME, _elapsed))
+		if _elapsed < 0.28:
+			return strike.lerp(kick, smoothstep(CONTACT_TIME, 0.28, _elapsed))
+		return kick.lerp(resting, smoothstep(0.28, ATTACK_LENGTH, _elapsed))
 	var goal: Vector3 = _poses[action][i] if action != "idle" else resting
 	if action in ["interrupt", "buff_self"]:
 		if _elapsed > 0.20:

@@ -60,6 +60,7 @@ func _test_live_shot_raises_the_gun_over_planted_boots() -> void:
 		_test_registered_soles(frames)
 		# A pre-shot trigger can outlast the normal card slide. There is no discharge yet.
 		battle.player.play_attack()
+		_expect(is_equal_approx(sprite.get_playing_speed(), 1.10), "only Bill's attack plays ten percent faster")
 		await get_tree().create_timer(0.65).timeout
 		_expect(sprite.animation == &"aim" and sprite.frame == fire_frame - 1 and not sprite.is_playing(), "delayed attacks hold the aimed cel until combat discharges")
 		battle.player.creature.add_block(1)
@@ -75,6 +76,7 @@ func _test_live_shot_raises_the_gun_over_planted_boots() -> void:
 		battle.child_entered_tree.connect(func(node: Node):
 			if node is Sprite2D and node.texture and node.texture.resource_path.ends_with("/muzzle_flash.png"):
 				flashes.append(sprite.frame if sprite.animation == &"attack" else -1)
+				_expect(is_equal_approx(sprite.get_playing_speed(), 1.10), "discharge keeps the attack rate")
 		)
 		var highest := resting.y
 		var duration := 0.0

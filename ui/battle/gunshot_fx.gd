@@ -4,13 +4,14 @@ extends RefCounted
 ## muzzle flash and a bullet flying to the target. Contact is the hit feedback
 ## the presenter plays next.
 
+const COMBAT_FX = preload("uid://dx2h4lk8uoasg")  # res://ui/battle/combat_fx.gd
 const MUZZLE_FLASH_TEX = preload("uid://cubpm0ij26f63")  # res://battle_scene/assets/images/fx/gunshot/muzzle_flash.png
 const BULLET_TEX = preload("uid://bwarkguw2wf6m")  # res://battle_scene/assets/images/fx/gunshot/bullet.png
-const PLAYER_GUNSHOT_WINDUP_SECONDS := 0.22
-const CHARGED_WINDUP_SECONDS := 0.44
+const PLAYER_GUNSHOT_WINDUP_SECONDS := 0.22 / COMBAT_FX.ATTACK_PLAYBACK_RATE
+const CHARGED_WINDUP_SECONDS := 0.44 / COMBAT_FX.ATTACK_PLAYBACK_RATE
 ## The flare clears while the barrel is still in its discharge pose.
-const PLAYER_GUNSHOT_FLASH_SECONDS := 0.07
-const FLIGHT_SECONDS := 0.16
+const PLAYER_GUNSHOT_FLASH_SECONDS := 0.07 / COMBAT_FX.ATTACK_PLAYBACK_RATE
+const FLIGHT_SECONDS := 0.16 / COMBAT_FX.ATTACK_PLAYBACK_RATE
 ## Rightmost painted tip of the 128px tracer, relative to its image centre.
 const BULLET_TIP := Vector2(51.5, 0.0)
 const BULLET_SCALE := 0.42

@@ -53,22 +53,21 @@ const CREATURE_LAYOUT = preload("uid://bnx6w7s37vqt7")  # res://ui/battle/sts2_c
 const NORMAL_DISPLAY_HEIGHT := 256.0 * CREATURE_LAYOUT.CREATURE_SCALE
 const ELITE_DISPLAY_HEIGHT := 320.0 * CREATURE_LAYOUT.CREATURE_SCALE
 const BOSS_DISPLAY_HEIGHT := 384.0 * CREATURE_LAYOUT.CREATURE_SCALE
-## Seconds each frame of a standard four-frame attack holds: rest, a held
-## wind-up, a held hit, recoil. Even 12 fps flashed the hit frame for 83 ms.
-const ATTACK_FRAME_SECONDS := [0.08, 0.22, 0.16, 0.2]
+## Rest, wind-up, contact and recoil for the painted four-cel attacks.
+const ATTACK_FRAME_SECONDS := [0.05, 0.13, 0.09, 0.13]
 const ATTACK_FPS := 100.0
 const ATTACK_CONTACT_FRAME := 2
 const CHARGED_THROW := &"charged_throw"
 ## Code motion over the frames: lean back on the wind-up, lunge on the hit.
 const WINDUP_PIXELS := 10.0
 const LUNGE_PIXELS := 30.0
-const LUNGE_SECONDS := 0.06
+const LUNGE_SECONDS := 0.04
 ## The still rest pose breathes like the hero's (a slow vertical stretch kept on
 ## the feet), each enemy on its own period and phase so a group never pulses in
 ## step. Code only: no idle frames are drawn (see docs/enemy-art-direction.md).
 const BREATH_STRETCH := 0.014
 const BREATH_PERIOD_RANGE := Vector2(2.5, 3.3)
-const MAX_ANIMATION_FRAMES := 16
+const MAX_ANIMATION_FRAMES := 24
 const INTENT_BADGE_WIDTH := 200.0
 const INTENT_BADGE_HEIGHT := 112.0
 const ATTACK_BLOCK_CELL_SIZE := Vector2(88, INTENT_BADGE_HEIGHT)
@@ -174,6 +173,7 @@ var _breath_period := 2.8
 var _breath_time := 0.0
 var _attack_tween: Tween
 var _contact_sent := true
+var _authored_contact_index := -1
 var _intent_cells: HBoxContainer
 var _intent_bg: Control
 var _intent_time := 0.0
@@ -286,7 +286,7 @@ func _build_sprite_visual(sid: String) -> void:
 	# (and charge/ for a painted telegraph):
 	#   enemies/{sprite_id}/attack/{sprite_id}_attack_N.png
 	#   enemies/{sprite_id}/charge/{sprite_id}_charge_N.png  (optional)
-	var dir = ENEMIES_DIR + sid + "/"
+	var dir: String = ENEMIES_DIR + sid + "/"
 
 	# ── Attack (one-shot, non-looping) ────────────────────────────────────────
 	frames.add_animation("attack")
@@ -314,7 +314,12 @@ func _build_sprite_visual(sid: String) -> void:
 		for tex in charge_frames:
 			frames.add_frame("charge", tex)
 
-	if frames.get_frame_count("attack") == ATTACK_FRAME_SECONDS.size():
+	var timing_path := dir + "attack/timing.json"
+	if FileAccess.file_exists(timing_path):
+		var timing: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(timing_path))
+		_authored_contact_index = int(timing["contact_index"])
+		frames.set_animation_speed(&"attack", float(timing["fps"]))
+	elif frames.get_frame_count("attack") == ATTACK_FRAME_SECONDS.size():
 		frames.set_animation_speed("attack", ATTACK_FPS)
 		for idx in range(ATTACK_FRAME_SECONDS.size()):
 			var duration := float(ATTACK_FRAME_SECONDS[idx]) * ATTACK_FPS
@@ -1029,13 +1034,18 @@ func play_attack() -> void:
 	if _sprite.animation == &"charge" and _sprite.sprite_frames.has_animation(CHARGED_THROW):
 		animation = CHARGED_THROW
 	_sprite.stop()
-	_sprite.play(animation)
+	_sprite.play(animation, COMBAT_FX.ATTACK_PLAYBACK_RATE)
 
 
 func _on_attack_frame_changed() -> void:
 	if _sprite.animation not in [&"attack", CHARGED_THROW] or not _sprite.is_playing():
 		return
 	var frame := _sprite.frame
+	if _authored_contact_index >= 0:
+		# The authored cels include the wind-up, strike and recoil.
+		if frame >= _authored_contact_index:
+			_send_contact()
+		return
 	if frame == ATTACK_CONTACT_FRAME - 1:
 		_move_sprite_x(_sprite_rest_x + WINDUP_PIXELS, float(ATTACK_FRAME_SECONDS[frame]), Tween.TRANS_SINE)
 	elif frame == ATTACK_CONTACT_FRAME:
@@ -1043,13 +1053,14 @@ func _on_attack_frame_changed() -> void:
 		_move_sprite_x(_sprite_rest_x - LUNGE_PIXELS, LUNGE_SECONDS, Tween.TRANS_QUAD)
 		_attack_tween.tween_callback(_send_contact)
 	elif frame > ATTACK_CONTACT_FRAME:
+		_send_contact()
 		_move_sprite_x(_sprite_rest_x, float(ATTACK_FRAME_SECONDS[mini(frame, ATTACK_FRAME_SECONDS.size() - 1)]), Tween.TRANS_BACK)
 
 
 func _move_sprite_x(x: float, seconds: float, trans: Tween.TransitionType) -> void:
 	if _attack_tween and _attack_tween.is_valid():
 		_attack_tween.kill()
-	_attack_tween = create_tween()
+	_attack_tween = create_tween().set_speed_scale(COMBAT_FX.ATTACK_PLAYBACK_RATE)
 	_attack_tween.tween_property(_sprite, "position:x", x, seconds).set_trans(trans).set_ease(Tween.EASE_OUT)
 
 

@@ -3,17 +3,23 @@ extends Node
 ## Creatures are placed with STS2's algorithm (NCombatRoom.PositionEnemies and
 ## the single-player branch of PositionPlayersAndPets): each side centred in its
 ## half of the 1920x1080 scene, at least 150 px from the centre, 70 px between
-## enemies, feet at y 740; both sides shrink when the rightmost enemy would
+## enemies, feet at y 644; both sides shrink when the rightmost enemy would
 ## leave the screen. A spawned enemy re-lays out the field.
 
 const MONSTERS = preload("uid://dvu3etytjqum8")  # res://core/combat/monsters.gd
 const LAYOUT = preload("uid://bnx6w7s37vqt7")  # res://ui/battle/sts2_creature_layout.gd
+const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/test_save_root.gd
 
 var failures: PackedStringArray = []
 
 
 func _ready() -> void:
+	TEST_SAVE_ROOT.use("creature_layout")
 	call_deferred("_run")
+
+
+func _exit_tree() -> void:
+	TEST_SAVE_ROOT.release()
 
 
 func _expect(condition: bool, message: String) -> void:
@@ -41,19 +47,23 @@ func _check_field(battle, label: String) -> void:
 	for i in views.size():
 		var g: Vector2 = views[i].global_position
 		_expect(g.is_equal_approx(want.enemies[i]), "%s: enemy %d at STS2's spot (%s vs %s)" % [label, i, g, want.enemies[i]])
+		var hud = views[i]._hud
+		var end_key: Rect2 = battle.get_node("EndRoundButton").get_global_rect()
+		_expect(not hud._hp_frame.get_global_rect().intersects(end_key), label + ": enemy HP clears the end-turn key")
+		_expect(not hud.get_node("StatusBadges").get_global_rect().intersects(end_key), label + ": status badges clear the end-turn key")
 
 
 func _run() -> void:
 	# STS2's numbers, worked by hand.
-	_expect(LAYOUT.player_position(256.0).is_equal_approx(Vector2(-480, 200)), "one hero: centred in the left half (%s)" % LAYOUT.player_position(256.0))
+	_expect(LAYOUT.player_position(256.0).is_equal_approx(Vector2(-480, 104)), "one hero: centred in the left half (%s)" % LAYOUT.player_position(256.0))
 	var one: Array = LAYOUT.enemy_positions([256.0])
-	_expect(one[0].is_equal_approx(Vector2(480, 200)), "one enemy: centred in the right half (%s)" % [one])
+	_expect(one[0].is_equal_approx(Vector2(480, 104)), "one enemy: centred in the right half (%s)" % [one])
 	var two: Array = LAYOUT.enemy_positions([256.0, 256.0])
-	_expect(two[0].is_equal_approx(Vector2(317, 200)) and two[1].is_equal_approx(Vector2(643, 200)), "two enemies: 70 px apart, centred (%s)" % [two])
+	_expect(two[0].is_equal_approx(Vector2(317, 104)) and two[1].is_equal_approx(Vector2(643, 104)), "two enemies: 70 px apart, centred (%s)" % [two])
 	var three: Array = LAYOUT.enemy_positions([256.0, 256.0, 256.0])
-	_expect(three[0].is_equal_approx(Vector2(203, 200)) and three[1].is_equal_approx(Vector2(480, 152.8)) and three[2].is_equal_approx(Vector2(757, 200)), "three enemies: crowded gap 21, the middle one raised 47.2 (%s)" % [three])
+	_expect(three[0].is_equal_approx(Vector2(203, 104)) and three[1].is_equal_approx(Vector2(480, 56.8)) and three[2].is_equal_approx(Vector2(757, 104)), "three enemies: crowded gap 21, the middle one raised 47.2 (%s)" % [three])
 	var calm: Dictionary = LAYOUT.arrange(256.0, [256.0])
-	_expect(is_equal_approx(calm.scale, 1.0) and calm.player.is_equal_approx(Vector2(480, 740)) and calm.enemies[0].is_equal_approx(Vector2(1440, 740)), "one on one: feet at y 740, no shrink (%s)" % [calm])
+	_expect(is_equal_approx(calm.scale, 1.0) and calm.player.is_equal_approx(Vector2(480, 644)) and calm.enemies[0].is_equal_approx(Vector2(1440, 644)), "one on one: feet at y 644, no shrink (%s)" % [calm])
 	# Four 384 px bosses: the rightmost edge (960+ ~1110) passes 1920, so both sides shrink.
 	var crowd: Dictionary = LAYOUT.arrange(256.0, [384.0, 384.0, 384.0, 384.0])
 	_expect(crowd.scale < 1.0, "a crowded field shrinks (%.3f)" % crowd.scale)

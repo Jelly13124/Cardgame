@@ -2,9 +2,30 @@ extends Node
 
 const BATTLE_SCENE = preload("uid://dnhj5pp3c1v2l")  # res://ui/battle/battle_screen.tscn
 const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/test_save_root.gd
+const ENEMY = preload("uid://qtp7jvjqfbou")  # res://ui/battle/enemy_view.gd
 const COMBAT_SOURCE = preload("uid://jgs131055xrk")  # res://core/combat/combat_source.gd
 
 var failures: PackedStringArray = []
+
+
+func _test_rig_contact_clock() -> void:
+	var titan := ENEMY.create("base:rust_titan")
+	add_child(titan)
+	var rig := titan._rig
+	var contacts: Array[int] = []
+	rig.attack_contact.connect(func(): contacts.append(1))
+	rig.play("attack")
+	rig._process(0.199)
+	_expect(contacts.is_empty(), "the skeleton is still winding up before 200 ms")
+	rig._process(0.002)
+	_expect(contacts.size() == 1, "the skeleton strikes once at 200 ms")
+	rig._process(0.162)
+	_expect(rig.action == "attack", "the skeleton still has its final recovery pose")
+	rig._process(0.002)
+	_expect(rig.action == "idle" and contacts.size() == 1, "the skeleton finishes recovery in 364 ms")
+	rig._process(0.10)
+	_expect(is_equal_approx(rig._elapsed, 0.10), "idle uses normal battle time after the attack")
+	titan.free()
 
 
 func _ready() -> void:
@@ -23,6 +44,7 @@ func _expect(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
+	_test_rig_contact_clock()
 	RunManager.start_new_run("base:cowboy_bill", [], 0, "RIG00001")
 	MetaProgress.tutorial_seen = true
 	var battle = await _battle(RunManager.select_encounter("boss", RunManager.floors_per_act() - 1), "boss")
