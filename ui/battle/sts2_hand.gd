@@ -45,6 +45,7 @@ const HOVER_PUSH := 100.0
 const HOVER_PUSH_FALLOFF := 4.0
 
 var _deal_order: Array = []  # includes incoming cards until their batch lands
+var _aim_card: Card
 var _hovered: Card = null
 var _targets: Dictionary = {}
 
@@ -100,7 +101,53 @@ func finish_deal() -> void:
 	_update_target_positions()
 
 
+## Keep the selected card in its logical slot while its pose belongs to the aim gesture.
+func begin_aim(card: Card) -> void:
+	_aim_card = card
+	_hovered = null
+	if card.move_tween and card.move_tween.is_valid():
+		card.move_tween.kill()
+	card.move_tween = null
+	card.is_moving_to_destination = false
+	card.change_state(card.DraggableState.IDLE)
+	card.can_be_interacted_with = false
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.z_index = 1001
+	Tooltip.hide_if_owner(card.get_instance_id())
+	_update_target_positions()
+
+
+func update_aim_pose(pointer: Vector2, centered: bool, delta: float) -> void:
+	if not is_instance_valid(_aim_card):
+		return
+	var desired_scale := FACE_SCALE * (0.75 if centered else 1.0)
+	var center := pointer
+	if centered:
+		var viewport_size := get_viewport_rect().size
+		center = Vector2(viewport_size.x * 0.5, viewport_size.y - _aim_card.size.y * desired_scale * 0.5)
+	var pivot := _aim_card.pivot_offset
+	var previous: Vector2 = _aim_card.get_global_transform() * pivot
+	_aim_card.rotation = lerp_angle(_aim_card.rotation, 0.0, 1.0 - exp(-10.0 * delta))
+	_aim_card.scale = _aim_card.scale.lerp(Vector2.ONE * desired_scale, 1.0 - exp(-8.0 * delta))
+	var next := previous.lerp(center, 1.0 - exp(-7.0 * delta))
+	_aim_card.global_position += next - _aim_card.get_global_transform() * pivot
+
+
+func end_aim(restore_slot := true) -> void:
+	var card := _aim_card
+	_aim_card = null
+	if not is_instance_valid(card):
+		return
+	card.can_be_interacted_with = true
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.z_index = card.stored_z_index
+	if restore_slot:
+		_update_target_positions()
+
+
 func set_hovered(card: Node) -> void:
+	if is_instance_valid(_aim_card):
+		return
 	_hovered = card
 	_update_target_positions()
 
@@ -115,6 +162,8 @@ func clear_hovered(card: Node) -> void:
 ## or discard animation that takes over is not overwritten) and drops the hand's
 ## rest scale and angle.
 func remove_card(card: Card) -> bool:
+	if card == _aim_card:
+		end_aim(false)
 	_deal_order.erase(card)
 	var removed := super.remove_card(card)
 	if removed and is_instance_valid(card):
@@ -161,7 +210,7 @@ func _update_target_positions() -> void:
 			card_scale = FACE_SCALE
 			center.y = anchor.y - card.size.y * FACE_SCALE * 0.5 + 2.0
 		_targets[card] = {"center": center, "angle_deg": angle, "scale": card_scale}
-		if not _held_cards.has(card):
+		if not _held_cards.has(card) or card == _aim_card:
 			continue
 		partitions.append(center.x)
 		var half: Vector2 = card.size * card_scale * 0.5

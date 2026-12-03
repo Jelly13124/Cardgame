@@ -41,8 +41,9 @@ func pad(button: JoyButton) -> InputEventJoypadButton:
 
 
 func _fire_ten(target: Node) -> void:
-	var point: Vector2 = target.get_targeting_rect().get_center()
 	for i in 10:
+		# A defeated second enemy may finish fading between shots and reflow this target.
+		var point: Vector2 = target.get_targeting_rect().get_center()
 		var card = battle.hand_view.node_of(battle.combat.add_card_to_hand("base:strike"))
 		var before: int = battle.player.energy
 		var hp: int = target.health
@@ -58,6 +59,7 @@ func _fire_ten(target: Node) -> void:
 func _run() -> void:
 	MetaProgress.tutorial_seen = true
 	RunManager.is_run_active = false
+	await _test_single_enemy_empty_field()
 	await _test_pointer_release_after_target_dies(false)
 	await _test_pointer_release_after_target_dies(true)
 	await _test_pointer_explicitly_retargets()
@@ -95,7 +97,9 @@ func _run() -> void:
 	battle._input(mouse(battle._aim_start, false))
 	check(battle.is_targeting, "a short click keeps the card selected")
 	battle._input(mouse(first.get_targeting_rect().get_center(), true))
-	check(not battle.is_targeting and battle.player.energy == before - 1, "click target commits exactly once")
+	check(battle.is_targeting and battle.player.energy == before, "target press keeps the selected shot pending")
+	battle._input(mouse(first.get_targeting_rect().get_center(), false))
+	check(not battle.is_targeting and battle.player.energy == before - 1, "target release commits exactly once")
 	if battle.combat.action_queue.is_busy():
 		await battle.combat.action_queue.drained
 
@@ -259,6 +263,68 @@ func _start_lethal_shot() -> Dictionary:
 	return {"first": first, "victim": victim, "survivor": survivor, "next_shot": next_shot}
 
 
+## Aimed attacks only resolve on a live creature's hitbox, even in a solo encounter.
+func _test_single_enemy_empty_field() -> void:
+	await _open_battle()
+	var enemy = battle.enemy_container.get_child(0)
+	enemy.health = 40
+	enemy.max_health = 40
+	var hp: int = enemy.health
+	var energy: int = battle.player.energy
+	var card = battle.hand_view.node_of(battle.combat.add_card_to_hand("base:strike"))
+	while card.is_moving_to_destination:
+		await get_tree().process_frame
+	var field := Vector2(820, 365)
+	var target: Vector2 = enemy.get_targeting_rect().get_center()
+	var below_feet: Vector2 = enemy.global_position + Vector2(0, 16)
+	check(battle._get_unit_at_position(below_feet) == null, "ground below the enemy's body is not a hit")
+	var skill = battle.hand_view.node_of(battle.combat.add_card_to_hand("base:defend"))
+	# Send just a viewport event with the OS cursor still over the enemy.
+	_move_pointer(target)
+	var motion := InputEventMouseMotion.new()
+	motion.position = field
+	get_viewport().push_input(motion, true)
+	var zone = battle.get_node("CardManager/CardPlayZone")
+	check(not zone.move_cards([skill, card]) and battle.hand.has_card(skill) and battle.hand.has_card(card)
+		and battle.player.energy == energy, "a mixed batch aimed at empty ground leaves both cards in hand")
+	check(not zone.move_cards([card]) and battle.hand.has_card(card) and battle.player.energy == energy,
+		"an invalid framework drop returns the targeting card without spending")
+	while card.is_moving_to_destination:
+		await get_tree().process_frame
+	_press_card(card)
+	check(battle.targeting_arrow == null, "picking up the card leaves the cursor visible in the hand")
+	_move_pointer(field, true)
+	await get_tree().process_frame
+	check(battle.targeting_arrow != null and battle.hovered_unit == null, "no enemy reticle on empty ground with one enemy")
+	await get_tree().create_timer(0.85).timeout
+	var actual: Vector2 = card.get_global_transform() * card.pivot_offset
+	var viewport_size := get_viewport().get_visible_rect().size
+	var expected := Vector2(viewport_size.x * 0.5, viewport_size.y - card.size.y * card.scale.y * 0.5)
+	check(actual.distance_to(expected) < 6.0 and absf(card.rotation) < 0.01,
+		"single-target aim presents the selected card upright at bottom centre")
+	get_viewport().push_input(mouse(field, false), true)
+	check(battle.is_targeting and battle.hand.has_card(card) and battle.player.energy == energy,
+		"empty drag release keeps click targeting without spending the shot")
+	get_viewport().push_input(mouse(field, true), true)
+	check(battle.is_targeting, "the second empty press does not finish selection")
+	get_viewport().push_input(mouse(field, false), true)
+	check(not battle.is_targeting and battle.player.energy == energy and enemy.health == hp,
+		"a second empty release cancels without spending or dealing damage")
+	while card.is_moving_to_destination:
+		await get_tree().process_frame
+	var card_point := _press_card(card)
+	get_viewport().push_input(mouse(card_point, false), true)
+	_move_pointer(target)
+	get_viewport().push_input(mouse(target, true), true)
+	check(battle.is_targeting and battle.player.energy == energy, "click targeting waits for the target release")
+	get_viewport().push_input(mouse(target, false), true)
+	if battle.combat.action_queue.is_busy():
+		await battle.combat.action_queue.drained
+	check(not battle.is_targeting and battle.player.energy == energy - 1 and enemy.health < hp,
+		"a released click on the creature commits once")
+	await _close_battle()
+
+
 func _test_pointer_release_after_target_dies(wait_for_relayout: bool) -> void:
 	var fight := await _start_lethal_shot()
 	var first = fight.first
@@ -286,15 +352,6 @@ func _test_pointer_release_after_target_dies(wait_for_relayout: bool) -> void:
 		and not battle.is_targeting,
 		"release over the fallen target returns the shot even after a formation change (%s, HP %d, energy %d)" % [
 			wait_for_relayout, survivor.health, battle.player.energy])
-	if not wait_for_relayout and battle.can_play_card(next_shot):
-		_press_card(next_shot)
-		var open_field := Vector2(850, 370)
-		_move_pointer(open_field, true)
-		get_viewport().push_input(mouse(open_field, false), true)
-		if battle.combat.action_queue.is_busy():
-			await battle.combat.action_queue.drained
-		check(survivor.health == 37 and battle.player.energy == 1,
-			"starting a new drag with one survivor still allows an open-field drop")
 	await _close_battle()
 
 

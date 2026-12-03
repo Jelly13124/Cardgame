@@ -181,7 +181,7 @@ func _fly_batch(nodes: Array, drawing: bool) -> void:
 ## The enemy can prepare during the last two flights. The hand keeps ownership
 ## of the entire batch so the next draw never overtakes a card on its way out.
 func _play_discard(cards: Array, ready_for_enemy: Array) -> void:
-	const STAGGER := 0.055
+	const STAGGER := 0.035
 	var landed := [0]
 	var flying := 0
 	for k in range(cards.size()):
@@ -203,7 +203,7 @@ func _play_discard(cards: Array, ready_for_enemy: Array) -> void:
 
 func _discard_after_flight(node: Node, landed: Array) -> void:
 	# The simultaneous end-of-turn fan has a shorter flight than one just-played card.
-	await screen.card_animator.fly_to_discard(node, 1.25)
+	await screen.card_animator.fly_to_discard(node, 2.25)
 	if is_instance_valid(node):
 		discard_pile.add_card(node)
 	landed[0] += 1

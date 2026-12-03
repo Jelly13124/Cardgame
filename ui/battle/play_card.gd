@@ -335,7 +335,7 @@ func _handle_mouse_pressed() -> void:
 	if highlight and highlight.is_shown():
 		highlight.anim_flash()
 	if requires_enemy_target() and main and main.has_method("start_spell_targeting"):
-		main.start_spell_targeting(self)
+		main.start_spell_targeting(self, true)
 	else:
 		super._handle_mouse_pressed()
 

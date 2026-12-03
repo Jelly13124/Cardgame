@@ -42,11 +42,12 @@ var navigation: RefCounted
 var targeting_arrow: Node2D = null
 var hovered_unit: Node = null
 var _aim_start := Vector2.ZERO
-var _aim_dragged := false
-var _sole_target_at_start: Node
+enum CardAim { NONE, PICKUP_HELD, PICKUP_CLICKED, RELEASE, CLICK }
+var _card_aim := CardAim.NONE
+var _aim_pointer := Vector2.ZERO
+var _left_cancel_zone := false
 var _lost_target_at := Vector2.INF
 const AIM_DRAG_DISTANCE := 18.0
-@onready var _play_zone = $CardManager/CardPlayZone
 var _polarity_badge: Label = null  # H5: lazily-created HUD badge for yin/yang hero polarity
 var _tool_confirm: Control = null
 var _tool_resolving := false
@@ -230,6 +231,9 @@ func has_battle_overlay() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	# _input sees the viewport press before the card receives its local GUI event.
+	if event is InputEventMouse:
+		_aim_pointer = event.position
 	# A confirmed tool has already dismissed its prompt. Always release an
 	# armed gesture when Cancel reaches the battle, including during onboarding.
 	if is_targeting and is_cancel_input(event):
@@ -273,12 +277,10 @@ func _input(event: InputEvent) -> void:
 
 	if not is_targeting:
 		return
-	if event is InputEventMouseMotion and targeting_card:
-		if event.position.distance_to(_lost_target_at) >= AIM_DRAG_DISTANCE:
-			_lost_target_at = Vector2.INF
-		if event.button_mask & MOUSE_BUTTON_MASK_LEFT and event.position.distance_to(_aim_start) >= AIM_DRAG_DISTANCE:
-			_aim_dragged = true
-		return
+	if targeting_card and (event is InputEventMouseMotion or event is InputEventMouseButton):
+		_track_aim_pointer(event.position)
+		if not is_targeting or event is InputEventMouseMotion:
+			return
 	if not event is InputEventMouseButton:
 		return
 	if event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -292,9 +294,8 @@ func _input(event: InputEvent) -> void:
 				return
 			_confirm_tool_targeting(_get_unit_at_position(event.position))
 		elif is_instance_valid(targeting_card):
-			if not event.pressed and not _aim_dragged and event.position.distance_to(_aim_start) < AIM_DRAG_DISTANCE:
-				return  # A click selected the card. The next click chooses its target.
-			_confirm_pointer_target(event.position)
+			if not event.pressed:
+				_release_card_pointer(event.position)
 		else:
 			_cancel_active_targeting()
 	else:
@@ -305,19 +306,23 @@ func _input(event: InputEvent) -> void:
 # ─── Process ──────────────────────────────────────────────────────────────────
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_targeting:
 		if hovered_unit:
 			_set_hover_effect(hovered_unit, false)
 			hovered_unit = null
 		return
 
+	if targeting_card != null:
+		hand.update_aim_pose(_aim_pointer, targeting_arrow != null, delta)
+		if targeting_arrow == null:
+			return  # Still picking up the card below the play zone.
 	# A target that died while hovered is dropped before anything touches it.
 	if hovered_unit != null and (
 		not is_instance_valid(hovered_unit) or hovered_unit.is_queued_for_deletion()
 	):
 		hovered_unit = null
-	var mouse_pos = get_viewport().get_mouse_position()
+	var mouse_pos: Vector2 = _aim_pointer if targeting_card else get_viewport().get_mouse_position()
 	var unit_under_mouse = _aim_target_at(mouse_pos)
 	if navigation.active and targeting_card:
 		unit_under_mouse = navigation.current_target()
@@ -400,18 +405,7 @@ func _set_hover_effect(unit: Node, active: bool) -> void:
 ## EnemyEntity reports its rendered body rect so targeting matches current sprite scale.
 func _get_unit_at_position(pos: Vector2) -> Node:
 	for enemy in enemy_container.get_children():
-		if not is_instance_valid(enemy) or not enemy.creature.is_alive():
-			continue
-		var ep = enemy.global_position
-		var body_rect := Rect2(ep.x - 128, ep.y - 256, 256, 256)
-		if enemy.has_method("get_targeting_rect"):
-			var reported_rect: Variant = enemy.call("get_targeting_rect")
-			if typeof(reported_rect) == TYPE_RECT2:
-				body_rect = reported_rect
-		if body_rect.has_point(pos):
-			return enemy
-		# Fallback: catch clicks near the HUD/center area
-		if ep.distance_to(pos) < 164.0:
+		if _is_valid_tool_target(enemy) and enemy.get_targeting_rect().has_point(pos):
 			return enemy
 	return null
 
@@ -894,7 +888,7 @@ func _on_card_played(card: RefCounted) -> void:
 func _on_enemy_died(enemy: RefCounted) -> void:
 	if is_instance_valid(targeting_card) and is_instance_valid(hovered_unit) and hovered_unit.creature == enemy:
 		# The survivor may move into this exact spot when the dying enemy leaves.
-		_lost_target_at = get_viewport().get_mouse_position()
+		_lost_target_at = _aim_pointer
 	var kill_gold := clampi(2 + enemy.max_health / 30, 1, 9)
 	if enemy.is_elite:
 		kill_gold *= 2
@@ -1110,8 +1104,8 @@ func play_spell(card: Control, target_node: Node):
 # ─── Targeting ────────────────────────────────────────────────────────────────
 
 
-func start_spell_targeting(card: Control) -> void:
-	if is_targeting or not _accepts_player_input() or is_instance_valid(_tool_confirm) or _tool_resolving:
+func start_spell_targeting(card: Control, from_hand_press := false) -> void:
+	if is_targeting or not _accepts_player_input() or not hand.has_card(card) or is_instance_valid(_tool_confirm) or _tool_resolving:
 		return
 	if not can_afford([card]):
 		AudioManager.play_sfx("error")
@@ -1122,50 +1116,57 @@ func start_spell_targeting(card: Control) -> void:
 
 	is_targeting = true
 	targeting_card = card
-	_aim_start = get_viewport().get_mouse_position()
-	_aim_dragged = false
-	_sole_target_at_start = sole_alive_enemy()
-
-	if not targeting_arrow:
-		targeting_arrow = TARGETING_ARROW_SCRIPT.new()
-		add_child(targeting_arrow)
-
-	var arrow_origin = card.global_position + Vector2(card.size.x * 0.5, card.size.y * 0.25)
-	targeting_arrow.start(arrow_origin)
+	_aim_start = _aim_pointer if from_hand_press else get_viewport().get_mouse_position()
+	_aim_pointer = _aim_start
+	_left_cancel_zone = false
+	hand.begin_aim(card)
+	_card_aim = CardAim.PICKUP_HELD if from_hand_press else CardAim.RELEASE
+	if not from_hand_press:
+		_start_card_arrow()
 
 
-## A single live enemy also accepts a drop anywhere in the open play zone.
-func sole_alive_enemy() -> Node:
-	return _sole_alive_enemy()
+func _start_card_arrow() -> void:
+	targeting_arrow = TARGETING_ARROW_SCRIPT.new()
+	add_child(targeting_arrow)
+	targeting_arrow.start_from_card(targeting_card, _aim_pointer)
 
 
-func _sole_alive_enemy() -> Node:
-	if not enemy_container:
-		return null
-	var alive: Array = []
-	for enemy in enemy_container.get_children():
-		if is_instance_valid(enemy) and enemy.creature.is_alive():
-			alive.append(enemy)
-			if alive.size() > 1:
-				return null  # short-circuit, more than one
-	if alive.size() == 1:
-		return alive[0]
-	return null
+## NMouseCardPlay measures upward travel from the original press, so even a
+## card picked up near the top of the hand needs a deliberate lift.
+func _track_aim_pointer(point: Vector2) -> void:
+	_aim_pointer = point
+	if point.distance_to(_lost_target_at) >= AIM_DRAG_DISTANCE:
+		_lost_target_at = Vector2.INF
+	var height := get_viewport().get_visible_rect().size.y
+	var reference_y := height * 0.75
+	var enter_y := minf(reference_y, _aim_start.y - 50.0)
+	if _aim_start.y > reference_y:
+		enter_y = maxf(reference_y, _aim_start.y - 100.0)
+	if targeting_arrow == null and point.y < enter_y:
+		_card_aim = CardAim.RELEASE if _card_aim == CardAim.PICKUP_HELD else CardAim.CLICK
+		_start_card_arrow()
+	if targeting_arrow != null:
+		targeting_arrow.pointer_position = point
+		if point.y <= height * 0.95:
+			_left_cancel_zone = true
+		elif _left_cancel_zone:
+			_cancel_spell_targeting()
 
 
 func _cancel_spell_targeting() -> void:
 	_clear_targeting_visuals()
 
 
-func _clear_targeting_visuals() -> void:
+func _clear_targeting_visuals(restore_hand := true) -> void:
 	if hovered_unit:
 		_set_hover_effect(hovered_unit, false)
 		hovered_unit = null
 	is_targeting = false
 	if is_instance_valid(targeting_card):
 		targeting_card.set_preview_target(null)
+		hand.end_aim(restore_hand)
 	targeting_card = null
-	_sole_target_at_start = null
+	_card_aim = CardAim.NONE
 	_lost_target_at = Vector2.INF
 	if targeting_arrow:
 		targeting_arrow.stop()
@@ -1173,39 +1174,38 @@ func _clear_targeting_visuals() -> void:
 		targeting_arrow = null
 
 
+## Framework drops use the same viewport event and body hitbox as a mouse release.
+func enemy_under_pointer() -> Node:
+	return _get_unit_at_position(_aim_pointer)
+
+
 func _aim_target_at(point: Vector2) -> Node:
 	if point.distance_to(_lost_target_at) < AIM_DRAG_DISTANCE:
 		return null
-	var target := _get_unit_at_position(point)
-	# An open-field drop is a shortcut for the one enemy the player started aiming at.
-	if target == null and is_instance_valid(_sole_target_at_start) and _play_zone.contains_pointer(point) and not _over_hand(point):
-		if _sole_target_at_start == sole_alive_enemy():
-			target = _sole_target_at_start
-	return target
+	return _get_unit_at_position(point)
 
 
-func _over_hand(point: Vector2) -> bool:
-	for card in hand.get_cards():
-		if card.is_visible_in_tree() and Rect2(Vector2.ZERO, card.size).has_point(card.get_global_transform().affine_inverse() * point):
-			return true
-	return false
-
-
-func _confirm_pointer_target(point: Vector2) -> void:
-	var target := _aim_target_at(point)
-	if target == null:
-		if _play_zone.contains_pointer(point) and not _over_hand(point):
-			show_notification(tr("UI_BATTLE_NO_TARGET"), Color(1, 0.6, 0.2))
-		_cancel_spell_targeting()
+func _release_card_pointer(point: Vector2) -> void:
+	if _card_aim == CardAim.PICKUP_HELD:
+		_card_aim = CardAim.PICKUP_CLICKED
 		return
-	_play_aimed_card(target)
+	var target := _aim_target_at(point)
+	if target != null and targeting_arrow != null:
+		_play_aimed_card(target)
+	elif _card_aim == CardAim.RELEASE and point.distance_to(_lost_target_at) >= AIM_DRAG_DISTANCE:
+		# The first miss switches to click selection. A second miss cancels.
+		_card_aim = CardAim.CLICK
+	else:
+		_cancel_spell_targeting()
 
 
 func _play_aimed_card(target: Node) -> void:
 	var card := targeting_card
-	_cancel_spell_targeting()
-	if is_instance_valid(card) and hand.has_card(card):
-		play_spell(card, target)
+	if not is_instance_valid(card) or not hand.has_card(card) or not _is_valid_tool_target(target):
+		_cancel_spell_targeting()
+		return
+	_clear_targeting_visuals(false)
+	play_spell(card, target)
 
 
 # ─── Misc ─────────────────────────────────────────────────────────────────────

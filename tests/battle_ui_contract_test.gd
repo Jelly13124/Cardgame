@@ -205,6 +205,8 @@ func test_outline_is_not_a_hover_toggle() -> void:
 
 
 func test_arrow_is_segmented_and_hides_the_cursor() -> void:
+	var previous_hero := RunManager.current_hero_id
+	RunManager.current_hero_id = "base:cowboy_bill"
 	var battle = await _battle()
 	var cards: Array = await _add_strikes(battle, 1)
 	battle.start_spell_targeting(cards[0])
@@ -218,11 +220,28 @@ func test_arrow_is_segmented_and_hides_the_cursor() -> void:
 		_expect(arrow.cursor_hidden, "the cursor hides while aiming")
 		arrow.set_target_valid(true)
 		_expect(arrow.current_color() == arrow.ENEMY_COLOR, "arrow turns enemy red over a target")
+		var card: Control = cards[0]
+		var enemy = battle.enemy_container.get_child(0)
+		battle._track_aim_pointer(enemy.get_targeting_rect().get_center())
+		await get_tree().create_timer(0.60).timeout
+		var points: PackedVector2Array = arrow.segment_positions()
+		var center := card.get_global_transform() * (card.size * 0.5)
+		_expect(points[0].distance_to(center) < 2.0, "the tail stays on the moving card's center")
+		_expect(arrow.get_canvas() == card.get_canvas() and arrow.z_index > card.z_index,
+			"the selected card cannot cover the tail")
+		var portrait := card.get_node("FrontFace/ArtContainer") as Control
+		var cost := card.get_node("FrontFace/CostCircle/CostLabel") as Control
+		var rules := card.get_node("FrontFace/DescriptionBox/DescriptionLabel") as Control
+		_expect(Rect2(Vector2.ZERO, portrait.size).has_point(portrait.get_global_transform().affine_inverse() * points[0]), "the visible tail starts on the illustration")
+		for point in points:
+			_expect(not (cost.get_global_rect().grow(12.0).has_point(point)
+				or rules.get_global_rect().grow(12.0).has_point(point)), "aiming at the enemy leaves cost and rules text clear")
 	battle._cancel_spell_targeting()
 	_expect(arrow == null or not arrow.cursor_hidden, "the arrow releases the cursor on cancel")
 	_expect(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "the cursor returns when aiming is cancelled")
 	_expect(battle.targeting_arrow == null, "cancel removes the arrow")
 	await _free(battle)
+	RunManager.current_hero_id = previous_hero
 
 
 func test_cursor_returns_when_combat_ends_mid_aim() -> void:

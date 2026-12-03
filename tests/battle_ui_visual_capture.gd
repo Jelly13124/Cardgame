@@ -36,18 +36,13 @@ func _capture() -> void:
 
 	var enemy: Node2D = battle.enemy_container.get_child(0)
 	battle.start_spell_targeting(strike)
-	# A windowed run cannot rely on warp_mouse, so pin the arrow on the enemy.
-	battle.set_process(false)
-	var arrow = battle.targeting_arrow
-	arrow.set_process(false)
-	arrow._update_curve(enemy.get_targeting_rect().get_center())
-	arrow.set_target_valid(true)
-	enemy.show_reticle()
+	var motion := InputEventMouseMotion.new()
+	motion.position = enemy.get_targeting_rect().get_center()
+	motion.global_position = motion.position
+	get_viewport().push_input(motion, true)
 	await get_tree().create_timer(1.0).timeout
 	if not await _save(AIM_PATH):
 		return
-	battle.set_process(true)
-	enemy.hide_reticle()
 	battle._cancel_spell_targeting()
 
 	battle.play_spell(reload, null)

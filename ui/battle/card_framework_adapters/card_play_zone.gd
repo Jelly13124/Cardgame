@@ -32,24 +32,21 @@ func _sync_play_zone_bounds() -> void:
 		drop_zone.set_sensor(sensor_size, sensor_position, sensor_texture, sensor_visibility)
 
 
-func contains_pointer(point: Vector2) -> bool:
-	return Rect2(sensor_position + global_position, sensor_size).has_point(point)
-
-
-# Override move_cards — this fires the moment the framework accepts the drop.
-# We intercept here instead of on_card_move_done, because CardContainer
-# (unlike Pile) never calls card.move() so _on_move_done never fires.
+## Validate the entire drop before requesting the first play. Returning false
+## asks the framework to restore every card, including untargeted cards.
 func move_cards(cards: Array, _index: int = -1, _with_history: bool = true) -> bool:
-	var main = get_tree().current_scene
+	var main := get_tree().current_scene
+	if main == null or not main.has_method("play_spell"):
+		return false
+	var enemy: Node = main.enemy_under_pointer()
+	var targets: Array[Node] = []
 	for card in cards:
-		if main and main.has_method("play_spell"):
-			# Framework drops normally carry skills. Explicit targeted drops need a sole enemy.
-			var target: Node = null
-			var needs_target: bool = (
-				card.has_method("requires_enemy_target") and card.requires_enemy_target()
-			)
-			if needs_target and main.has_method("sole_alive_enemy"):
-				target = main.sole_alive_enemy()
-			main.play_spell(card, target)
-	# Return true so the framework removes the card from the hand
+		if not is_instance_valid(card):
+			return false
+		var targeted: bool = card.has_method("requires_enemy_target") and card.requires_enemy_target()
+		if targeted and enemy == null:
+			return false
+		targets.append(enemy if targeted else null)
+	for i in cards.size():
+		main.play_spell(cards[i], targets[i])
 	return true
