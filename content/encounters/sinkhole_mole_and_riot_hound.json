@@ -1,0 +1,5 @@
+{
+  "id": "sinkhole_mole_and_riot_hound",
+  "room": "monster",
+  "monsters": ["sinkhole_mole", "riot_hound"]
+}

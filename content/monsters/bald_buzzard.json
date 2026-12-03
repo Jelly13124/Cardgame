@@ -1,0 +1,12 @@
+{
+	"id": "bald_buzzard",
+	"name": "Bald Buzzard",
+	"sprite_id": "bald_buzzard",
+	"tier": "normal",
+	"max_health": 22,
+	"action_pattern": [
+		{ "type": "attack", "amount": 5 },
+		{ "type": "attack", "amount": 4 },
+		{ "type": "attack", "amount": 6 }
+	]
+}

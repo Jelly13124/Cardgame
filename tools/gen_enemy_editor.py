@@ -33,6 +33,9 @@ IDENTITIES = {
     "ash_warden": ("施术者", "橙面具破披风，手持红晶杖"),
     "junkyard_tyrant": ("重装人形", "铁盔粗链，左臂带铁钩"),
     "scrap_shard": ("持械人形", "额顶风镜，黄领巾配小刀"),
+    "glowtail_scorpion": ("变异动物", "紫色双钳贴地，青柠色尾刺越过头顶"),
+    "bald_buzzard": ("变异动物", "粉红秃颈前探，钩形黄喙啄击"),
+    "sinkhole_mole": ("变异动物", "从土堆探出身子，挥动粉红铲爪"),
 }
 TIERS = {"minion": "杂兵", "normal": "普通", "heavy": "重型", "elite": "精英", "boss": "Boss"}
 BANDS = {"opening": "开场", "early": "前段", "mid": "中段", "late": "后段"}
@@ -164,10 +167,14 @@ def build():
         directory = ART / enemy["sprite_id"]
         frames = painting_frames(directory / "attack")
         charge_frames = painting_frames(directory / "charge")
+        timing_path = directory / "attack" / "timing.json"
+        timing = json.loads(timing_path.read_text(encoding="utf-8")) if timing_path.exists() else {}
         if not frames:
             raise ValueError(f"No attack frames for {mid}")
         if (directory / "rig.json").is_file():
             presentation = "正式战斗使用骨骼动画；下方展示该敌人的攻击原画。"
+        elif timing:
+            presentation = f"正式战斗播放 {len(frames)} 帧 SpriteCast 攻击，每秒 {timing['fps']} 帧，第 {timing['contact_index'] + 1} 帧命中。"
         elif charge_frames:
             presentation = f"正式战斗使用 {len(frames)} 帧投掷和 {len(charge_frames)} 帧专属蓄力，举弹姿势接投掷。"
         else:
@@ -182,6 +189,7 @@ def build():
             "tier": TIERS[enemy["tier"]], "hp": enemy["max_health"], "appearance": appearance,
             "acts": list(locations[mid]), "where": "\n".join(f"{ACTS[n]}　{v}" for n, v in locations[mid].items()),
             "animation": presentation, "frames": frames, "chargeFrames": charge_frames,
+            **({"fps": timing["fps"]} if timing else {}),
             "moves": moves(enemy["action_pattern"]),
             "phases": [{
                 "trigger": f"存活且生命低于 {phase['hp_below']:.0%}",

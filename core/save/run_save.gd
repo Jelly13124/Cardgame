@@ -20,6 +20,17 @@ const ACTS = preload("uid://c7qo73muxvmd4")  # res://core/run/acts.gd
 const ROOM_HISTORY = preload("uid://dncq1rmh5svt4")  # res://core/run/room_history.gd
 
 const CURRENT := 9
+## Replacements for the enemies removed after the first wasteland playtest.
+const RETIRED_ENEMIES := {
+	"ear_hare": "base:scrap_rat",
+	"dust_moth": "base:glowtail_scorpion",
+	"fiddler_crab": "base:riot_hound",
+	"rad_boar": "base:rust_brute",
+	"fuel_sommelier": "base:acid_spitter",
+	"pot_sleepwalker": "base:wasteland_killer",
+	"cart_granny": "base:slag_walker",
+	"doom_crier": "base:mortar_cart",
+}
 ## Cards removed from the game; old saves may still hold their bare ids.
 const RETIRED_CARD_IDS := [
 	"crowbar_smash",
@@ -137,6 +148,9 @@ static func apply(state, d: Dictionary) -> void:
 	state.base_attributes = d.get("base_attributes", state.base_attributes)
 	state.player_attributes = d.get("player_attributes", state.player_attributes)
 	state.current_encounter = strings(d.get("current_encounter", []))
+	for i in state.current_encounter.size():
+		var id: String = state.current_encounter[i]
+		state.current_encounter[i] = RETIRED_ENEMIES.get(id.trim_prefix("base:"), id)
 	state.last_battle_node_type = str(d.get("last_battle_node_type", "enemy"))
 	state.seen_event_ids = strings(d.get("seen_event_ids", []))
 	state.event_deck = strings(d.get("event_deck", []))

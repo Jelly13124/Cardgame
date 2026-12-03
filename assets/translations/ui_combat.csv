@@ -17,6 +17,7 @@ UI_COMBAT_APPLIED_STATUS,APPLIED {status} x{n},施加 {status} x{n}
 UI_COMBAT_ALL_STATUS,ALL: {status} x{n},全体：{status} x{n}
 UI_COMBAT_STATUS_SHORT_CIRCUIT,Short Circuit,短路
 UI_COMBAT_STATUS_BURN,Burn,灼烧
+UI_COMBAT_STATUS_POISON,Poison,中毒
 UI_COMBAT_STATUS_WEAK,Weak,虚弱
 UI_COMBAT_STATUS_VULNERABLE,Vulnerable,易伤
 UI_COMBAT_STATUS_STUN,Stun,眩晕
@@ -26,6 +27,7 @@ UI_COMBAT_STATUS_FRAIL,Frail,脆弱
 UI_COMBAT_STATUS_INTANGIBLE,Intangible,无实体
 UI_COMBAT_STATUS_SHORT_CIRCUIT_DESC,"Stored charge. It does not deal damage or decay until a card Overloads or removes it.","储存在目标身上的电荷。不会自动造成伤害或衰减，直到卡牌触发过载或将其移除。"
 UI_COMBAT_STATUS_BURN_DESC,Take damage equal to stacks at the start of your turn. Then stacks are halved (rounded down).,每回合开始时受到等同层数的伤害。然后层数减半（向下取整）。
+UI_COMBAT_STATUS_POISON_DESC,"At the start of your turn, take damage equal to your Poison stacks, then lose 1 stack.",回合开始时受到等同中毒层数的伤害，然后减少 1 层。
 UI_COMBAT_STATUS_WEAK_DESC,Outgoing attack damage reduced 50%. Additional stacks extend duration. Decays 1 per turn.,造成的攻击伤害降低 50%。额外层数只延长持续时间。每回合衰减 1 层。
 UI_COMBAT_STATUS_VULNERABLE_DESC,Incoming attack damage increased 50%. Additional stacks extend duration. Decays 1 per turn.,受到的攻击伤害提高 50%。额外层数只延长持续时间。每回合衰减 1 层。
 UI_COMBAT_STATUS_STUN_DESC,Enemy skips its next turn for each stack (enemy-only).,每层使敌人跳过其下一回合（仅敌人）。

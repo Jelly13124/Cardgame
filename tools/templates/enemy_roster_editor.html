@@ -1175,7 +1175,7 @@
                 timer = setInterval(() => {
                   frame = (frame + 1) % urls.length;
                   show();
-                }, 230);
+                }, r.fps ? 1000 / r.fps : 230);
                 play.textContent = "暂停播放";
               }
             },

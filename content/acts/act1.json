@@ -13,7 +13,8 @@
       "pool": [
         "scrap_rat",
         "hex_drone",
-        "acid_spitter"
+        "acid_spitter",
+        "glowtail_scorpion"
       ]
     },
     {
@@ -24,7 +25,10 @@
         "scrap_rat_and_ember_wisp",
         "riot_hound",
         "mortar_cart",
-        "trash_robot"
+        "trash_robot",
+        "glowtail_scorpion_and_scrap_rat",
+        "bald_buzzard",
+        "sinkhole_mole"
       ]
     },
     {
@@ -48,7 +52,9 @@
         "mortar_cart_and_scrap_rat",
         "chrome_hound_and_scrap_rat",
         "slag_walker_and_acid_spitter",
-        "riot_hound_pair"
+        "riot_hound_pair",
+        "bald_buzzard_and_glowtail_scorpion",
+        "sinkhole_mole_and_riot_hound"
       ]
     }
   ],

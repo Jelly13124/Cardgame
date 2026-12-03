@@ -7,6 +7,9 @@ const TEST_SAVE_ROOT = preload("uid://c5pfll7nw68un")  # res://tests/support/tes
 const SIEGE_LOBBER_PAIR := ["base:mortar_cart_siege", "base:scrap_rat"]
 const ALLOWED_TIERS := ["minion", "normal", "heavy", "elite", "boss"]
 const EXPECTED_TIERS := {
+	"base:glowtail_scorpion": "normal",
+	"base:bald_buzzard": "normal",
+	"base:sinkhole_mole": "normal",
 	"base:ember_wisp": "minion",
 	"base:scrap_shard": "minion",
 	"base:scrap_rat": "minion",
@@ -29,13 +32,19 @@ const EXPECTED_TIERS := {
 	"base:rust_titan": "boss",
 }
 const EXPECTED_POOLS := {
-	"opening": [["base:scrap_rat"], ["base:hex_drone"], ["base:acid_spitter"]],
+	"opening": [
+		["base:scrap_rat"], ["base:hex_drone"], ["base:acid_spitter"],
+		["base:glowtail_scorpion"],
+	],
 	"early": [
 		["base:wasteland_killer"],
 		["base:scrap_rat", "base:ember_wisp"],
 		["base:riot_hound"],
 		["base:mortar_cart"],
 		["base:trash_robot"],
+		["base:glowtail_scorpion", "base:scrap_rat"],
+		["base:bald_buzzard"],
+		["base:sinkhole_mole"],
 	],
 	"mid": [
 		["base:riot_hound"],
@@ -53,6 +62,8 @@ const EXPECTED_POOLS := {
 		["base:chrome_hound", "base:scrap_rat"],
 		["base:slag_walker", "base:acid_spitter"],
 		["base:riot_hound", "base:riot_hound"],
+		["base:bald_buzzard", "base:glowtail_scorpion"],
+		["base:sinkhole_mole", "base:riot_hound"],
 	],
 }
 const BUDGETS := {
@@ -83,7 +94,7 @@ func _expect(condition: bool, message: String) -> void:
 
 func _run() -> void:
 	var enemies := _load_enemies()
-	_expect(enemies.size() == 20, "enemy catalog contains exactly 20 JSON entries")
+	_expect(enemies.size() == EXPECTED_TIERS.size(), "every enemy has an approved tier")
 	for enemy_id in EXPECTED_TIERS:
 		_expect(enemies.has(enemy_id), "%s exists" % enemy_id)
 		if enemies.has(enemy_id):
@@ -91,7 +102,7 @@ func _run() -> void:
 			_expect(tier in ALLOWED_TIERS, "%s has a legal tier" % enemy_id)
 			_expect(tier == EXPECTED_TIERS[enemy_id], "%s has the approved tier" % enemy_id)
 
-	# The first act has its own six-entry late pool.
+	# Act one mixes its approved wildlife and drifters into the floor bands.
 	var bands := {}
 	for band in MODEL_DB.data("act", "base:act1").get("encounters", []):
 		bands[str(band.get("name", ""))] = band.get("pool", []).map(
@@ -270,4 +281,8 @@ func _test_saved_siege_encounter() -> void:
 			func(move): return move.get("type") == "attack_all" and move.get("amount") == 16
 		), "the saved siege thrower retains its original health and throw")
 		thrower.free()
+	RunManager.current_encounter.assign(["base:glowtail_scorpion", "base:" + "ear_hare"])
+	RunManager.save_run()
+	_expect(RunManager.load_run() and RunManager.current_encounter == ["base:glowtail_scorpion", "base:scrap_rat"],
+		"a saved playtest encounter keeps its surviving enemy and replaces the retired one")
 	RunManager.is_run_active = false

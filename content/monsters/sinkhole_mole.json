@@ -1,0 +1,12 @@
+{
+	"id": "sinkhole_mole",
+	"name": "Sinkhole Mole",
+	"sprite_id": "sinkhole_mole",
+	"tier": "normal",
+	"max_health": 22,
+	"action_pattern": [
+		{ "type": "attack", "amount": 5 },
+		{ "type": "buff_self", "status": "intangible", "stacks": 1 },
+		{ "type": "attack", "amount": 6 }
+	]
+}

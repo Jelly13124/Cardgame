@@ -1,0 +1,9 @@
+{
+  "id": "poison",
+  "kind": "debuff",
+  "decay": "none",
+  "color": "#b4df56",
+  "label": "P",
+  "description": "Take damage equal to Poison stacks at the start of your turn, then lose 1 stack.",
+  "script": "res://core/listeners/statuses/poison.gd"
+}

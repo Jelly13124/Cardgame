@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://b7gqe0n8jnc2j"]
+
+[ext_resource type="Script" uid="uid://bfm7uyhxdk2cp" path="res://tests/enemy_spritecast_battle_test.gd" id="1"]
+
+[node name="EnemySpriteCastBattleTest" type="Node"]
+script = ExtResource("1")

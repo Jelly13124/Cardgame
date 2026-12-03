@@ -1,0 +1,12 @@
+{
+	"id": "glowtail_scorpion",
+	"name": "Glowtail Scorpion",
+	"sprite_id": "glowtail_scorpion",
+	"tier": "normal",
+	"max_health": 16,
+	"action_pattern": [
+		{ "type": "attack_status", "amount": 3, "status": "poison", "stacks": 2 },
+		{ "type": "attack_status", "amount": 3, "status": "poison", "stacks": 2 },
+		{ "type": "block", "amount": 3 }
+	]
+}

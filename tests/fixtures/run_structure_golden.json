@@ -7,14 +7,14 @@
 					0,
 					"enemy",
 					[
-						"base:hex_drone"
+						"base:glowtail_scorpion"
 					]
 				],
 				[
 					0,
 					"unknown",
 					[
-						"base:hex_drone"
+						"base:scrap_rat"
 					]
 				],
 				[
@@ -35,14 +35,14 @@
 					1,
 					"enemy",
 					[
-						"base:scrap_rat"
+						"base:glowtail_scorpion"
 					]
 				],
 				[
 					1,
 					"unknown",
 					[
-						"base:scrap_rat"
+						"base:acid_spitter"
 					]
 				],
 				[
@@ -63,14 +63,14 @@
 					2,
 					"enemy",
 					[
-						"base:wasteland_killer"
+						"base:bald_buzzard"
 					]
 				],
 				[
 					2,
 					"unknown",
 					[
-						"base:riot_hound"
+						"base:wasteland_killer"
 					]
 				],
 				[
@@ -91,7 +91,7 @@
 					3,
 					"enemy",
 					[
-						"base:riot_hound"
+						"base:sinkhole_mole"
 					]
 				],
 				[
@@ -234,7 +234,8 @@
 					8,
 					"enemy",
 					[
-						"base:rust_brute"
+						"base:chrome_hound",
+						"base:scrap_rat"
 					]
 				],
 				[
@@ -292,16 +293,14 @@
 					10,
 					"enemy",
 					[
-						"base:mortar_cart",
-						"base:scrap_rat"
+						"base:riot_hound_alpha"
 					]
 				],
 				[
 					10,
 					"unknown",
 					[
-						"base:mortar_cart",
-						"base:scrap_rat"
+						"base:riot_hound_alpha"
 					]
 				],
 				[
@@ -322,15 +321,16 @@
 					11,
 					"enemy",
 					[
-						"base:riot_hound_alpha"
+						"base:mortar_cart",
+						"base:scrap_rat"
 					]
 				],
 				[
 					11,
 					"unknown",
 					[
-						"base:mortar_cart",
-						"base:scrap_rat"
+						"base:slag_walker",
+						"base:acid_spitter"
 					]
 				],
 				[
@@ -1796,14 +1796,14 @@
 					0,
 					"enemy",
 					[
-						"base:acid_spitter"
+						"base:hex_drone"
 					]
 				],
 				[
 					0,
 					"unknown",
 					[
-						"base:hex_drone"
+						"base:glowtail_scorpion"
 					]
 				],
 				[
@@ -1824,7 +1824,7 @@
 					1,
 					"enemy",
 					[
-						"base:scrap_rat"
+						"base:hex_drone"
 					]
 				],
 				[
@@ -1852,14 +1852,14 @@
 					2,
 					"enemy",
 					[
-						"base:mortar_cart"
+						"base:sinkhole_mole"
 					]
 				],
 				[
 					2,
 					"unknown",
 					[
-						"base:riot_hound"
+						"base:sinkhole_mole"
 					]
 				],
 				[
@@ -1880,15 +1880,15 @@
 					3,
 					"enemy",
 					[
-						"base:mortar_cart"
+						"base:trash_robot"
 					]
 				],
 				[
 					3,
 					"unknown",
 					[
-						"base:scrap_rat",
-						"base:ember_wisp"
+						"base:glowtail_scorpion",
+						"base:scrap_rat"
 					]
 				],
 				[
@@ -2027,16 +2027,16 @@
 					8,
 					"enemy",
 					[
-						"base:chrome_hound",
-						"base:scrap_rat"
+						"base:riot_hound",
+						"base:riot_hound"
 					]
 				],
 				[
 					8,
 					"unknown",
 					[
-						"base:mortar_cart",
-						"base:scrap_rat"
+						"base:bald_buzzard",
+						"base:glowtail_scorpion"
 					]
 				],
 				[
@@ -2065,8 +2065,7 @@
 					9,
 					"unknown",
 					[
-						"base:mortar_cart",
-						"base:scrap_rat"
+						"base:riot_hound_alpha"
 					]
 				],
 				[
@@ -2095,7 +2094,8 @@
 					10,
 					"unknown",
 					[
-						"base:rust_brute"
+						"base:riot_hound",
+						"base:riot_hound"
 					]
 				],
 				[
@@ -2116,16 +2116,16 @@
 					11,
 					"enemy",
 					[
-						"base:slag_walker",
-						"base:acid_spitter"
+						"base:mortar_cart",
+						"base:scrap_rat"
 					]
 				],
 				[
 					11,
 					"unknown",
 					[
-						"base:mortar_cart",
-						"base:scrap_rat"
+						"base:bald_buzzard",
+						"base:glowtail_scorpion"
 					]
 				],
 				[

@@ -16,7 +16,7 @@ const ID_CATEGORIES := [
 	"card", "monster", "relic", "equipment", "equipment_set", "event", "tool",
 	"bounty", "character", "base_upgrade", "status", "ascension", "encounter", "act", "run_config", "economy",
 ]
-const SKIP_DIRS := ["res://addons", "res://.godot", "res://tests/fixtures", "res://.superpowers"]
+const SKIP_DIRS := ["res://addons", "res://.godot", "res://tests/fixtures", "res://.superpowers", "res://tmp"]
 
 var failures: PackedStringArray = []
 
@@ -37,7 +37,7 @@ func _run() -> void:
 	var errors := MODEL_DB.load_errors()
 	_expect(errors.is_empty(), "content loads without errors: %s" % "; ".join(errors))
 	_expect(MODEL_DB.ids("card").size() == 45, "45 cards")
-	_expect(MODEL_DB.ids("monster").size() == 20, "20 monsters")
+	_expect(MODEL_DB.ids("monster").size() == 23, "23 monsters")
 	_expect(MODEL_DB.ids("relic").size() == 33, "33 relics")
 	_expect(MODEL_DB.ids("event").size() == 12, "12 events")
 	_expect(MODEL_DB.ids("tool").size() == 11, "11 tools")
