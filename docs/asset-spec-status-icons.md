@@ -11,7 +11,7 @@ numbers or text into an icon.
 
 - PNG with transparent background; source may be 64×64 and is displayed at 30×30.
 - One bold silhouette, one main color, dark outline, clear lower-right area.
-- Follow the UI07 icon rules in `docs/project-rules.md`: flat fill, sparse lines,
+- Follow the icon rules in `docs/art-direction.md`: flat fill, sparse lines,
   no character faces, texture, rivet fields, or ornamental frames.
 - `the status definitions in `content/statuses/` (`DataValidator.allowed_status_names()`)` is authoritative for status ids.
 

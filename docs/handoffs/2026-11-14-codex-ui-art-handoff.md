@@ -157,7 +157,7 @@ All icons belong to one family:
 - Every icon must stay readable at 40 px.
 - **Exception:** map node icons are flat cream (`#e8d6b0`) silhouettes with an outline,
   because they sit on a dark octagon.
-- Small UI and intent icons follow the project rule in `docs/art-style-reference.md`: one
+- Small UI and intent icons follow the project rule in `docs/art-direction.md`: one
   clear silhouette and one main colour, no faces, no skulls (except the elite and boss map
   icons, where the skull is the meaning) and no tiny salvage decoration.
 

@@ -11,7 +11,7 @@ const SAND_LIGHT = Color("#e0d0a0")  # rank 30, light highlight / icon shine
 const WARM_TAN = Color("#b08050")  # rank 17, mid warm
 const DUSTY_TAUPE = Color("#605040")  # rank 40, neutral mid
 
-# ─── Accent neons (from project-rules.md §1 prescription) ───────────────────
+# ─── Accent neons (planet accents, docs/art-direction.md) ───────────────────
 const ACCENT_NEON_BLUE = Color("#3bc7eb")  # primary highlight, hover edge
 const ACCENT_NEON_GREEN = Color("#8ce04a")  # secondary, heal / positive
 const ACCENT_DANGER = Color("#e07020")  # hits, warnings, attack intent

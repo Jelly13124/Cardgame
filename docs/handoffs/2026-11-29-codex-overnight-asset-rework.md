@@ -16,7 +16,7 @@ is short.
 ## Read first
 
 1. `AGENTS.md`: visual direction, enemy-art gate, card-art gate.
-2. `docs/enemy-art-direction.md`.
+2. `docs/art-direction.md`, section 6.
 3. `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`: the setting.
 
 ## Owner decisions behind this job (2026-11-29)

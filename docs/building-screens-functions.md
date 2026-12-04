@@ -22,7 +22,7 @@
 
 工单读数显示已备材料和所需总量，材料齐备后可以授权维修。三种费用取自 `MetaProgress.BUILDING_DEFS`。交易和升级金额沿用原有经济规则，旧档内的 `caps` 和背包里的 `gold` 继续按原数额读取。
 
-界面入口见 [项目结构](PROJECT_STRUCTURE.md)。美术规范见 [画风参考](art-style-reference.md)。
+界面入口见 [项目结构](PROJECT_STRUCTURE.md)。美术规范见 [美术方向](art-direction.md)。
 
 <details>
 <summary>旧基地布局的开发记录。价格和界面以本页上方的飞船版本为准。</summary>

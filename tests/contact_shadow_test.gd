@@ -1,6 +1,6 @@
 extends Node
 
-## Every creature in battle stands on a contact shadow (docs/art-style-reference.md,
+## Every creature in battle stands on a contact shadow (docs/art-direction.md,
 ## "Grounding and focus"): one flat dark ellipse under its feet, drawn at runtime
 ## behind the body, about as wide as its stance and a quarter as tall. A dying
 ## enemy's shadow fades with its dissolving body instead of vanishing at once.

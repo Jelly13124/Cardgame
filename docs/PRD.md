@@ -1,24 +1,19 @@
 # Product Requirements Document
 **Project:** 银河殖民局 / Galactic Colonization Bureau\
-**Art style** — Flat 2D American-comic corporate sci-fi. Rust Town is the western-wasteland planet.\
 **Engine:** Godot 4.7  
-**Last Updated:** 2026-12-01
+**Last Updated:** 2026-12-03
 
 ---
 
 ## Overview
 
-A single-player roguelite deckbuilder in an absurd corporate sci-fi setting. The player is a disposable worker of a colony company: each death, the company copies their memory into a new body and sends them out again. The base is the company ship; each run lands on one planet. Planet 1, Rust Town, is a post-apocalyptic scrapyard wasteland (the current act 1, and the whole public demo). Setting, planet list, tax/defection arc and the demo scope: `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`. Players collect cards, relics, and equipment while fighting through escalating routes toward bosses. The visual language is locked to an original flat sci-fi cartoon direction: thick clean dark outlines, large simple shape blocks, grounded nuclear-wasteland silhouettes, broad cel shading, sparse texture, expressive comedy faces, and bright toxic accent colors.
+A single-player roguelite deckbuilder in an absurd corporate sci-fi setting. The player is a disposable worker of a colony company: each death, the company copies their memory into a new body and sends them out again. The base is the company ship; each run lands on one planet. Planet 1, Rust Town, is a western nuclear wasteland (the current act 1, and the whole public demo). Setting, planet list, tax/defection arc and the demo scope: `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`. Players collect cards, relics, and equipment while fighting through escalating routes toward bosses.
 
 Cowboy Bill, the first playable employee, was once the robot star of the company's westerns. When his films stopped drawing audiences, the company sent him to fight on the frontier. His first posting is Rust Town.
 
 Combat is **Slay the Spire style**: the player has a hand of cards, limited energy, and must choose each turn which cards to play to survive enemy attacks while defeating them.
 
-Project documentation is centralized in `docs/`:
-- `docs/PRD.md` is the product and systems source of truth.
-- `docs/PROJECT_STRUCTURE.md` maps scenes, scripts, data, and assets.
-- `docs/project-rules.md` defines art, asset, naming, and architecture rules.
-- `docs/art-style-reference.md` defines the approved original 2D American-comic style contract and in-game visual exemplars.
+The documentation map is `docs/README.md`; every art rule is in `docs/art-direction.md`.
 
 ---
 
@@ -338,7 +333,7 @@ Central source of truth for a run. Persists across scene changes.
 - Enemy encounters escalate in difficulty by floor
 
 ### Loot Reward
-Rewards are node-typed (see "Rewards by node type" in Phase 7):
+Rewards are node-typed:
 - **Normal**: Scrip + a 3-choose-1 **Card Draft** + a Luck-scaled **Tool** + a Luck-scaled **common Equipment** (independent rolls).
 - **Elite**: Card Draft + a Luck-scaled **uncommon Equipment** (no tool).
 - **Boss**: a guaranteed **rare Equipment**.
@@ -418,268 +413,58 @@ core/combat/ (CombatManager); the scene only displays them.
 
 ---
 
-## Art Style - Original 2D American-Comic Sci-Fi Western
+## Roadmap
 
-The definitive direction is an **original flat 2D American-comic sci-fi western**:
-clean dark outlines, large readable shape blocks, sparse interior linework, broad
-two-to-three-value cel shading, unusual desert forms, salvage-tech silhouettes,
-dusty leather and brass, dented grey-green robot metal, patched red cloth, hoses,
-antennas, odd gadgets, and restrained cyan/orange/toxic accents. UI follows the
-lightweight UI07 language: cream paper panels with ink outlines, rust primary and
-cream secondary buttons, dark ink text on paper, simple silhouettes, and minimal
-material noise.
+### Open
+- ⬜ **Corporate re-theme.** Design `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`,
+  plan `docs/superpowers/plans/2026-11-26-ship-base-ui.md`. The ship base UI (2026-11-26) and the
+  dispatch-hall title screen (2026-11-30) shipped; company wording for the rules panel and result
+  screens remains.
+- ⬜ **Full game.** Planets 2–5, company tax, defection after planet 3, pursuit fights, the Earth HQ
+  true ending and a new currency.
+- ⬜ **Content.** More heroes, the Scorched raiders and other new enemies (art in review), deeper
+  boss gimmicks.
 
-Do not use old project reference images as global style anchors. `docs/art/cowboy-bill-character-sheet-reference.png` may be used only to preserve Cowboy Bill's identity markers. Do not copy named show characters, logos, exact show-specific designs, franchise-specific props, or exact scene layouts.
-
-The approved production exemplars are listed in `docs/project-rules.md`. The primary yardstick is the 20-enemy roster redrawn on 2026-11-10. The others are:
-
-- `battle_scene/assets/images/heroes/cowboy_bill/idle/` and `attack/` (the round-head Bill of 2026-11-22)
-- `battle_scene/assets/images/backgrounds/wasteland_battlefield_act1_v1.png`
-- `run_system/assets/images/home/home_base_empty_bg.png` (to be replaced by ship art, handoff section K)
-- `battle_scene/assets/images/cards/player/*.png` considered collectively as a varied reference set; the recurring majority look is authoritative, while isolated outliers are not
-
-The project is no longer a 128-pixel or pixel-art style. Any frame sizes in asset specs are engine output contracts only.
-
-All current playable player cards use `512x320` landscape PNG illustrations under `battle_scene/assets/images/cards/player/`. These are pure illustrations for the card art slot; UI framing, cost, title, rarity, type, and description are rendered by the card scene, never baked into the illustration.
-
-### Visual Rules
-| Element | Rule |
-|---|---|
-| **Style target** | Original flat 2D American-comic sci-fi western matching the approved in-game exemplars: clean outlines, broad shapes, sparse texture, lightweight UI07 panels, and original designs only; no copied characters, logos, scene layouts, or franchise-specific props. |
-| **Output sizes** | Use the dimensions required by each asset spec; size does not define the art style. |
-| **Silhouette** | Exaggerated and immediately readable while preserving a recognizable humanoid, complete animal, or functional machine body plan: oversized hats, chunky boots, lanky limbs, patched capes, crooked antennas, bulky salvaged tools, hoses, and improvised gadgets. |
-| **Materials** | Simplified dusty leather, red cloth scarf, brass cuffs, dented grey-green metal, patched fabric, rubber hoses, glass lenses, exposed springs, toxic sludge, glowing canisters, and flat alien terrain. |
-| **Color palette** | Dusty tan and warm brown base colors, muted red cloth, grey-green metal, pale desert sand, sickly toxic green, cyan plasma, and warm orange glows. |
-| **Outlines** | Thick black or very dark cartoon outlines with sparse interior contour lines. |
-| **Shading** | Simple two-to-three value cel shading; use broad shadow shapes instead of detailed painterly texture, hatching, dithering, or noisy grunge. |
-| **Background** | Character sprites, standalone props, UI icons, and FX use transparent backgrounds. Card illustrations and full-scene map/battle backgrounds are scene-ready rectangular PNGs with no baked UI, text, or labels. |
-| **Card illustration** | `512x320` landscape PNG, no UI frame, no title, no cost, no rarity/type text, no description box, no speech bubble, no baked labels. |
-
-### Character Anchors
-- Cowboy Bill: robot cowboy hero with exactly one large orange camera eye, oversized battered hat with star badge, red scarf, patched duster or poncho, chunky boots, salvaged revolver, facing right. Preserve identity from the Bill sheet but render him in the active flatter cartoon style.
-- Enemies: original grounded nuclear-wasteland humanoids, recognizable complete mutated animals, and simple functional salvage machines, facing left, with one dominant color family and one or two small glowing accents. Follow `docs/enemy-art-direction.md` and its S3E2 wasteland study board.
-
-### Canonical Prompt Source
-
-All generated art uses the single prompt anchor and asset-specific additions in
-`docs/art-style-reference.md`. The PRD does not duplicate prompt wording.
-
-### Generation Pipeline
-Final Godot assets are PNG files. Character and FX sheets can use a solid `#FF00FF` background for cleanup, then be split into transparent frames. Card illustrations and battle backgrounds are scene-ready PNGs with no text, logos, or UI baked in.
-
-### Sprite Pipeline
-1. Generate a contained sheet with consistent character scale and a shared baseline.
-2. Post-process into transparent PNG frames and verify frame dimensions.
-3. Save to `heroes/{hero_id}/`, `enemies/{sprite_id}/`, or `fx/{effect_id}/` as appropriate.
-4. Reference final PNGs from JSON or runtime loaders; gameplay must not reference raw sheets.
-
-- **Folder:** `enemies/{sprite_id}/{anim}/{sprite_id}_{anim}_{n}.png` or `heroes/{hero_id}/{anim}/{hero_id}_{anim}_{n}.png`.
-- **Frame counts:** Cowboy Bill holds `idle_0` as a static rest pose because hero data sets `animate_idle: false`; code adds a breathing stretch. His attack has 8 frames, and the game plays frames 1–7 with the holds set in `player_view.gd` `ATTACK_FRAME_SECONDS`. Standard enemy attacks use 4 frames by default with `attack_0` as the static rest/wind-up pose. Enemy attacks must hit exactly once; repeated hit poses or multi-swing loops are rejected.
-- **Scale:** frames render at the size set by gameplay/UI code; scale does not change the art direction.
-- **Source sheets:** keep raw/generated sheets in `generated_sheet/` folders only.
----
-
-## Development Roadmap
-
-> The feature clusters below summarize the current shipped implementation. Removed
-> systems and superseded intermediate designs are intentionally omitted.
-
-### ✅ Battle feel pass (2026-11-26, game-feel skill)
-- ✅ Settings: **Screen Shake** 0–100 % and **Reduce Flashing** (`Settings.screen_shake`, `reduce_flash`).
-- ✅ Battlefield punch pushes away from the attacker (±14° jitter) instead of a random direction.
-- ✅ Hit-stop: heavy 55 ms, kill 70 ms; the finishing blow (boss or last enemy) holds 120 ms with the strongest punch.
-- ✅ Enemies breathe on their feet in the rest pose (code only, own period and phase each).
-- ✅ Not enough energy: the energy orb shakes and blinks red, the refused card blinks red, error sound.
-- ✅ Turn banner: "你的回合" (cream) / "敌方回合" (rust) sweeps across the battlefield, never blocks input.
-- Test: `tests/battle_feel_test.gd`.
-
-### ⬜ Phase 16 — Corporate sci-fi re-theme (designed 2026-11-26)
-Design: `docs/superpowers/specs/2026-11-26-sci-fi-colony-setting-design.md`.
-- 🟡 Demo (look and wording only), plan `docs/superpowers/plans/2026-11-26-ship-base-ui.md`:
-  - ✅ Ship base UI (2026-11-26): ship top bar with five room tabs (`ui/base/ship_top_bar.gd`),
-    first-person bridge with job board, bounty notes, depart hotspot and console screens
-    (`ui/base/bridge_room.gd`), rooms hosting the clinic / market / forge / stash screens with a
-    horizontal slide, shared repair panel for locked rooms (`ui/base/room_repair_panel.gd`), planet
-    select with Rust Town, contract level 0–5 and the seed (`ui/base/planet_select.gd`).
-    Each room has a separate background painting. Godot draws the controls and handles input.
-  - ✅ A dispatch hall title screen for 银河殖民局 (2026-11-30).
-  - ⬜ Company wording for the rules panel and result screens.
-- ⬜ Full game: planets 2–5, company tax, defection after planet 3, pursuit fights, Earth HQ true ending, and new currency.
-
-### ✅ Phase 15 — Building UI rebuild (shipped 2026-07-07)
-Function reference: `docs/building-screens-functions.md`.
-- ✅ **Lightline component library**: source sheets sliced into a named PNG kit —
-  `run_system/assets/images/ui_kit_lightline/` (89 pieces + `manifest.json` with 9-slice
-  margins) — consumed via `wasteland_theme.gd` `ll_*` StyleBox hooks (`ll_panel` /
-  `ll_titlebar` / `ll_section` / `ll_inset` / `ll_button(_olive)` / `ll_slot`).
-- ✅ **Forge window rebuilt to concept**: 4 icon-tabs + vertical **bulk dismantle by rarity**
-  (all/common/uncommon/rare with confirm dialog; **set + cursed gear excluded**).
-  Every Forge action consumes or mutates the owned base backpack; the Forge never reads the stash.
-- ✅ **Job board** (the retired Outpost, 2026-11-28): daily bounty shelf,
-  taking is **FREE** (`price` now optional/ignored in `validate_bounty`). The Scrip
-  permanent upgrades (starting Scrip / backpack / reward-reroll tokens / tool slots / safe
-  cells) are sold in the ship rooms with no building gate.
-- ✅ **Market**: tools T1 / equipment T2 / Scrip↔Scrap conversion T3.
-- ✅ **Clinic**: reskinned to concept (lightline cards/rows; logic unchanged).
-
-### ✅ Phase 14 — Two-currency economy (shipped 2026-07-07)
-- ✅ **Meta currencies**: `MetaProgress` persists only Scrip and Scrap.
-- ✅ **Two-currency mapping**: building **unlocks and tier-ups cost Scrap**
-  (`unlock_building`/`upgrade_building`; `building_cost_currency(id)` always returns
-  `"scrap"` for building actions), while the permanent upgrades in the ship rooms cost Scrip.
-- ✅ **In-run Scrap**: battle drops + `total_run_scrap()` +
-  `add_scrap_to_backpack()` bank to `MetaProgress.scrap` on extract/victory (same risk/reward,
-  backpack cell kind `"scrap"`).
-- ✅ **Market convert** is **Scrip↔Scrap bidirectional**.
-- ✅ **Contract rewards** use Scrip, Scrap, or equipment.
-- ✅ **UI**: currency HUD shows only Scrip + Scrap; building unlock and upgrade badges both use Scrap.
-
-### ✅ Phase 1 — Core Combat (Complete)
-- STS card play loop (draw 5 / play / discard / enemy turn)
-- Attack card drag-to-target with arrow
-- Skill/ability cards via play zone
-- Data-driven effect system (effects[] in JSON)
-- Enemy intent system with action patterns
-- Player HP / block / energy UI (CharacterHUD)
-- Draw pile / discard pile viewer (Q/E shortcuts)
-- Status effect system (Short Circuit, Burn, Weak, Vulnerable, Stun, Regen, Thorns, Frail, Intangible, and persistent Bill powers)
-- Combat sprites with static rest poses and attack animations
-
-### ✅ Phase 2 — Run System & Demo Content
-- The public build uses the authored 12-floor Act 1 demo map.
-- Public demo ends at the fixed Rust Titan boss; the three-act/extraction architecture is retained
-  only for the later full-game build.
-- Bill uses a fixed 9-card starter deck (4 Shoot, 1 Weakening Shot, 4 Defend) and a curated 28-card demo reward pool.
-- Normal/elite/boss rewards now include the current card, tool, relic and equipment economy;
-  three planned set pieces are surfaced before the boss so the equipment differentiator is playable.
-
-### ✅ Phase 3 — Equipment & Relics (Complete)
-- ✅ Equipment system: 5 body-part slots, **rolled affixes** (5-tier common/uncommon/rare/set/cursed = 1/2/3/3/3+curse; `core/meta/affixes.gd`; **each item guarantees 1 attribute affix**), 3 sets with tiered bonuses (3-piece / 5-piece). Gear = **15 generic shells** (`gear_{slot}_{tier}`, art shared by slot×rarity) + **15 set pieces**; set/cursed derived at roll time; cursed drops at Ascension ≥ 3 or via the forge. _(2026-07-02: replaced the 8 bespoke misc items.)_
-- ✅ The 20-cell Extraction Backpack stores Scrip, Scrap, equipment, and tools; safe cells govern what survives a failed run.
-- ✅ Equipment drops are Luck-scaled (normal = common, elite = uncommon, boss = guaranteed rare); the treasure node is a 3-choose-1 relic pick.
-- ✅ Relic system: passive run effects, JSON-driven (RelicEffectSystem)
-- ✅ Shop scene (merchant node): 6 cards + 3 tools + 3 relics + remove-card service (75g) — equipment is no longer sold
-- ✅ Rest site: choice between Heal 25% HP and Upgrade a Card (opens `card_upgrade_modal.gd`)
-- ✅ Card upgrade system: in-run per-card upgrades resolved by `card_upgrade.gd` (deck entries carry an `upgraded` flag, applied at battle start). **Hybrid model**: a card either carries a bespoke `upgrade` block (overrides any of cost/title/description/effects; effects = full replacement) or falls back to a generic numeric formula (`deal_damage` +2, `gain_block` +3, attribute/energy gains +1, `apply_status` stacks +1, `draw_cards` +1); **curses are never upgradeable**. Growth axes: rest campfire = heal-or-upgrade-a-card; elites give a card + Luck-scaled equipment; bosses give guaranteed rare rewards.
-- ✅ Character info panel (map screen): HP / Scrip / Floor + equipment slots + inventory + active sets + relics + stats — one consolidated view
-
-### ✅ Phase 4 — Base Building & Meta-Progression
-- ✅ Scrip and Scrap persist through `MetaProgress` in the active save slot.
-- ✅ Three tiered buildings provide Forge, Clinic and Market services; the job board and the room upgrades need no building.
-- ✅ Building unlocks and tier-ups spend Scrap; Clinic and Market services and the room permanent upgrades spend Scrip.
-- ✅ Death routes to home base and preserves only safe-cell contents from the run backpack.
-- ✅ Hero JSON schema + dynamic loader: content/characters/*.json (cowboy_bill); `ui/battle/player_view.gd` reads sprite/tint/stats from RunManager.current_hero_data
-- ✅ Hero selection and loadout management live in the CharacterWindow.
-- ✅ Run history panel: home base shows the latest run outcomes.
-- ✅ Ascension difficulty: 5 levels, each adds a negative modifier (enemy HP+10%, player -5 max HP, -1 first-turn energy, +10% shop prices, elite-heavy maps)
-
-### 🟡 Phase 5 — Content Expansion (in progress)
-- ✅ Cowboy Bill kit: Shoot/Defend basics plus Short Circuit, global Overload, Loaded, reload, and critical-hit packages. The demo ships Bill only.
-- ✅ 45 player card JSON files (including 5 curses and 2 starter basics); Bill's demo rewards use the focused 28-card pool in `content/card_pools/cowboy_demo_rewards.json` (the demo run configuration's `reward_pools`).
-- ✅ 20 enemy JSON definitions, including 3 bosses and 3 summon-only minions; art follows `docs/enemy-art-direction.md`.
-- ✅ 3 boss encounters (one per act) with multi-phase patterns + bespoke mechanics (enrage / summon / AoE)
-- ⬜ More heroes, more enemies, deeper boss gimmicks
-
-### ✅ Phase 6 — Three-Act Maps · Extraction Economy · Active Attributes (shipped 2026-05–06)
-- ✅ **3-act map**: each act is its own ~12-floor map ending in a boss (`current_act` / `advance_act()`), with per-act enemy stat + pool scaling
-- ✅ **Extraction Backpack Economy**: 20-cell backpack (Scrip/Scrap/equipment/tools share cells), safe cells survive death, permanent base stash + next-run loadout, extract-vs-push choice after each non-final act boss
-- ✅ **Active attributes**: Luck → crit (`crit_clip`) + post-battle Scrip + loot rarity; Charm → shop discount + event gating
-- ✅ **Boss bespoke mechanics**: HP-threshold `phases` + `summon` / `buff_self` enemy actions
-- ✅ **Random events**: the "?" map node opens a full event scene with 2–3 attribute-gated options; 12 event JSON definitions.
-- ✅ Act-aware UI (map top bar / vitals / run history show the act) + i18n (zh) for events
-
-### ✅ Phase 7 — In-Run Leveling · Reward Restructure
-- ✅ **In-run XP / level**: kill enemies → XP; each level-up grants a **pick-1-of-3 random attribute (+1)**. (Intelligence no longer scales XP — **Charm** lowers the per-level XP wall instead, −4%/pt.) `RunManager.xp / level / gain_xp / xp_to_next / pending_attr_points`.
-- ✅ **Starting attributes = 0** (heroes grow via level-ups / gear).
-- ✅ **Rewards by node type**: normal = Scrip + 3-choose-1 card draft + Luck-scaled tool + Luck-scaled common equipment; elite = card + Luck-scaled uncommon equipment; boss = guaranteed rare equipment.
-- ✅ Current cards use original Cowboy Bill mechanics and visuals; the generated catalog is the content reference.
-
-### ✅ Phase 8 — Tools · Equipment Economy · A0 Balance
-- ✅ **Tool system** (StS2-style one-time consumables): `content/tools/*.json` (11: 8 original + 3 discover tools added 2026-06-30), a top-bar **tool shelf** (`run_top_bar.gd`), confirmation before use, and explicit arrow/click target selection for enemy tools. Cancellation never consumes the item; effects run through the shared effect registry as fixed tool values, scaled ×(1+0.08·INT). _Tool slots reworked in Phase 9 → **1 base slot**, tools held in the backpack + equipped from the character panel; see below._
-- ✅ **Attribute rework**: the Charm enemy-**flee** mechanic was **deleted**; INT off XP → boosts tools and player-applied statuses, especially Short Circuit; Charm lowers the per-level XP wall.
-- ✅ **Drop / shop restructure**: shop sells tools (not equipment); Luck-scaled tool + equipment drops (see Rewards by node type).
-- ✅ **Loading**: content loads once into ModelDb (`core/content/model_db.gd`); `cached_card_factory.gd` builds cards from it instead of re-parsing JSON per battle.
-- ✅ **Building detail pages** redesigned for four buildings. The current UI integrates identity/actions into the top bar and opens a shared compact `building_upgrade_popover.gd`; Forge retains its distinct workbench header.
-- ✅ **A0 balance pass**: deflated the over-statted 1-cost cards, raised enemy aggression (block→attack), retuned the Act-1 boss `rust_titan` into a 2-3-try skill gate (geared+leveled clears comfortably).
-
-### ✅ Phase 9 — Base/shop/forge UI + tool system
-- ✅ **Building overview**: icon-only entries open each building; the top-bar upgrade icon opens
-  the shared upgrade popover, and locked services remain hidden.
-- ✅ **Building detail pages are fullscreen** (the shared shell fills the viewport minus a frame
-  margin), so big grids fit. The stash window shows the full **25-slot** storage grid.
-- ✅ **Market (黑市)**: tools and equipment use rarity-framed shelf tiles; T3 provides
-  Scrip↔Scrap conversion.
-- ✅ **Forge (铁匠铺) bench**: the backpack-only workbench includes a vertical
-  bulk-dismantle list. Drag gear from CharacterWindow,
-  then Dismantle/Reforge/Curse it in place; Craft adds the result to the base backpack.
-- ✅ **Tools**: `tool_slots()` has **1 base slot** plus the workshop's Tool Rack and relic bonuses. Tools are
-  **held in the backpack** (`{"kind":"tool"}` cells) and **equipped** into a slot from the
-  character panel (`ui/windows/character_window.gd`: 工具槽 row + click-to-equip). New relic **Tool Belt**
-  (`tool_belt`, +1 tool slot — `tool_slots` passive relic effect).
-
-### ✅ Phase 10 — Curse cards
-- ✅ New **`curse`** card type (+ rarity): **unplayable** (returns to hand on play) with an
-  optional `end_turn_in_hand` penalty. 5 curses: 辐射尘 (pure), 漏财 (−5 Scrip), 铁锈 (−2 HP),
-  怯懦 (Weak), 恐慌 (Frail). They are excluded from every normal card pool and use a dedicated
-  no-cost dark-purple shell plus production illustrations.
-- ✅ **3 sources** (source = permanence): **enemy** `add_curse` action → shuffles a curse into
-  the combat **draw pile** (temporary); **event** `add_curse` → permanent run-deck curse
-  (clearable at the shop's 75g removal); **card** `add_card_to_hand` (temp) / `add_curse_to_deck`
-  (perm). New effects `lose_gold` + `add_curse_to_deck`. New enemy **`hex_drone` 咒术机蛭** +
-  the **`cursed_safe` 嗡鸣保险箱** event. All MCP-verified.
-- ✅ **Curse-injection events**: the 怯懦/恐慌/漏财 curses
-  each have a themed "greed-trap" event — `torn_coin_pouch` (+100 Scrip + 漏财), `deserter_charm`
-  (heal to full + 怯懦), `adrenaline_shot` (+1 Strength permanent + 恐慌). All three curse cards
-  are now obtainable in a run; curses are clearable at the shop's card-removal service.
-
-### ✅ Phase 11 — Discover mechanic
-- ✅ New **`discover` effect** + `DiscoverModal` (`ui/battle/discover_modal.gd`, a brand-new
-  full-screen 3-choose-1 popup) + `core/run/card_pools.gd` (filters candidates by card type or by a
-  theme tag like `short_circuit`). The picked card enters the **current hand for this combat only**;
-  optional `free` makes it cost 0 this combat (a `cost_override` card meta).
-- ✅ **3 discover tools** (`blood_kit`, displayed as Circuit Kit, uses the `short_circuit` pool / `munitions_crate` attack / `field_kit` skill)
-  trigger discover; they route through the same effect registry as any card.
-  Discover is tool-only.
-
-### ✅ Phase 12 — Market tiers + card draft pool
-- ✅ Every non-curse,
-  non-basic (`strike`/`defend`) card is now draftable by default — `get_unlocked_card_pool()`
-  reads the current character's card pool (`content/card_pools/`) instead of an unlock list in
-  the full-game path. The public Bill demo uses a curated 28-card reward pool so its combat
-  identity is not diluted (hero-exclusive cards still gate through the hero's `exclusive_cards`).
-- ✅ **Market (黑市)**: T1 **tool shop**, T2 **equipment shop**, T3
-  **Scrip↔Scrap conversion**. `BUILDING_DEFS["market"].functions` is
-  `{tool_shop:1, equip_shop:2, resource_convert:3}`.
-
-### ✅ Phase 13 — Bounty system + card gallery
-- ✅ **Bounty contracts** (see "Bounty System" section): 10 JSON contracts in
-  `content/bounties/` + `validate_bounty` schema; daily date-seeded free job-board
-
-  shelf; max-3 bounty board on the home base; 6 in-run bounty events (attack plays, Scrip
-  into backpack, kills, elites/boss, extraction, campfire upgrades); instant settle with
-  Scrip, Scrap, or equipment rewards.
-- ✅ **Card gallery**: Gallery nav button at base opens the codex — all player cards,
-  used = unlocked (`MetaProgress.cards_seen`, marked on first play), locked cards show the
-  card back, collected counter.
-
-### ✅ Demo polish
-- ✅ **Audio overhaul**: procedural BGM regenerated ~50–60s with seamless loop points + new `shop`/`event` slots; all SFX replaced with **Kenney CC0** samples. Licensing in `assets/audio/{music,sfx}/README.md`. _(The licensed menu track was later removed — the title screen is now silent; see `main_menu._ready()`.)_
-- ✅ **Economy**: 99-Scrip start + per-kill Scrip drops (toughness-scaled, elites ×2) + shop price retune — the merchant is usable within the one-act demo.
-- ✅ **Wishlist CTA**: result screens expose an `OS.shell_open` button only when `application/config/store_url` is a real Steam `/app/…` URL. Development builds no longer send players to the generic Steam homepage.
-- ✅ **Onboarding**: rules teach Tools / Relics / Equipment sets / Crit / Base and fully define Luck & Charm; the first-battle sequence is persisted only after its final page is completed.
-- ✅ **Combat juice**: damage-scaled screen shake + per-hit sprite feedback (removed the ≥10 gate) + enemy-death thud + energy-orb pop.
-- ✅ **Content**: 3 elites (was 1; now picks one at random per node) — `chrome_warden` + `siege_breaker` reuse existing sprites with distinct movesets; Bill-pool card `lucky_streak` (crit-rate source); event-node frequency bumped. `wildfire` was removed, but Burn remains an enemy/status mechanic.
-- ✅ **Settings/QoL**: Battle Speed toggle (1×/1.5×/2×); one-shot legacy-save migration (`user://meta.json` → slot 1).
-- ✅ **Hit feel and pacing (2026-11-22)**:
-  - Bill lifts his company pistol from his side, fires at full extension and settles back onto the same foot marks. The drawn recoil follows the muzzle flash.
-  - idle breathing;
-  - enemy damage on the hit frame;
-  - mailbox vsync with the frame rate capped at the screen refresh (this fixed the stutter);
-  - discarded cards no longer jump between piles during a reshuffle.
-- ✅ **UI readability pass (2026-11-24)**:
-  - ink text tokens on every cream panel;
-  - one cream secondary-button family beside the rust primary one;
-  - the small UI icons (top bar, menu, intents, currency, glyphs; map nodes keep their hand-drawn art) redrawn as SVG source in `tools/svg_icons/` (see `docs/conventions/ui-code.md`).
+### Shipped systems not described above
+- **Content.** 45 card files (5 curses, 2 starter basics); Bill's 28-card demo reward pool
+  (`content/card_pools/cowboy_demo_rewards.json`); 23 enemies (13 normal, 1 heavy, 3 minion,
+  3 elite, 3 boss); 33 relics; 11 tools; 12 events; 10 bounties. Bill starts with 4 Shoot,
+  1 Weakening Shot and 4 Defend; his kit adds Short Circuit, global Overload, Loaded, reload and
+  critical-hit packages. The `catalog_html` pages are the content reference.
+- **Card upgrades.** Deck entries carry an `upgraded` flag resolved by `card_upgrade.gd` at battle
+  start. A card either has a bespoke `upgrade` block (overrides cost, title, description or the
+  full effects list) or takes the generic formula: `deal_damage` +2, `gain_block` +3, attribute or
+  energy gains +1, `apply_status` stacks +1, `draw_cards` +1. Curses never upgrade.
+- **Curses.** Unplayable cards with an optional `end_turn_in_hand` penalty, kept out of every normal
+  pool. Sources: an enemy `add_curse` move (temporary, into the draw pile), an event (permanent,
+  removable at the shop for 75), and the `add_card_to_hand` / `add_curse_to_deck` card effects.
+  The greed-trap events `torn_coin_pouch`, `deserter_charm` and `adrenaline_shot` each pay a reward
+  for a curse.
+- **Discover.** Tool-only: `blood_kit` (Circuit Kit, `short_circuit` pool), `munitions_crate`
+  (attacks) and `field_kit` (skills) open `ui/battle/discover_modal.gd`; candidates come from
+  `core/run/card_pools.gd`.
+- **Tools.** One-time consumables on the top-bar shelf with a confirmation and explicit targeting;
+  cancelling never consumes one. Values scale ×(1 + 0.08·INT). One base slot plus the workshop's
+  Tool Rack and relics such as Tool Belt; tools sit in the backpack and are equipped from the
+  character panel.
+- **In-run levels.** Kills give XP; each level-up offers +1 to one of three random attributes.
+  Attributes start at 0, and Charm lowers the XP wall.
+- **Map rooms.** Rest: heal 25% or upgrade a card. Shop: 6 cards, 3 tools, 3 relics and card
+  removal (75), no equipment. Treasure: pick 1 of 3 relics. Event ("?"): a full scene with 2–3
+  attribute-gated options.
+- **Contract level (ascension).** Up to 5, chosen on planet select; each level adds a negative rule
+  (`core/listeners/ascension.gd`).
+- **Feel and settings.** Screen Shake 0–100 %, Reduce Flashing, Battle Speed 1×/1.5×/2×; hit-stop
+  55 ms heavy, 70 ms kill, 120 ms finishing blow; turn banner; refused-card feedback
+  (`tests/battle_feel_test.gd`).
+- **Audio.** Procedural looping BGM and Kenney CC0 SFX, licences in `assets/audio/{music,sfx}/README.md`.
+  The title screen is silent.
+- **Onboarding and store.** The rules panel teaches tools, relics, sets, crits, the base, Luck and
+  Charm; the first-battle sequence is saved only after its last page. The wishlist button appears
+  only when `application/config/store_url` is a real Steam `/app/…` URL.
+- **Loading and saves.** Content loads once into ModelDb (`core/content/model_db.gd`);
+  `cached_card_factory.gd` builds cards from it. A one-shot migration moves `user://meta.json` to
+  slot 1.
 
 ---
 

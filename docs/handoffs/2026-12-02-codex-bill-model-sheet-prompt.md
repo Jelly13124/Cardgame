@@ -1,7 +1,7 @@
 # Codex job: Cowboy Bill's model sheet (2026-12-02)
 
 Paste everything below the line into Codex. The rule it serves is "Model sheet first" in
-[art-style-reference.md](../art-style-reference.md).
+[art-direction.md](../art-direction.md).
 
 ---
 

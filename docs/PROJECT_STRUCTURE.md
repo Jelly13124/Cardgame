@@ -14,11 +14,9 @@ All first-party project documentation lives in `docs/`.
 *   **Project Structure**: `docs/PROJECT_STRUCTURE.md`
     *   *This file. Use it as the quick map for code, scenes, data, and assets.*
 *   **Project Rules**: `docs/project-rules.md`
-    *   *Non-negotiable art direction, asset pipeline, naming, and architecture rules.*
-*   **Art Style Reference**: `docs/art-style-reference.md`
-    *   *Approved original 2D American-comic / lightweight UI07 style contract for all future assets.*
-*   **Enemy Art Direction**: `docs/enemy-art-direction.md`
-    *   *Current non-boss enemy silhouettes, palette separation, and restrained attack-motion rules.*
+    *   *Asset pipeline, folders, naming, and architecture rules.*
+*   **Art Direction**: `docs/art-direction.md`
+    *   *The single art contract: style, palette, Bill, enemies, cards, icons, UI art and prompts.*
 *   **External Wasteland Study Board**: `docs/art/external-references/rick-morty-s3e2-wasteland/`
     *   *Documentation-only visual study material and its non-copying usage rules.*
 

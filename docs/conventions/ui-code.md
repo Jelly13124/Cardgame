@@ -147,7 +147,19 @@ every `intent_*` target, like the scrap icon and the room tabs.
   screens and windows: rust on paper, deep teal `T.SHIP_PANEL_HEADER` while the ship skin
   is on (2026-11-28). `T.ui_header_label()` already does this.
 
-### 7. New UI scenes use the shared `theme.tres` (if/when we make it a `.tres`)
+### 7. The run top bar stays on every in-run screen
+`ui/common/run_top_bar.gd` is persistent on map, battle, event, rest, card-upgrade, deck,
+reward and shop screens. Page content begins below its full `BAR_HEIGHT`; scene art may
+continue behind the transparent relic shelf from `PAGE_ART_TOP`. A page never hides,
+duplicates, imitates or paints over the bar.
+
+### 8. Card outlines are state cues
+In battle, a hand card that can be played shows a constant outline hugging the card shape
+(STS2 style) that disappears as soon as the card cannot be played. Every other card
+preview shows only the card; its close outline appears for hover, focus or selection and
+goes away with that state. No decorative glow frame or large empty holder around a card.
+
+### 9. New UI scenes use the shared `theme.tres` (if/when we make it a `.tres`)
 Currently `WastelandTheme` is a legacy-named script class with builder methods (programmatic theming). A migration to `.tres` Theme resource would let `.tscn` files inherit theme automatically. Not done yet.
 
 ---
@@ -172,7 +184,7 @@ Every screen is mouse-first: buttons are built with `focus_mode = FOCUS_NONE`, n
 3. Set focus neighbours where containers do not give a sensible order (map nodes, hand cards, shop grid).
 4. Map `ui_accept` / `ui_cancel` and the battle actions (`end_turn`, pile views) to gamepad buttons in `autoload/settings.gd` key bindings.
 5. Add a headless test that every screen has a focused control after opening.
-6. Keep the current look: focus feedback reuses the hover/selection outline (see the UI gate in `AGENTS.md`).
+6. Keep the current look: focus feedback reuses the hover/selection outline (rule 8).
 
 ---
 
@@ -210,6 +222,6 @@ When a file approaches 400 lines, the responsibilities are usually entangled. Co
 
 ## When in doubt
 
-- Read `docs/project-rules.md`, `docs/art-style-reference.md`, and
-  `docs/PROJECT_STRUCTURE.md` for current style and structure rules.
+- Read `docs/art-direction.md` for the visual rules and `docs/project-rules.md` and
+  `docs/PROJECT_STRUCTURE.md` for asset and code structure.
 - The shared theme palette lives in `ui/common/theme/wasteland_theme.gd` - read its constants before defining new colors locally, and keep new colors aligned with the original 2D American-comic/UI07 direction.

@@ -2,7 +2,7 @@
 
 Paste everything below the line into Codex. The owner approved Scrap Rat, Cinder Gullet and the
 white Riot Hound on 2026-12-03 as the style anchor for this batch. Rules this brief serves:
-[enemy-art-direction.md](../enemy-art-direction.md) and the visual direction in `AGENTS.md`.
+[art-direction.md](../art-direction.md) and the visual direction in `AGENTS.md`.
 
 ---
 

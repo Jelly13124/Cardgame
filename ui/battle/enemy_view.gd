@@ -64,7 +64,7 @@ const LUNGE_PIXELS := 30.0
 const LUNGE_SECONDS := 0.04
 ## The still rest pose breathes like the hero's (a slow vertical stretch kept on
 ## the feet), each enemy on its own period and phase so a group never pulses in
-## step. Code only: no idle frames are drawn (see docs/enemy-art-direction.md).
+## step. Code only: no idle frames are drawn (see docs/art-direction.md).
 const BREATH_STRETCH := 0.014
 const BREATH_PERIOD_RANGE := Vector2(2.5, 3.3)
 const MAX_ANIMATION_FRAMES := 24

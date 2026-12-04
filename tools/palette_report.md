@@ -66,7 +66,7 @@ Observation: the source art is overwhelmingly warm-brown dominated (top 40 resul
 | `WARM_TAN` | `#b08050` | rank 17 (1.47%) | mid-warm — secondary panel / inactive button |
 | `DUSTY_TAUPE` | `#605040` | rank 40 (0.72%) | neutral mid — separator lines / dim chrome |
 
-### Accent (3 neon, from project-rules.md §1 prescription)
+### Accent (3 neon, the planet accent colours in docs/art-direction.md)
 
 | Name | Hex | Use |
 |---|---|---|

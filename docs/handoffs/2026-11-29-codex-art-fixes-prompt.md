@@ -40,7 +40,7 @@ sprites, the three event backdrops, the 3D printer and the sales robot. Leave th
 ## Read first
 
 1. `AGENTS.md`: visual direction and the art gates.
-2. `docs/art-style-reference.md`, "Background Rules".
+2. `docs/art-direction.md`, "Backgrounds".
 3. The setting spec above, including its section "Art direction for the ship".
 4. Your overnight report and `docs/art/previews/codex-2026-11-29-backgrounds.png`.
 

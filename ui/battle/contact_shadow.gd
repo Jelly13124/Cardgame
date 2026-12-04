@@ -1,6 +1,6 @@
 extends Node2D
 
-## The contact shadow a creature stands on (docs/art-style-reference.md,
+## The contact shadow a creature stands on (docs/art-direction.md,
 ## "Grounding and focus", owner 2026-12-02): one flat dark ellipse under the
 ## feet, about as wide as the stance and a quarter as tall, with one softer
 ## rim. The runtime draws it, so sprite frames stay transparent. The actor adds

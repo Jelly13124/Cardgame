@@ -1,6 +1,6 @@
 # Generic Equipment Shell Runtime Contract
 
-**Art direction:** `docs/art-style-reference.md`.
+**Art direction:** `docs/art-direction.md`.
 
 ## Runtime model
 
